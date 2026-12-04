@@ -1,5 +1,6 @@
 #include "fbdev_blit.h"
 #include "gralloc_handle.h"
+#include "fbdev_geometry.h"
 
 #include <hardware/gralloc.h>
 #include <hardware/fb.h>
@@ -85,22 +86,17 @@ static int validate_framebuffer(FbdevContext* ctx) {
 
     if (framebuffer_format(ctx->var) < 0) return -EINVAL;
 
-    const uint64_t row_offset =
-            (uint64_t)ctx->var.yoffset * ctx->fix.line_length;
-    const uint64_t column_offset =
-            (uint64_t)ctx->var.xoffset * bytes_per_pixel;
-    const uint64_t visible_offset = row_offset + column_offset;
-    const uint64_t last_row_end =
-            visible_offset +
-            (uint64_t)(ctx->var.yres - 1) * ctx->fix.line_length +
-            (uint64_t)ctx->var.xres * bytes_per_pixel;
-
-    if (visible_offset > ctx->fix.smem_len ||
-        last_row_end > ctx->fix.smem_len ||
-        last_row_end < visible_offset)
+    size_t visible_offset = 0;
+    size_t visible_end = 0;
+    if (umi_fbdev_compute_bounds(
+            ctx->var.xres, ctx->var.yres,
+            ctx->var.xres_virtual, ctx->var.yres_virtual,
+            ctx->var.xoffset, ctx->var.yoffset,
+            ctx->var.bits_per_pixel, ctx->fix.line_length,
+            ctx->fix.smem_len, &visible_offset, &visible_end) != 0)
         return -EINVAL;
 
-    ctx->visible_offset = (size_t)visible_offset;
+    ctx->visible_offset = visible_offset;
     return 0;
 }
 
