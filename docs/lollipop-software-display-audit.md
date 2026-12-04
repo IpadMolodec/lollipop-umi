@@ -101,3 +101,16 @@ GitHub Actions [#48](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47
 ### Remaining SystemUI wallpaper question
 
 The separate `SystemUI/ImageWallpaper.java` service explicitly requests an EGL context client version 2. Disabling manifest HWUI does not change this direct GLES2 path. CI #52 is checking whether Android 5.0's default wallpaper configuration starts this service during first boot. If it does, the minimal software boot needs a safe fallback (for example, no live wallpaper) or a CPU Canvas wallpaper engine. Do not treat wallpaper rendering as solved yet.
+
+
+## CPU-only default wallpaper
+
+The exact Android 5.0.0_r1 resources set `image_wallpaper_component` to `com.android.systemui/com.android.systemui.ImageWallpaper` by default. That service requests an EGL client context version 2 directly, bypassing the manifest HWUI setting. It would therefore remain a first-boot GLES2 dependency.
+
+Patch `patches/frameworks-base/0002-umi-software-wallpaper-service.patch` adds a minimal `SoftwareWallpaper` service. It draws a solid black background through `SurfaceHolder.lockCanvas()`, registers the service in SystemUI, and changes `image_wallpaper_component` to the new service. The original GLES2 ImageWallpaper remains available but is no longer the default component.
+
+CI [#55](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47352374872) passed the patch-application check and verified that the default component resolves to `SoftwareWallpaper` and that the implementation uses Canvas drawing without EGL/GLES calls.
+
+## Next integration gate
+
+Before enabling `ro.umi.software_renderer=1` in the product, verify whether the exact Lollipop `libGLES_android` and SurfaceFlinger modules are built for the same ABI. The EGL loader selects `/system/lib64/egl/libGLES_android.so` for a 64-bit process and `/system/lib/egl/libGLES_android.so` for a 32-bit process. The module declares relative install path `egl`; its actual multilib behavior and dependencies are under CI audit. Product packaging of `gralloc.umi` and `libGLES_android` remains pending.
