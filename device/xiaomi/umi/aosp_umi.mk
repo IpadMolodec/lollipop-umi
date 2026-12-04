@@ -17,8 +17,13 @@ PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := Mi 10
 PRODUCT_MANUFACTURER := Xiaomi
 
-# Include the exact Android 5.0.0_r1 legacy Launcher2 module explicitly.
-# It is the first-boot UI target and is patched to use software Canvas.
-PRODUCT_PACKAGES += Launcher2
+# First-boot UI and the software display stack.
+# SurfaceFlinger is explicitly 32-bit in the Android 5.0.0_r1 build, so
+# libGLES_android is loaded from /system/lib/egl on this product.
+PRODUCT_PACKAGES += Launcher2 gralloc.umi libGLES_android
 
-# Optional hardware/vendor packages are intentionally deferred.
+# Opt into the CPU-only display path and select this product's gralloc HAL.
+PRODUCT_PROPERTY_OVERRIDES += ro.umi.software_renderer=1
+PRODUCT_PROPERTY_OVERRIDES += ro.hardware.gralloc=umi
+
+# Other hardware/vendor packages are intentionally deferred.
