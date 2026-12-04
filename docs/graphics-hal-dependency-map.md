@@ -75,3 +75,28 @@ A first source implementation now exists at `hardware/xiaomi/umi/legacy_fbdev/gr
 - tracks mappings and rejects conflicting write locks or unregistration/free while locked.
 
 The `gralloc.umi` shared-library build target is in `legacy_fbdev/Android.mk`. It is intentionally not added to the product packages. No full Android build or device test has been done. In particular, this allocator does not yet provide the framebuffer device required by the SurfaceFlinger fallback, nor does it implement GPU rendering, EGL/GLES, or sync fences.
+
+
+## Exact Android 5.0 framebuffer HAL boundary
+
+The exact AOSP android-5.0.0_r1 hardware/libhardware/include/hardware/fb.h was fetched and inspected. It defines a separate GRALLOC_HARDWARE_FB0 open path (fb0) and a framebuffer_device_t contract with:
+
+- immutable display metadata: width, height, stride, format, DPI, FPS, swap interval and framebuffer count;
+- setSwapInterval;
+- post(buffer_handle_t), which must present an unlocked full-screen buffer allocated with GRALLOC_USAGE_HW_FB;
+- compositionComplete, optional dump, and enableScreen.
+
+The current gralloc.umi source opens only GRALLOC_HARDWARE_GPU0 (gpu0) and supplies an ashmem allocator plus register/unregister/lock/unlock. It does not open fb0, define a framebuffer_device_t, map /dev/graphics/fb0, or implement post(). The existing RGBA8888-to-fbdev blitter is only a conversion helper. Thus the current source cannot yet satisfy the legacy SurfaceFlinger framebuffer fallback, even if the kernel exposes fb0.
+
+### Next implementation unit
+
+Implement a separate framebuffer-device path in the same HAL module:
+1. open fbdev read-only for initial discovery; query FBIOGET_FSCREENINFO and FBIOGET_VSCREENINFO;
+2. validate geometry, pixel bitfields, line length and mapped memory size without changing display mode;
+3. map the framebuffer only after validation;
+4. implement post() for supported buffer formats and GRALLOC_USAGE_HW_FB, using the existing checked blitter and preserving row padding;
+5. implement swap interval / screen blank callbacks conservatively, with no unsupported ioctl assumptions;
+6. add host tests for format conversion and a compile-only test against the exact Android 5.0 headers;
+7. only then connect the module's fb0 open route and add it to the product.
+
+Do not claim this is a working display path until the exact HAL compiles and a real fbdev post is verified. HWC, EGL/GLES and fence support remain separate blockers.
