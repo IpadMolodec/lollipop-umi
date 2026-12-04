@@ -224,5 +224,6 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 - CI #70 completed with failure only in the ARMv7 `libGLES_android` compile-check setup: the script explicitly tested a GCC C++ header path that is not present in the pinned Android 5.0 toolchain checkout. The framebuffer sanitizer tests, exact AOSP patch checks, SurfaceFlinger source audit, geometry/handle tests, and ARM64 plus ARMv7 HAL object compilation all passed.
 - Commit `687e9d71ca5d334ed9b0ffc1e12f2ccb5d7dd640` removes the invalid hard-coded C++ header checks and `-nostdinc`, allowing GCC to use its own discovered C++ standard-library include paths.
-- CI #71 is running this corrected check. It has passed compiler installation, framebuffer pixel tests, exact AOSP header checkout and software-renderer patch application; the SurfaceFlinger audit is currently running.
+- CI #71 completed with failure at the first libagl C++ source: the GCC prebuilt intentionally has no full libstdc++ headers, and the platform supplies the minimal `<new>` header from `bionic/libstdc++/include`. The preceding framebuffer tests, source audits and ARM64/ARMv7 HAL object builds passed.
+- Commit `f0d2c21b59355205627a73382335ec92d19010a5` adds the exact Android 5.0 Bionic C++ header directory and asserts that `<new>` exists before compiling libagl. The next CI run must confirm that this exposes the next real source-level compile result.
 - No `libGLES_android.so`, target `gralloc.umi.so`, complete system image, boot image or device boot has been produced.
