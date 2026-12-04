@@ -223,3 +223,23 @@ The source tree therefore confirms that both candidate profiles exist and are wi
 4. Only then derive a minimal target overlay and validate it with the same kernel's dtc/build rules.
 
 No target DTB has been extracted, no overlay has been written, and no panel selection is confirmed. No voltage or panel-init values should be guessed.
+
+
+## External same-device panel research (2026-12-04)
+
+Two independent Mi 10 (umi) projects provide useful panel evidence, but neither identifies the panel in this target handset:
+
+- colorgarden/umi-mainline reports a tested Mi 10 with CSOT j2_mp_42_02_0b. Its documented boot command line selects that exact node using msm_drm.dsi_display0=qcom,mdss_dsi_j2_mp_42_02_0b_dsc_cmd. The project also documents Samsung J2 variants and a larger set of vendor panel variants. This is a confirmed reference-device result, not proof about our handset.
+- misaka-link/umi-linux independently states its image is for CSOT-panel Mi 10 units and requires a different sms DTS for Samsung-panel units. This reinforces that panel variants are a real hardware split, not merely alternative names in the kernel source.
+- The mainline project extracts timing, DSC and DCS command data from its own downstream DTB and generates a panel DTS from that data. Its documented CSOT profile uses 1080x2340 command mode, DSC 1.1, 540x12 slices, 8bpc/8bpp and four DSI lanes. These values are reference data only; do not transplant them into the 4.19 target without matching the target's active panel node.
+
+Useful external references:
+- https://github.com/colorgarden/umi-mainline
+- https://github.com/colorgarden/umi-mainline/blob/main/docs/DISPLAY.md
+- https://github.com/misaka-link/umi-linux
+
+### Implication for this port
+
+The exact stock/live FDT is now the sole blocker for choosing the active panel profile. A generic Kona DTS, another Mi 10's command line, or a CSOT/Samsung prevalence assumption is insufficient. Once the target FDT is available, record the selected panel name and source blob hash, then generate only that one panel node. Keep the 4.19 vendor DSI command format and 4.19 DSC implementation as the compatibility baseline; do not copy the mainline 6.x panel driver into this kernel.
+
+No target FDT has been acquired, no panel node has been generated, and no display code has been built.
