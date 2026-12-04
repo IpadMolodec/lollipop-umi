@@ -73,15 +73,19 @@ Pinned source tag: `android-5.0.0_r1`
 - `hardware/libhardware/include/hardware/hwcomposer.h`
 
 The headers confirm separate allocation and framebuffer-device interfaces.
-The implementation is source-level only: no AOSP compile, product packaging,
-SurfaceFlinger integration, or device test has been completed.
+Standalone host tests for the RGBA8888 blitter and RGB565 row-copy helper pass
+with AddressSanitizer and UndefinedBehaviorSanitizer using a manual
+`g++ -std=c++11 -Wall -Wextra -Werror` build. The Android.mk host target has
+not been run. No AOSP HAL compile, product packaging, SurfaceFlinger
+integration, or device test has been completed.
 
 ## Validation still required
 
 1. Compile `gralloc.umi` against the exact AOSP 5.0 headers with warnings as
    errors.
-2. Add host-side tests for framebuffer metadata validation, RGB565 row copy,
-   and invalid/overflowing geometry.
+2. Add host-side tests for framebuffer metadata validation, offsets, and
+   overflowing geometry. Pixel-copy tests exist, but metadata validation is
+   not yet covered.
 3. Verify that the target kernel exposes a compatible `/dev/graphics/fb0`
    and the exact supported pixel bitfields without changing display mode.
 4. Validate that Lollipop's software rendering path can allocate and render
