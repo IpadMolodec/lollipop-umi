@@ -252,3 +252,10 @@ Current overall estimate remains **28%**. The first-device boot milestone remain
 - This closes the compile-check gaps recorded under the emergency work-session checkpoint. It does **not** mean the smoke client has run on the phone, that target shared libraries have been linked, or that a full AOSP system/boot image exists.
 - The next engineering gate is to produce and validate target-linked `gralloc.umi.so` and `libGLES_android.so`, then build the minimal system image. The exact stock Global Android 10 `boot.img` is still missing, so boot-image packing and device boot remain blocked.
 - No phone test was performed and no device partition was modified. Overall engineering progress remains **28%**; first-device boot remains **0%**.
+
+
+## Stock boot image retrieval follow-up (2026-12-05)
+
+- The FindMyROM Mi 10 Global firmware index now independently confirms that the exact Global V12.0.1.0.QJBMIXM Android 10 release has a `boot.img` extraction entry, marked "Extracted on demand"; its page-2 entry identifies the 2020-07-09 Fastboot ROM and the matching partition-image download link.
+- The partition link resolves to a verification endpoint rather than a directly retrievable image in the current research environment. The actual `boot.img` bytes, header, page size, DTB placement and ramdisk are therefore still unverified. Do not treat the listing as possession of the image.
+- The 4.5 GB Fastboot archive remains intentionally undownloaded. Continue preferring a direct extracted-image route.
