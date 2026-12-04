@@ -145,3 +145,22 @@ No kernel or ROM image has been built or booted as part of this investigation.
 The inspected `techpack/display/config/konadisp.conf` sets `CONFIG_DRM_MSM=y`, `CONFIG_DRM_MSM_SDE=y`, `CONFIG_DRM_MSM_DSI=y` and `CONFIG_SYNC_FILE=y`. The Kona defconfig alone does not state either `FB_MSM` or `DRM_MSM`; the build's fragment merge determines the final result. The next kernel-side check is to reproduce the exact fragment merge and inspect the resulting `.config`, including `CONFIG_DRM_FBDEV_EMULATION` and any `FB_MSM_MDSS` selections. Until then, DRM/SDE is the leading candidate, not a confirmed active driver.
 
 The newer DSI parser is not interchangeable with the older fbdev MDSS parser, even though many Qualcomm DT property names overlap. Keep their kernel configuration, panel parsing and userspace presentation assumptions separate.
+
+
+## fbdev compatibility: concrete missing Kconfig option
+
+The Kona path is selected by `CONFIG_ARCH_KONA=y` in `kona-perf_defconfig`. Under that condition, `techpack/display/Makefile` includes both `konadisp.conf` and `konadispconf.h`. These force-enable the Qualcomm DRM/SDE/DSI implementation for this vendor kernel build.
+
+The source also contains `techpack/display/msm/msm_fbdev.c`. Its Makefile entry is conditional:
+
+```make
+obj-$(CONFIG_DRM_FBDEV_EMULATION) += msm_fbdev.o
+```
+
+The generic Kconfig definition in `drivers/gpu/drm/Kconfig` says `DRM_FBDEV_EMULATION` depends on DRM and defaults to `n`. When enabled through Kconfig, it selects `DRM_KMS_HELPER` and `DRM_KMS_FB_HELPER`; the latter selects the framebuffer core and required fb helper operations. Neither `konadisp.conf` nor `konadispconf.h` currently enables `DRM_FBDEV_EMULATION`.
+
+A proposed one-line defconfig patch is stored at `patches/kernel/0001-enable-drm-fbdev-emulation.patch`. It adds `CONFIG_DRM_FBDEV_EMULATION=y` immediately after `CONFIG_DRM=y` in `arch/arm64/configs/vendor/kona-perf_defconfig`. This is the cleaner route because Kconfig can resolve the helper dependencies, rather than manually defining only the top-level preprocessor macro.
+
+**Not yet tested:** the patch has not been applied to the external kernel checkout, `olddefconfig` has not been run, and the final `.config` has not been inspected. The expected verification after applying it is that the resolved config contains `CONFIG_DRM_FBDEV_EMULATION=y`, `CONFIG_DRM_KMS_HELPER=y`, `CONFIG_DRM_KMS_FB_HELPER=y`, and the required `CONFIG_FB*` helper symbols. Then the kernel must be built and checked for the MSM fbdev registration path.
+
+Even if this succeeds, it only provides a kernel fbdev compatibility layer. It does not by itself provide the Android 5.0 gralloc/HWC userspace interface or prove that the display panel can be initialized.
