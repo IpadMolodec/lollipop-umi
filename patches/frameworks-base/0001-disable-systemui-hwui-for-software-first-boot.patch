@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: lollipop-umi <noreply@example.invalid>
+Date: Fri, 4 Dec 2026 18:50:00 +0500
+Subject: [PATCH] SystemUI: use software Canvas on UMI first boot
+
+The Android 5.0 SystemUI manifest enables hardware acceleration on the
+application and two activities. The UMI first-boot display path provides
+the software GLES 1.x renderer, not the GLES 2.0 HWUI path. Disable
+manifest-level acceleration for SystemUI so its normal View hierarchy
+uses software Canvas. This does not rewrite its separate GL wallpaper
+service, which remains a distinct item to audit.
+
+---
+ packages/SystemUI/AndroidManifest.xml | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
+index 0000000..0000000 100644
+--- a/packages/SystemUI/AndroidManifest.xml
++++ b/packages/SystemUI/AndroidManifest.xml
+@@ -122,1 +122,1 @@
+-        android:hardwareAccelerated="true"
++        android:hardwareAccelerated="false"
+@@ -279,1 +279,1 @@
+-            android:hardwareAccelerated="true"
++            android:hardwareAccelerated="false"
+@@ -294,1 +294,1 @@
+-                  android:hardwareAccelerated="true"
++                  android:hardwareAccelerated="false"
+-- 
+2.34.1
