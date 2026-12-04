@@ -7,8 +7,8 @@
  * display mode, mount partitions, or write persistent storage.
  */
 
-#include <hardware/fb.h>
 #include <hardware/gralloc.h>
+#include <hardware/fb.h>
 #include <hardware/hardware.h>
 #include <system/graphics.h>
 
