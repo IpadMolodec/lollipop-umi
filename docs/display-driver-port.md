@@ -164,3 +164,18 @@ A proposed one-line defconfig patch is stored at `patches/kernel/0001-enable-drm
 **Not yet tested:** the patch has not been applied to the external kernel checkout, `olddefconfig` has not been run, and the final `.config` has not been inspected. The expected verification after applying it is that the resolved config contains `CONFIG_DRM_FBDEV_EMULATION=y`, `CONFIG_DRM_KMS_HELPER=y`, `CONFIG_DRM_KMS_FB_HELPER=y`, and the required `CONFIG_FB*` helper symbols. Then the kernel must be built and checked for the MSM fbdev registration path.
 
 Even if this succeeds, it only provides a kernel fbdev compatibility layer. It does not by itself provide the Android 5.0 gralloc/HWC userspace interface or prove that the display panel can be initialized.
+
+
+## fbdev initialization path: call-site audit
+
+The follow-up trace confirms that the selected Kona build path has an actual kernel-side fbdev implementation, not merely a source file that happens to exist:
+
+1. The top-level kernel Makefile includes `techpack/`; `techpack/display/Makefile` includes the Kona fragment when `CONFIG_ARCH_KONA=y`, then descends into `techpack/display/msm/`.
+2. `techpack/display/msm/Makefile` compiles `msm_fbdev.o` only when `CONFIG_DRM_FBDEV_EMULATION=y`.
+3. `techpack/display/msm/msm_drv.c` defines the `fbdev` module parameter as true by default under that config symbol. After `drm_dev_register()` and `drm_mode_config_reset()`, it calls `msm_fbdev_init()` when fbdev emulation is compiled in and the parameter remains enabled.
+4. `msm_fbdev_init()` prepares the DRM fb helper, initializes it, adds all connectors and calls `drm_fb_helper_initial_config()`.
+5. The `msm_fbdev_create()` callback allocates an MSM framebuffer, maps its GEM object, and fills the fbdev `fb_info` fields including `screen_base`, `smem_start` and `smem_len`.
+
+The exact `drivers/gpu/drm/Kconfig` in the inspected kernel defines `DRM_FBDEV_EMULATION` with `default n`. The Kona fragment does not set it, and the target `kona-perf_defconfig` does not already contain it. Therefore the proposed explicit defconfig line is justified: without it, the conditional object and the call site are compiled out.
+
+**Remaining distinction:** this proves the kernel has a code path intended to register fbdev when the option is enabled. It does not prove that the target panel binds successfully, that `drm_fb_helper_initial_config()` succeeds on this hardware, or that Android init exposes the resulting node at the path expected by Lollipop. The exact final `.config`, build, boot log and device node are still unverified.
