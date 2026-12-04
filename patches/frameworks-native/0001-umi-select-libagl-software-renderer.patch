@@ -11,8 +11,8 @@ behavior unchanged on every other device.
 This patch does not claim that libagl is already compatible with the
 umi gralloc; that contract is audited and tested separately.
 ---
- opengl/libs/EGL/Loader.cpp | 14 ++++++++++++++
- 1 file changed, 14 insertions(+)
+ opengl/libs/EGL/Loader.cpp | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
 
 diff --git a/opengl/libs/EGL/Loader.cpp b/opengl/libs/EGL/Loader.cpp
 index 0000000..0000000 100644
