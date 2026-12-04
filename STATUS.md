@@ -37,6 +37,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - Confirmed the Mi 10 kernel's normal Binder UAPI is protocol v8, with v7 reserved for the legacy 32-bit-only mode. Exact tag header comparison remains open.
 - This is a product-configuration correction only; no build or device boot has been tested.
 - Added `device/xiaomi/umi/vendorsetup.sh` with the legacy `add_lunch_combo aosp_umi-eng` registration. Android 5.x `envsetup.sh` loads device `vendorsetup.sh` files; the file was committed and read back from GitHub. This makes the product selectable in the legacy lunch menu, but product parsing/build validation has not yet been run.
+- Updated `BoardConfig.mk` to explicitly set generic CPU tuning for ARM64 and ARM secondary ABI, plus `TARGET_USES_64_BIT_BINDER := true`, matching the AOSP 5.0 generic ARM64 baseline. The exact AOSP tag's board file was inspected. This is a conservative configuration choice, not a Binder runtime compatibility result; no product parse or build has been run.
 
 See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 
