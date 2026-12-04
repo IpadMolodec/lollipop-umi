@@ -114,3 +114,19 @@ CI [#55](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47352374872) p
 ## Next integration gate
 
 Before enabling `ro.umi.software_renderer=1` in the product, verify whether the exact Lollipop `libGLES_android` and SurfaceFlinger modules are built for the same ABI. The EGL loader selects `/system/lib64/egl/libGLES_android.so` for a 64-bit process and `/system/lib/egl/libGLES_android.so` for a 32-bit process. The module declares relative install path `egl`; its actual multilib behavior and dependencies are under CI audit. Product packaging of `gralloc.umi` and `libGLES_android` remains pending.
+
+
+## Product wiring and ABI decision
+
+Exact Android 5.0.0_r1 `services/surfaceflinger/Android.mk` sets `LOCAL_32_BIT_ONLY := true` for the `surfaceflinger` executable. Therefore the first-boot compositor uses the 32-bit EGL loader and resolves the software renderer at `/system/lib/egl/libGLES_android.so`. The libagl module declares `LOCAL_MODULE := libGLES_android` and `LOCAL_MODULE_RELATIVE_PATH := egl`.
+
+The UMI product now requests:
+- `Launcher2`
+- `gralloc.umi`
+- `libGLES_android`
+
+It also sets:
+- `ro.umi.software_renderer=1` to activate the software EGL, SurfaceFlinger layer-usage and framebuffer-target branches.
+- `ro.hardware.gralloc=umi` to select `gralloc.umi.so`. Exact Android 5.0 `hardware.c` checks `ro.hardware.<class>` before its generic hardware variant keys, so this is the correct class-specific selector.
+
+CI [#58](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353039164) passed and verified the module paths, SurfaceFlinger 32-bit-only setting, and HAL class-specific property lookup. A separate ARMv7 cross-compile check has been added because SurfaceFlinger is 32-bit; the existing AArch64 compile alone is not sufficient for the runtime ABI.
