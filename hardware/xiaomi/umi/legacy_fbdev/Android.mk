@@ -27,3 +27,11 @@ LOCAL_SRC_FILES := fbdev_blit.cpp tests/fbdev_blit_test.cpp
 LOCAL_C_INCLUDES := $(LOCAL_PATH)
 LOCAL_CFLAGS := -Wall -Wextra -Werror
 include $(BUILD_HOST_EXECUTABLE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := umi-fbdev-geometry-test
+LOCAL_MODULE_TAGS := tests
+LOCAL_SRC_FILES := tests/fbdev_geometry_test.cpp
+LOCAL_C_INCLUDES := $(LOCAL_PATH)
+LOCAL_CFLAGS := -Wall -Wextra -Werror
+include $(BUILD_HOST_EXECUTABLE)
