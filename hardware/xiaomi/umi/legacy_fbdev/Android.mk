@@ -42,7 +42,7 @@ include $(CLEAR_VARS)
 LOCAL_MODULE := umi-fbdev-smoke
 LOCAL_MODULE_TAGS := optional
 LOCAL_SRC_FILES := fbdev_smoke.cpp
-LOCAL_C_INCLUDES := hardware/libhardware/include
+LOCAL_C_INCLUDES := hardware/libhardware/include system/core/include
 LOCAL_SHARED_LIBRARIES := libhardware
 LOCAL_CFLAGS := -Wall -Wextra -Werror
 LOCAL_CPPFLAGS := -std=gnu++11
