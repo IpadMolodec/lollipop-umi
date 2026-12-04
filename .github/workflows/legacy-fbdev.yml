@@ -92,6 +92,11 @@ jobs:
           grep -R -n -E "ANativeWindow|native_window|GraphicBuffer|gralloc|dequeueBuffer|queueBuffer|lockBuffer|perform\(" /tmp/frameworks-native/opengl/libagl | head -180
           echo "=== SurfaceFlinger RenderEngine source inventory ==="
           find /tmp/frameworks-native/services/surfaceflinger/RenderEngine -maxdepth 2 -type f -print | sort
+          echo "=== Exact libagl window-buffer allocation and lock contract ==="
+          sed -n '343,455p' /tmp/frameworks-native/opengl/libagl/egl.cpp
+          sed -n '480,575p' /tmp/frameworks-native/opengl/libagl/egl.cpp
+          echo "=== libagl supported EGL config pixel formats ==="
+          grep -n -A35 -B8 "HAL_PIXEL_FORMAT_RGBA_8888\|HAL_PIXEL_FORMAT_RGB_565" /tmp/frameworks-native/opengl/libagl/egl.cpp | head -180
           echo "=== libagl native-buffer and gralloc contract ==="
           grep -R -n -E "GRALLOC_USAGE|EGL_NATIVE_BUFFER_ANDROID|eglCreateWindowSurface|lock\(" /tmp/frameworks-native/opengl/libagl | head -180
           echo "=== libagl EGL/GLES entrypoint and renderer version ==="
