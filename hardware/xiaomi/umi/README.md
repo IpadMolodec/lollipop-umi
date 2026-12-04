@@ -51,8 +51,11 @@ by this source code.
   freeing must agree on FD ownership and mapping lifetime.
 - Framebuffer dimensions, virtual dimensions, stride, bpp and channel offsets
   must come from the kernel ioctls, not hardcoded Mi 10 assumptions.
-- Unsupported pixel formats, protected buffers, camera/video usages, and
-  GPU-only usage flags must fail rather than pretend to work.
+- Unsupported pixel formats, protected buffers, and camera/video usages must
+  fail. Legacy `HW_TEXTURE`, `HW_RENDER`, and `HW_COMPOSER` usage bits may be
+  passed by Lollipop's allocation path, but the returned ashmem buffers remain
+  CPU-only. Accepting those flags does not provide GPU import or hardware
+  composition; a software EGL/GLES path must be separately proven.
 - The implementation supports only exact RGBA8888 and RGB565 bitfield layouts.
   Other layouts are rejected.
 - The implementation is a CPU presentation prototype, not GPU acceleration.
