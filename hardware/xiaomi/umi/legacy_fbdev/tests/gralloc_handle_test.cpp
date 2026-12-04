@@ -25,6 +25,30 @@ static native_handle_t* make_handle(int width, int height, int format,
 }
 
 int main() {
+    assert(umi_gralloc_usage_supported(GRALLOC_USAGE_SW_READ_OFTEN));
+    assert(umi_gralloc_usage_supported(GRALLOC_USAGE_SW_WRITE_OFTEN));
+    assert(umi_gralloc_usage_supported(GRALLOC_USAGE_HW_FB));
+    assert(umi_gralloc_usage_supported(
+            GRALLOC_USAGE_HW_FB | GRALLOC_USAGE_SW_READ_OFTEN));
+    assert(!umi_gralloc_usage_supported(GRALLOC_USAGE_HW_TEXTURE));
+    assert(!umi_gralloc_usage_supported(GRALLOC_USAGE_HW_RENDER));
+    assert(!umi_gralloc_usage_supported(GRALLOC_USAGE_HW_COMPOSER));
+    assert(!umi_gralloc_usage_supported(0));
+
+    assert(umi_gralloc_lock_usage_supported(0));
+    assert(umi_gralloc_lock_usage_supported(GRALLOC_USAGE_SW_READ_OFTEN));
+    assert(!umi_gralloc_lock_usage_supported(GRALLOC_USAGE_HW_FB));
+    assert(!umi_gralloc_lock_usage_supported(GRALLOC_USAGE_HW_TEXTURE));
+
+    assert(umi_gralloc_allocation_allows_lock(
+            GRALLOC_USAGE_HW_FB, GRALLOC_USAGE_SW_READ_OFTEN));
+    assert(umi_gralloc_allocation_allows_lock(
+            GRALLOC_USAGE_HW_FB, GRALLOC_USAGE_SW_WRITE_OFTEN));
+    assert(!umi_gralloc_allocation_allows_lock(
+            GRALLOC_USAGE_SW_READ_OFTEN, GRALLOC_USAGE_SW_WRITE_OFTEN));
+    assert(!umi_gralloc_allocation_allows_lock(
+            GRALLOC_USAGE_SW_WRITE_OFTEN, GRALLOC_USAGE_SW_READ_OFTEN));
+
     native_handle_t* h = make_handle(
             2, 2, HAL_PIXEL_FORMAT_RGBA_8888, 16);
     assert(umi_gralloc_handle_valid(h));
