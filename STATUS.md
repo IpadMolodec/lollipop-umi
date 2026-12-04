@@ -86,6 +86,8 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 
 - Follow-up display call-chain audit: the active top-level build descends into `techpack/`; the Kona display Makefile selects the DRM/SDE/DSI sources; `msm_fbdev.o` is conditional on `CONFIG_DRM_FBDEV_EMULATION`; and `msm_drv.c` calls `msm_fbdev_init()` after DRM registration when fbdev is enabled. The exact Kconfig default is `n`, and the target defconfig does not set the option, so the existing one-line patch is justified. This is source-level validation only; the patch is not applied to the external kernel tree and no merged config/build/boot has been tested.
 
+- Panel-selection audit: Kona DTS contains separate CSOT `42_02_0b` and Samsung `38_0c_0a` J2 profiles. The generic Kona primary default still points to `dsi_sw43404_amoled_cmd`; the Xiaomi J2 entries in `msm_notifier` are not an automatic selection. `dsi_display.c` selects a panel from the UEFI-style `msm_drm.dsi_display0` boot parameter when present, otherwise uses `qcom,dsi-default-panel`. Exact stock Mi 10 DTB/DTBO and boot selection remain unverified. No DTB build or device test.
+
 ## Latest confirmed findings
 
 - A close precedent has been documented: Android 4.4.4 KitKat runs on the Pixel 2 XL's Android 11 kernel/vendor stack using an in-process loader for same-bitness vendor libraries plus a separate newer userspace chroot for 64-bit daemons. This is a design reference, not a proven Mi 10 solution; inspect Mi 10 vendor ELF bitness/imports before choosing a bridge. See [older Android on newer hardware](docs/older-android-on-newer-hardware.md).
