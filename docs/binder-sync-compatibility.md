@@ -22,7 +22,7 @@ Confirmed:
 - The Xiaomi kernel's `AndroidKernel.mk` only forces `CONFIG_ANDROID_BINDER_IPC_32BIT=y` when `KERNEL_ARCH=arm64` and `TARGET_ARCH=arm`. An ARM64 userspace target does not take this override.
 - The device defconfig has `CONFIG_COMPAT=y`, but does not set `CONFIG_ANDROID_BINDER_IPC_32BIT`.
 
-### Why Lollipop may reject this driver
+### Binder version check and compatibility
 
 The Binder userspace library checks the value returned by `BINDER_VERSION` against its compiled-in `BINDER_CURRENT_PROTOCOL_VERSION`. The inspected AOSP libbinder implementation closes the driver if the values differ. This is not a harmless warning.
 
