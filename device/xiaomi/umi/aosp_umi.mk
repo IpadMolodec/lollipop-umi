@@ -17,7 +17,7 @@ PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := Mi 10
 PRODUCT_MANUFACTURER := Xiaomi
 
-# Keep the first bring-up focused on reaching the home screen.
-# Optional hardware/vendor packages are intentionally not listed here.
-PRODUCT_PACKAGES += \
-    Launcher3
+# full_base.mk -> generic_no_telephony.mk -> core.mk already includes
+# Launcher2 in the Android 5.0.0_r1 product chain. Avoid requesting the
+# newer Launcher3 module explicitly until its exact tag/module is verified.
+# Optional hardware/vendor packages are intentionally deferred.
