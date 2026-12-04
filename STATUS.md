@@ -31,6 +31,8 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 
 ## Latest verified implementation change
 
+- Exact AOSP `android-5.0.0_r1` product inheritance was traced through `core_64_bit.mk` → `full_base.mk` → `generic_no_telephony.mk` → `core.mk` → `core_base.mk` → `core_minimal.mk` → `base.mk`. `core.mk` explicitly includes `Launcher2`; the 64/32-bit zygote configuration is correctly inherited before the core chain. `full_base.mk` and `generic_no_telephony.mk` also pull in many nonessential packages, but pruning them safely requires a dependency-closure audit. The current chain is retained rather than guessed at. See [minimal first-boot plan](docs/minimal-first-boot-plan.md).
+
 - Exact AOSP `android-5.0.0_r1` host combo files were inspected: the build uses separate x86_64 and 32-bit x86 host compilation paths (`-m64` and `-m32`/SSE3), while ARM64 is a separate target cross-toolchain. This confirms that ARM64 Termux is not a native host for the unmodified build and that a candidate x86_64 host must support legacy 32-bit host binaries too. Generic ARM64 board settings such as `TARGET_NO_KERNEL`, emulator graphics/camera flags, and generic partition sizes must not be copied wholesale into the Mi 10 target. See [build environment audit](docs/build-environment.md).
 
 - Exact AOSP `android-5.0.0_r1` `core/product.mk` and `core/product_config.mk` were inspected. The current `AndroidProducts.mk` path-only entry resolves to `aosp_umi`; `PRODUCT_NAME := aosp_umi` and `PRODUCT_BRAND := Xiaomi` satisfy the relevant product identity checks. This is source-level validation only; `lunch aosp_umi-eng` has not been executed. See [product configuration audit](docs/product-config-audit.md).
