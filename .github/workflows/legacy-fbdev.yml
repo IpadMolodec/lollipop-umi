@@ -76,6 +76,12 @@ jobs:
           echo "=== libagl exported GLES interface and build flags ==="
           sed -n "1,100p" /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -R -n "glGetString\|glCreateShader\|glCreateProgram" /tmp/frameworks-native/opengl/libagl | head -60
+          echo "=== libagl native-buffer and gralloc contract ==="
+          grep -R -n -E "GRALLOC_USAGE|EGL_NATIVE_BUFFER_ANDROID|eglCreateWindowSurface|lock\(" /tmp/frameworks-native/opengl/libagl | head -180
+          echo "=== libagl EGL/GLES entrypoint and renderer version ==="
+          grep -R -n -E "eglGetDisplay|eglInitialize|eglSwapBuffers|glGetString|GL_VERSION|OpenGL ES-CM" /tmp/frameworks-native/opengl/libagl | head -160
+          echo "=== RenderEngine version selection and GLES 1.x path ==="
+          grep -n -A90 -B12 "GLES_VERSION_1_0\|GLES_VERSION_1_1\|GLES_VERSION_2_0" /tmp/frameworks-native/services/surfaceflinger/RenderEngine/RenderEngine.cpp | head -180
           echo "=== Android software GLES implementation ==="
           find /tmp/frameworks-native/opengl -maxdepth 6 \
             \( -iname '*android*' -o -iname '*software*' \) | head -60
