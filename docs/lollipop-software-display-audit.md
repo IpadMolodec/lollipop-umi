@@ -60,3 +60,32 @@ This validates the EGL window-buffer usage contract only. It does **not** make t
 - Application producers may request GPU texture/render usage, which the CPU allocator also correctly rejects.
 - The software libagl path is GLES 1.x; app/HWUI software-rendering compatibility and Launcher2's actual rendering path still need source-level validation.
 - No target `libGLES_android.so`, complete system image, or device boot has been produced.
+
+
+## End-to-end software display patch set (2026-12-04)
+
+Exact `android-5.0.0_r1` source inspection now confirms a viable GLES 1.0 composition route in principle:
+
+- `libagl` advertises `OpenGL ES-CM 1.0`; SurfaceFlinger's RenderEngine factory selects `GLES10RenderEngine` for GLES 1.0.
+- `libagl` implements `eglCreateImageKHR` for `EGL_NATIVE_BUFFER_ANDROID`. It validates native-buffer metadata and accepts RGBA8888, RGBX8888, RGB888, RGB565 and BGRA8888. Its texture path locks imported buffers with software-read usage.
+- The software EGL window path uses `SW_READ_OFTEN | SW_WRITE_OFTEN`, matching the project's CPU allocator.
+- Launcher2 is present at the exact Android 5.0.0_r1 tag. Its manifest originally forces hardware acceleration; a dedicated patch changes this to `false` so Launcher2 uses software Canvas rather than HWUI's GLES 2.0 context path.
+
+### Applied patches
+
+1. `patches/frameworks-native/0001-umi-select-libagl-software-renderer.patch`: opt-in physical-device selection of `libGLES_android` via `ro.umi.software_renderer=1`.
+2. `patches/frameworks-native/0002-umi-software-layer-buffer-usage.patch`: omits `HW_COMPOSER` from layer consumer usage only in software-renderer mode.
+3. `patches/frameworks-native/0003-umi-software-framebuffer-usage.patch`: in software mode, framebuffer target usage becomes `HW_FB | SW_READ_OFTEN | SW_WRITE_OFTEN`; normal HWC mode keeps the stock `HW_FB | HW_RENDER | HW_COMPOSER` flags.
+4. `patches/launcher2/0001-disable-hwui-for-software-first-boot.patch`: disables Launcher2's manifest-level hardware acceleration.
+
+A regression test now verifies the exact framebuffer-target allocation and lock combination `HW_FB | SW_READ_OFTEN | SW_WRITE_OFTEN`, and confirms unsupported GPU flags remain rejected.
+
+GitHub Actions [#48](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47350972749) passed: all three frameworks/native patches and the Launcher2 patch applied to exact-tag source checkouts; framebuffer pixel, geometry, gralloc metadata tests, Android 5.0 HAL header checks, and ARM64 HAL object compilation all passed.
+
+### Still not proven
+
+- These patches were apply-checked, not compiled as part of a complete AOSP system build.
+- The ARM64 framebuffer/gralloc checks still produce object files, not a final target `gralloc.umi.so` or `libGLES_android.so`.
+- The product property `ro.umi.software_renderer=1` is not enabled yet.
+- SystemUI's hardware-acceleration requirements and the exact product package chain are under audit.
+- No complete system image, boot image or phone boot exists. The first device test remains temporary `fastboot boot` only.
