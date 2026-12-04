@@ -200,3 +200,8 @@ No image has been built, no temporary boot has been attempted, and no partition 
 - CI [#48](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47350972749) passed all patch application checks, existing host/sanitizer tests, exact Android 5.0 HAL header checks, and ARM64 HAL object compilation.
 - Explicit `PRODUCT_PACKAGES += Launcher2` was added to `aosp_umi.mk`; CI validation of the product inclusion and SystemUI software-rendering path is still running.
 - No target shared libraries, complete AOSP image, boot image, or device boot have been produced. Overall engineering progress is now **25%**; first boot remains 0%.
+
+
+- **Launcher2 product inclusion verified:** exact AOSP Android 5.0.0_r1 module name is `Launcher2`; `aosp_umi.mk` now explicitly includes it. CI #49 passed.
+- **SystemUI HWUI disabled for first boot:** added `patches/frameworks-base/0001-disable-systemui-hwui-for-software-first-boot.patch`, changing the application and two activity declarations to software rendering. CI [#51](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47351740819) passed patch application, sanitizer tests, Android 5.0 HAL header checks, and ARM64 HAL object compilation.
+- Remaining SystemUI issue: `ImageWallpaper.java` creates a GLES 2.0 context directly, independent of manifest HWUI. CI #52 is auditing whether it is the default wallpaper component. Overall engineering progress is **26%**; first boot remains 0%.
