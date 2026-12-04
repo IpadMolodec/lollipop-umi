@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: lollipop-umi <noreply@example.invalid>
+Date: Fri, 4 Dec 2026 18:25:00 +0500
+Subject: [PATCH] Launcher2: use CPU Canvas for software first boot
+
+The initial UMI display stack uses the Android 5.0 libagl software
+renderer, which exposes OpenGL ES 1.0. Launcher2's manifest currently
+forces hardware acceleration, which enters HWUI's GLES 2.0 EGL path.
+Disable hardware acceleration for Launcher2 so its View hierarchy uses
+the framework's software Canvas path on the first-boot target.
+
+---
+ AndroidManifest.xml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 0000000..0000000 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -68,1 +68,1 @@
+-        android:hardwareAccelerated="true"
++        android:hardwareAccelerated="false"
+-- 
+2.34.1
