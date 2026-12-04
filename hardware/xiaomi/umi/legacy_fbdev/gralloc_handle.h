@@ -2,6 +2,7 @@
 #define UMI_GRALLOC_HANDLE_H
 
 #include <cutils/native_handle.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <system/graphics.h>
 
