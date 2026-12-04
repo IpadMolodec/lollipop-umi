@@ -125,3 +125,5 @@ A later Lollipop userspace test still needs a compatible way to provide system f
 **User-facing test gate:** notify the user only when there is an actual testable image, its exact purpose and limitations are documented, and the command is verified for the Mi 10 bootloader workflow. Until then, no phone-side action is required.
 
 No image has been built, no temporary boot has been attempted, and no partition has been modified.
+
+- A new same-device reference was audited: the public colorgarden/umi-mainline project documents a working Mi 10 mainline Linux display path (simpledrm/fbcon for the bootloader framebuffer, plus a separate DRM/MSM DPU + DSI + DSC panel path). This improves confidence in kernel/panel feasibility, but it does not supply Android 5.0 gralloc/HWC or BufferQueue compatibility. A possible CPU/framebuffer-only Lollipop first-desktop path is now documented as a hypothesis requiring exact AOSP 5.0 source validation. No adapter, build, image, or device test exists yet. See docs/graphics-compatibility.md.
