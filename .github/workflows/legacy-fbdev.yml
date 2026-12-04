@@ -57,6 +57,16 @@ jobs:
             /tmp/frameworks-native/services/surfaceflinger/DisplayHardware/HWComposer.cpp | head -180
           grep -n -A12 -B8 "RenderEngine::create\|getVisualID" \
             /tmp/frameworks-native/services/surfaceflinger/RenderEngine/RenderEngine.cpp | head -100
+          echo "=== HWC1 constructor and display fallback ==="
+          sed -n '80,260p' /tmp/frameworks-native/services/surfaceflinger/DisplayHardware/HWComposer.cpp
+          echo "=== RenderEngine EGL config selection ==="
+          sed -n '1,150p' /tmp/frameworks-native/services/surfaceflinger/RenderEngine/RenderEngine.cpp
+          echo "=== EGL loader default driver selection ==="
+          sed -n '1,130p' /tmp/frameworks-native/opengl/libs/EGL/Loader.cpp
+          sed -n '285,390p' /tmp/frameworks-native/opengl/libs/EGL/Loader.cpp
+          echo "=== EGL and software GLES build modules ==="
+          find /tmp/frameworks-native/opengl -maxdepth 5 -name Android.mk -print
+          sed -n '1,180p' /tmp/frameworks-native/opengl/libagl/Android.mk
           echo "=== Android software GLES implementation ==="
           find /tmp/frameworks-native/opengl -maxdepth 6 \
             \( -iname '*android*' -o -iname '*software*' \) | head -60
