@@ -105,3 +105,17 @@ Important: the extracted-image endpoint was visible in the index but could not b
 Sources:
 - Global Mi 10 firmware version list: https://mirom.ezbox.idv.tw/en/phone/umi/roms-global-stable/
 - FindMyROM Mi 10 Global archive index, page 2: https://findmyrom.com/devices/umi?page=2&region=Global&variant=all
+
+## Retrieval attempt: extracted stock boot image
+
+Date: 2026-12-04
+
+The FindMyROM index was opened at its second page and the exact Global release `V12.0.1.0.QJBMIXM` was located. It identifies the release as Android 10, dated 2020-07-09, and lists an on-demand `boot.img` partition-image download separately from the 4.5 GB Fastboot archive. The image link resolves to a verification endpoint (`/verify/fw_g1c4JYlxxXQd?partition=boot`), which the available retrieval environment cannot access. No attempt was made to bypass that verification gate.
+
+The official Xiaomi Fastboot archive filename and matching release metadata are independently listed by firmware indexes, but the archive itself was not downloaded. The current research runtime also has no outbound DNS/network access for direct archive retrieval. Consequently, no binary bytes, file size, checksum, header fields, kernel, ramdisk, or DTB have yet been inspected. The previous header-v2 expectation remains an inference from the Android 10 launch generation, not a parsed result.
+
+Sources:
+- FindMyROM release index, page 2: https://findmyrom.com/devices/umi?page=2&region=Global&variant=all
+- Firmware release metadata and Xiaomi CDN package name: https://rom.123wen.cn/en/firmware/mi-10-umi/global/v12.0.1.0.qjbmixm/
+
+**Next input needed for binary analysis:** the extracted `boot.img` file itself, or a direct, accessible download of that exact partition image. Once its bytes are available, record SHA-256 and parse the header, kernel/ramdisk sizes, page size, command line, and DTB placement before changing any board settings.
