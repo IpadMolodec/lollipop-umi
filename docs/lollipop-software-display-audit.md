@@ -1,0 +1,35 @@
+# Android 5.0 software display path audit
+
+Date: 2026-12-04
+AOSP baseline: `android-5.0.0_r1`
+
+## Verified from exact AOSP source
+
+- HWC1 does not require a physical HWC implementation when a framebuffer HAL is available. In `HWComposer::HWComposer`, the code loads the framebuffer HAL and then HWC. If there is no HWC (or it is older than HWC 1.1), a framebuffer device is mandatory; startup aborts only when both the usable HWC path and framebuffer device are absent. This makes the project's legacy fbdev HAL a valid candidate for the display-device side of the fallback, subject to runtime validation.
+- `HWComposer::initCheck()` returns `NO_INIT` when `mHwc` is absent. This is not equivalent to a full display failure if the framebuffer device was opened successfully; SurfaceFlinger still needs its EGL/RenderEngine path.
+- `RenderEngine::create` selects GLES 1.0, GLES 1.1, GLES 2.0, or GLES 3.0 based on the implementation's reported GL version. It constructs the corresponding RenderEngine class. Therefore a software GLES 1.x renderer is not automatically disqualified, but its advertised version and required entrypoints must match the selected engine.
+- Exact Lollipop source builds the software renderer as module `libGLES_android` under the `egl` module-relative path. Its build includes `libagl/egl.cpp` and the software rasterizer sources.
+- The EGL loader's automatic software-renderer special case is tied to the Android emulator check (`ro.kernel.qemu=1`, with GLES emulation status 0). A physical Mi 10 will not take that automatic branch. Normal physical-device lookup searches vendor/system EGL driver paths and skips `libGLES_android.so` during wildcard discovery.
+- The project's framebuffer HAL opens and maps fb0 and presents CPU buffers by copying them to the mapped framebuffer. Its paired gralloc allocates ashmem-backed CPU buffers and deliberately does not advertise GPU texture/render or HWC allocation support.
+
+## Consequences
+
+The current framebuffer/gralloc prototype is not yet a complete SurfaceFlinger graphics stack. It covers framebuffer presentation and CPU buffer storage only. The remaining integration must prove all of the following before claiming a usable display:
+
+1. Select the Lollipop software renderer on a physical device without relying on emulator-only detection.
+2. Confirm which EGL and GLES entrypoints are supplied by `libGLES_android` and how the EGL dispatcher loads them on ARM64.
+3. Confirm the software renderer's required gralloc usage flags, buffer locking, pixel formats, and native-window behavior against this CPU-only allocator.
+4. Ensure SurfaceFlinger requests only capabilities the software path truly supports; do not make the gralloc falsely advertise GPU or HWC support.
+5. Confirm framebuffer format/stride and the no-HWC framebuffer fallback against the actual Mi 10 kernel's exported fbdev interface.
+
+## Next implementation order
+
+1. Add a device-scoped, explicit software-renderer selection path to the Lollipop EGL loader (or a safer supported configuration if source proves one exists).
+2. Build the exact AOSP software EGL/GLES module for ARM64 and inspect its exported symbols and undefined dependencies.
+3. Build a minimal native-window/gralloc compatibility test for the actual libagl usage contract.
+4. Integrate the SurfaceFlinger buffer-usage policy and framebuffer presentation path only after the preceding checks pass.
+5. Keep the first device test limited to temporary `fastboot boot`; do not flash partitions.
+
+## Validation boundary
+
+The current GitHub Actions checks prove host tests, exact-header compilation, and ARM64 object compilation of the framebuffer/gralloc prototype. They do not prove a linked Android shared library, a complete AOSP build, a boot image, or successful display on the phone.
