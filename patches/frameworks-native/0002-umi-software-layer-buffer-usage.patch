@@ -18,7 +18,7 @@ diff --git a/services/surfaceflinger/Layer.cpp b/services/surfaceflinger/Layer.c
 index 0000000..0000000 100644
 --- a/services/surfaceflinger/Layer.cpp
 +++ b/services/surfaceflinger/Layer.cpp
-@@ -1256,6 +1256,11 @@ uint32_t Layer::getEffectiveUsage(uint32_t usage) const
+@@ -1256,6 +1256,10 @@ uint32_t Layer::getEffectiveUsage(uint32_t usage) const
      if (mPotentialCursor) {
          usage |= GraphicBuffer::USAGE_CURSOR;
      }
