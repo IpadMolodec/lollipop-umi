@@ -111,24 +111,10 @@ static int gralloc_lock(const gralloc_module_t*, buffer_handle_t handle,
                         void** vaddr) {
     if (!vaddr || !umi_gralloc_handle_valid(handle)) return -EINVAL;
     *vaddr = NULL;
-    const int allowed = GRALLOC_USAGE_SW_READ_MASK |
-                        GRALLOC_USAGE_SW_WRITE_MASK |
-                        GRALLOC_USAGE_HW_TEXTURE |
-                        GRALLOC_USAGE_HW_RENDER |
-                        GRALLOC_USAGE_HW_COMPOSER |
-                        GRALLOC_USAGE_HW_FB;
-    if (usage & ~allowed) return -EINVAL;
+    if (!umi_gralloc_lock_usage_supported(usage)) return -EINVAL;
 
     const int alloc_usage = handle->data[1 + UMI_HANDLE_USAGE];
-    const int cpu_backed = GRALLOC_USAGE_HW_TEXTURE |
-                           GRALLOC_USAGE_HW_RENDER |
-                           GRALLOC_USAGE_HW_COMPOSER |
-                           GRALLOC_USAGE_HW_FB;
-    if ((usage & GRALLOC_USAGE_SW_READ_MASK) &&
-        !(alloc_usage & (GRALLOC_USAGE_SW_READ_MASK | cpu_backed)))
-        return -EINVAL;
-    if ((usage & GRALLOC_USAGE_SW_WRITE_MASK) &&
-        !(alloc_usage & (GRALLOC_USAGE_SW_WRITE_MASK | cpu_backed)))
+    if (!umi_gralloc_allocation_allows_lock(alloc_usage, usage))
         return -EINVAL;
 
     const int buffer_width = handle->data[1 + UMI_HANDLE_WIDTH];
@@ -181,15 +167,9 @@ static int alloc_buffer(alloc_device_t*, int width, int height, int format,
     if (!out_handle || !out_stride) return -EINVAL;
     *out_handle = NULL;
     *out_stride = 0;
-    /* CPU ashmem only: HW usage bits are hints, not GPU import support. */
-    const int allowed = GRALLOC_USAGE_SW_READ_MASK |
-                        GRALLOC_USAGE_SW_WRITE_MASK |
-                        GRALLOC_USAGE_HW_TEXTURE |
-                        GRALLOC_USAGE_HW_RENDER |
-                        GRALLOC_USAGE_HW_COMPOSER |
-                        GRALLOC_USAGE_HW_FB;
-    if (usage & ~allowed) return -EINVAL;
-    if (!(usage & allowed)) return -EINVAL;
+    /* CPU ashmem supports software access and framebuffer-copy buffers.
+     * Never advertise GPU texture/render or HWC allocation support. */
+    if (!umi_gralloc_usage_supported(usage)) return -EINVAL;
 
     size_t size = 0;
     int stride = 0;
