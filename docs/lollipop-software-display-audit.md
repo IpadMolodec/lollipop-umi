@@ -38,3 +38,25 @@ The current GitHub Actions checks prove host tests, exact-header compilation, AR
 ## Patch validation
 
 The opt-in EGL-loader patch was checked with `git apply --check` and applied cleanly against the exact AOSP `android-5.0.0_r1` frameworks/native checkout in CI #30 and #31. The patch preserves default behavior unless `ro.umi.software_renderer=1` is set. The product property remains disabled until the software renderer and gralloc/native-window contract are validated.
+
+
+## libagl window-buffer contract validation
+
+Exact `android-5.0.0_r1` source inspection of `opengl/libagl/egl.cpp` confirms:
+
+- Window surfaces call `native_window_set_usage()` with `GRALLOC_USAGE_SW_READ_OFTEN | GRALLOC_USAGE_SW_WRITE_OFTEN`.
+- The initial buffer lock and the `eglSwapBuffers()` lock use the same combined software read/write flags.
+- Buffer locks call the gralloc module's `lock()` with the full buffer width and height; unlock calls the module's `unlock()`.
+- Preserved-swap handling additionally locks the previous buffer with software-read-only usage.
+- The project's CPU allocator accepts the combined read/write allocation and lock flags, supports read-only access to the prior buffer, and continues to reject GPU texture/render and HWC allocation flags.
+
+A dedicated test for the exact combined libagl usage contract was added to `tests/gralloc_handle_test.cpp`. GitHub Actions #32 and #33 passed, including ASan/UBSan host tests, exact Android 5.0 header checks, and ARM64 object compilation.
+
+## Remaining integration blockers
+
+This validates the EGL window-buffer usage contract only. It does **not** make the complete SurfaceFlinger/application buffer path compatible:
+
+- Exact Lollipop `Layer::getEffectiveUsage()` unconditionally adds `GRALLOC_USAGE_HW_COMPOSER`; the CPU allocator correctly rejects it.
+- Application producers may request GPU texture/render usage, which the CPU allocator also correctly rejects.
+- The software libagl path is GLES 1.x; app/HWUI software-rendering compatibility and Launcher2's actual rendering path still need source-level validation.
+- No target `libGLES_android.so`, complete system image, or device boot has been produced.
