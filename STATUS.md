@@ -183,12 +183,12 @@ No image has been built, no temporary boot has been attempted, and no partition 
 - The AOSP software renderer is built as `libGLES_android` from `opengl/libagl`; the module includes its own `egl.cpp` and software rasterizer sources. SurfaceFlinger can select GLES 1.x RenderEngine implementations when the EGL driver reports GLES 1.0/1.1. This is now the primary software-rendering path to investigate, not an assumed working solution.
 - The Lollipop EGL loader's hard-coded software-renderer fallback is emulator-specific. On a physical phone it searches normal vendor/system EGL driver names and excludes `libGLES_android.so` from wildcard discovery. A device-scoped selection mechanism or another proven loader configuration is required.
 - The existing CPU gralloc/fbdev implementation is still incomplete: the exact libagl native-buffer usage, locking and format contract must be checked before changing accepted usage flags. No unsupported GPU/HWC capability will be advertised.
-- CI #26/#27 are source audits and HAL checks only. No target shared library, full Android build, boot image or device boot exists. Overall progress remains 24%.
+- CI #26/#27 are source audits and HAL checks only. No target shared library, full Android build, boot image or device boot exists. Overall engineering progress is 28%.
 - Detailed findings: [Lollipop software display audit](docs/lollipop-software-display-audit.md).
 
-- **Software renderer selection patch validated (2026-12-04):** added `patches/frameworks-native/0001-umi-select-libagl-software-renderer.patch`. It opts into the stock Lollipop `libGLES_android.so` software renderer through `ro.umi.software_renderer=1`, while leaving all other devices unchanged by default. CI [#30](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348147511) and [#31](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348189893) both passed the exact-tag patch-application check, framebuffer/gralloc tests, Android 5.0 header checks, and ARM64 object compilation. The product property is intentionally not enabled yet; libagl buffer compatibility remains unproven.
+- **Software renderer selection patch validated (2026-12-04):** added `patches/frameworks-native/0001-umi-select-libagl-software-renderer.patch`. It opts into the stock Lollipop `libGLES_android.so` software renderer through `ro.umi.software_renderer=1`, while leaving all other devices unchanged by default. CI [#30](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348147511) and [#31](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348189893) both passed the exact-tag patch-application check, framebuffer/gralloc tests, Android 5.0 header checks, and ARM64 object compilation. The product property is now configured; runtime renderer selection and libagl buffer compatibility remain unproven.
 
-- **libagl/gralloc contract test passed (2026-12-04):** exact Lollipop `libagl` window surfaces allocate with `SW_READ_OFTEN | SW_WRITE_OFTEN`, lock with the same combined flags, and use SW-read-only for preserved-buffer copies. Added a regression test for that exact combination. CI [#32](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348662456) and [#33](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348691830) passed. This proves only the EGL window-buffer contract. SurfaceFlinger still requests `HW_COMPOSER`, and app producers may request GPU usages that our CPU allocator intentionally rejects. GLES 1.x / HWUI software compatibility remains to be checked. Overall progress remains 24%.
+- **libagl/gralloc contract test passed (2026-12-04):** exact Lollipop `libagl` window surfaces allocate with `SW_READ_OFTEN | SW_WRITE_OFTEN`, lock with the same combined flags, and use SW-read-only for preserved-buffer copies. Added a regression test for that exact combination. CI [#32](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348662456) and [#33](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348691830) passed. This proves only the EGL window-buffer contract. SurfaceFlinger still requests `HW_COMPOSER`, and app producers may request GPU usages that our CPU allocator intentionally rejects. GLES 1.x / HWUI software compatibility remains to be checked. Overall engineering progress is 28%.
 
 
 ## 2026-12-04 software display integration update
@@ -208,7 +208,7 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 
 - **Default wallpaper GLES2 dependency isolated:** Android 5.0 defaults to SystemUI `ImageWallpaper`, which requests an ES2 context directly. Added a Canvas-only `SoftwareWallpaper` service and changed the default wallpaper component to it. CI [#55](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47352374872) passed patch application and verified the default component and CPU Canvas implementation.
-- Next gate: verify multilib compatibility of `libGLES_android` and SurfaceFlinger before adding `gralloc.umi`, `libGLES_android`, and the software-renderer property to the product. Overall engineering progress is **27%**; first boot remains 0%.
+- Next gate: produce target-architecture shared libraries and verify their dependencies, then test the display stack. The product wiring is present, but no linked target library or first boot exists.
 
 
 - **Product now wired to the software display stack:** `PRODUCT_PACKAGES += Launcher2 gralloc.umi libGLES_android`; properties `ro.umi.software_renderer=1` and `ro.hardware.gralloc=umi` are set.
@@ -217,7 +217,7 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 
 - **32-bit runtime ABI source compile passed:** GCC 4.8 ARMv7 produced ELF32 ARM EABI5 objects for `gralloc.cpp`, `fbdev_device.cpp`, and `fbdev_blit.cpp`; AArch64 object compilation also passed. CI [#61](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353825741) passed end-to-end.
-- Boundary remains: no ARM-linked `gralloc.umi.so` or `libGLES_android.so`; host x86-64 test shared library is not a device artifact. Overall engineering progress is now **28%**; first boot remains 0%.
+- Boundary remains: no ARM-linked `gralloc.umi.so` or `libGLES_android.so`; host x86-64 test shared library is not a device artifact. Overall engineering progress is **28%**; first boot remains 0%.
 
 
 ## Latest CI checkpoint (2026-12-04)
