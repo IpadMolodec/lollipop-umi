@@ -6,6 +6,7 @@ on:
       - "hardware/xiaomi/umi/legacy_fbdev/**"
       - "patches/frameworks-native/**"
       - "patches/launcher2/**"
+      - "patches/frameworks-base/**"
       - "device/xiaomi/umi/**"
       - ".github/workflows/legacy-fbdev.yml"
   pull_request:
@@ -149,6 +150,14 @@ jobs:
             /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml || true
           grep -R -n -E "GLSurfaceView|EGL_CONTEXT_CLIENT_VERSION|setLayerType" \
             /tmp/frameworks-base/packages/SystemUI/src 2>/dev/null | head -100 || true
+          echo "=== Apply SystemUI software Canvas patch ==="
+          git -C /tmp/frameworks-base apply --unidiff-zero --check \
+            "$GITHUB_WORKSPACE/patches/frameworks-base/0001-disable-systemui-hwui-for-software-first-boot.patch"
+          git -C /tmp/frameworks-base apply --unidiff-zero \
+            "$GITHUB_WORKSPACE/patches/frameworks-base/0001-disable-systemui-hwui-for-software-first-boot.patch"
+          grep -n "hardwareAccelerated" /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml
+          echo "=== SystemUI separate GLES2 wallpaper path ==="
+          sed -n '730,765p' /tmp/frameworks-base/packages/SystemUI/src/com/android/systemui/ImageWallpaper.java
           echo "=== Android 5.0 View hardware layer behavior ==="
           grep -n -A45 -B8 "void setLayerType" \
             /tmp/frameworks-base/core/java/android/view/View.java | head -90
