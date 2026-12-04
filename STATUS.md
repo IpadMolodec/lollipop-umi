@@ -35,7 +35,6 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - `core_64_bit.mk` is inherited before `full_base.mk` so the generic core chain does not reset `ro.zygote` to `zygote32`.
 - Removed the explicit `Launcher3` request; Lollipop 5.0's inherited `core.mk` already includes `Launcher2`.
 - Confirmed the Mi 10 kernel's normal Binder UAPI is protocol v8, with v7 reserved for the legacy 32-bit-only mode. Exact tag header comparison remains open.
-- Added `core_64_bit.mk` before `full_base.mk` so the later `core_minimal.mk` inheritance does not leave the target on `zygote32`.
 - This is a product-configuration correction only; no build or device boot has been tested.
 
 See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
