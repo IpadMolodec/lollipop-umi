@@ -301,6 +301,27 @@ jobs:
           readelf -h /tmp/fbdev_blit.armv7.o | grep -q "ARM"
           file /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o /tmp/fbdev_blit.armv7.o
 
+      - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
+        run: |
+          CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          GCC_INCLUDE=$("$CXX" -print-file-name=include)
+          GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
+          SRC=/tmp/frameworks-native/opengl/libagl
+          INCLUDES="-I$SRC -I/tmp/frameworks-native/opengl/include -I/tmp/frameworks-native/include -I/tmp/frameworks-native/include/ui -I/tmp/frameworks-native/include/gui -I/tmp/frameworks-native/include/nativebase -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/nativebase/include -I/tmp/frameworks-native/libs/arect/include -I/tmp/system-core/include -I/tmp/system-core/include/pixelflinger -I/tmp/libhardware/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/private -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES -DLOG_TAG=libagl -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED"
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp; do
+            "$CXX" $FLAGS $INCLUDES -c "$SRC/$src" -o "/tmp/libagl-\${src}.o"
+          done
+          for src in array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+            "$CXX" $FLAGS $INCLUDES -x c++ -c "$SRC/$src" -o "/tmp/libagl-\${src}.o"
+          done
+          "$CXX" -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -fPIC $INCLUDES -c "$SRC/fixed_asm.S" -o /tmp/libagl-fixed_asm.o
+          "$CXX" -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -fPIC $INCLUDES -c "$SRC/iterators.S" -o /tmp/libagl-iterators.o
+          for obj in /tmp/libagl-*.o; do
+            readelf -h "$obj" | grep -q "ARM"
+          done
+          file /tmp/libagl-*.o
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
