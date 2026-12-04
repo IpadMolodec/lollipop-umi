@@ -84,6 +84,14 @@ jobs:
           echo "=== libagl exported GLES interface and build flags ==="
           sed -n "1,100p" /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -R -n "glGetString\|glCreateShader\|glCreateProgram" /tmp/frameworks-native/opengl/libagl | head -60
+          echo "=== libagl source inventory ==="
+          find /tmp/frameworks-native/opengl/libagl -maxdepth 2 -type f -print | sort
+          echo "=== libagl EGL implementation ==="
+          sed -n "1,260p" /tmp/frameworks-native/opengl/libagl/egl.cpp
+          echo "=== libagl native window and buffer interfaces ==="
+          grep -R -n -E "ANativeWindow|native_window|GraphicBuffer|gralloc|dequeueBuffer|queueBuffer|lockBuffer|perform\(" /tmp/frameworks-native/opengl/libagl | head -180
+          echo "=== SurfaceFlinger RenderEngine source inventory ==="
+          find /tmp/frameworks-native/services/surfaceflinger/RenderEngine -maxdepth 2 -type f -print | sort
           echo "=== libagl native-buffer and gralloc contract ==="
           grep -R -n -E "GRALLOC_USAGE|EGL_NATIVE_BUFFER_ANDROID|eglCreateWindowSurface|lock\(" /tmp/frameworks-native/opengl/libagl | head -180
           echo "=== libagl EGL/GLES entrypoint and renderer version ==="
