@@ -214,3 +214,7 @@ No image has been built, no temporary boot has been attempted, and no partition 
 - **Product now wired to the software display stack:** `PRODUCT_PACKAGES += Launcher2 gralloc.umi libGLES_android`; properties `ro.umi.software_renderer=1` and `ro.hardware.gralloc=umi` are set.
 - Exact AOSP 5.0 confirms `surfaceflinger` is `LOCAL_32_BIT_ONLY := true`; `libGLES_android` installs under the EGL relative path, so the first-boot compositor uses `/system/lib/egl/libGLES_android.so`. Android 5.0 HAL loader checks `ro.hardware.gralloc` for the gralloc module.
 - CI [#58](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353039164) passed. Added a 32-bit ARMv7 cross-compile job in addition to ARM64; its result is pending. Overall engineering progress remains **27%** until that runtime ABI check passes.
+
+
+- **32-bit runtime ABI source compile passed:** GCC 4.8 ARMv7 produced ELF32 ARM EABI5 objects for `gralloc.cpp`, `fbdev_device.cpp`, and `fbdev_blit.cpp`; AArch64 object compilation also passed. CI [#61](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353825741) passed end-to-end.
+- Boundary remains: no ARM-linked `gralloc.umi.so` or `libGLES_android.so`; host x86-64 test shared library is not a device artifact. Overall engineering progress is now **28%**; first boot remains 0%.
