@@ -13,18 +13,18 @@ Keep the original ImageWallpaper component available for later hardware
 graphics work; it is simply no longer the default on this product.
 
 ---
- packages/SystemUI/AndroidManifest.xml                 |  9 +++++++++
+ packages/SystemUI/AndroidManifest.xml                 | 12 ++++++++++++
  packages/SystemUI/res/values/umi_software_wallpaper.xml |  4 ++++
  packages/SystemUI/res/xml/umi_software_wallpaper.xml    |  3 +++
- packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java | 49 +++++++++++++++++++++++++
+ packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java | 53 +++++++++++++++++++++++++++++
  core/res/res/values/config.xml                         |  2 +-
- 5 files changed, 66 insertions(+), 1 deletion(-)
+ 5 files changed, 72 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
 index 0000000..0000000 100644
 --- a/packages/SystemUI/AndroidManifest.xml
 +++ b/packages/SystemUI/AndroidManifest.xml
-@@ -149,3 +149,12 @@
+@@ -149,3 +149,14 @@
          <service android:name=".ImageWallpaper"
                  android:permission="android.permission.BIND_WALLPAPER"
                  android:exported="true" />
@@ -63,7 +63,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,53 @@
 +package com.android.systemui;
 +
 +import android.graphics.Canvas;
