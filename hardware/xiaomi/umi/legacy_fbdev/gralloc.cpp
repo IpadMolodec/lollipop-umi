@@ -143,6 +143,7 @@ static int alloc_buffer(alloc_device_t*, int width, int height, int format,
     /* Only software-visible buffers are implemented in this first allocator. */
     const int allowed = GRALLOC_USAGE_SW_READ_MASK |
                         GRALLOC_USAGE_SW_WRITE_MASK |
+                        GRALLOC_USAGE_HW_TEXTURE |
                         GRALLOC_USAGE_HW_RENDER |
                         GRALLOC_USAGE_HW_COMPOSER |
                         GRALLOC_USAGE_HW_FB;
