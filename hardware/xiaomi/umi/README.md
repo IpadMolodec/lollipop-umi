@@ -76,17 +76,20 @@ Pinned source tag: `android-5.0.0_r1`
 - `hardware/libhardware/include/hardware/hwcomposer.h`
 
 The headers confirm separate allocation and framebuffer-device interfaces.
-Standalone host tests for the RGBA8888 blitter and RGB565 row-copy helper pass
-with AddressSanitizer and UndefinedBehaviorSanitizer using a manual
-`g++ -std=c++11 -Wall -Wextra -Werror` build. The Android.mk host target has
-not been run. No AOSP HAL compile, product packaging, SurfaceFlinger
-integration, or device test has been completed.
+CI now compiles all three HAL translation units into position-independent host
+objects against these exact Android 5.0.0_r1 headers with
+`-Wall -Wextra -Werror`, then links a host shared object with test stubs for
+the five libcutils entry points. The RGBA8888 and RGB565 host pixel tests pass
+under ASan/UBSan. This is a host-side ABI/header and link sanity check, not an
+Android ARM64 binary: the stubs do not implement ashmem/native_handle behavior,
+and the Android.mk target, real libcutils link, product packaging,
+SurfaceFlinger integration, and device test remain incomplete.
 
 ## Validation still required
 
 1. Complete a real Android ARM64 build/link of `gralloc.umi` using the
-   Lollipop target toolchain. The host GCC object compilation against the
-   exact AOSP 5.0 headers now passes.
+   Lollipop target toolchain and real target `libcutils`. Host object
+   compilation and a stub-linked host shared object now pass.
 2. Add host-side tests for framebuffer metadata validation, offsets, and
    overflowing geometry. Pixel-copy tests exist, but metadata validation is
    not yet covered.
