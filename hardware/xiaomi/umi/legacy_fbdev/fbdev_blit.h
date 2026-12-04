@@ -18,6 +18,11 @@ extern "C" {
  * Returns 0 on success, -1 for invalid/unsupported layouts. No allocation,
  * ioctls, mode changes, or device writes outside the supplied mapping.
  */
+int umi_fbdev_copy_rgb565(
+        const uint8_t* src, size_t src_size,
+        uint32_t width, uint32_t height, size_t src_stride_bytes,
+        uint8_t* dst, size_t dst_size, size_t dst_stride_bytes);
+
 int umi_fbdev_blit_rgba8888(
         const uint8_t* src, size_t src_size,
         uint32_t src_width, uint32_t src_height, size_t src_stride_bytes,
