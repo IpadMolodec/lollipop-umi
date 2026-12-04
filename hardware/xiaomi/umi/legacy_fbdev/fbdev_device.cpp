@@ -9,6 +9,7 @@
 
 #include <errno.h>
 #include <limits.h>
+#include <new>
 #include <linux/fb.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -237,32 +238,38 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
         return result;
     }
 
-    framebuffer_device_t* dev = &ctx->device;
+    /*
+     * framebuffer_device_t has const data members in the Android 5.0 HAL ABI.
+     * Initialize those members as part of object construction instead of
+     * writing through const_cast (which would be undefined behavior).
+     */
+    framebuffer_device_t* dev = new (&ctx->device) framebuffer_device_t{
+        {},
+        0,
+        ctx->var.xres,
+        ctx->var.yres,
+        (int)(ctx->fix.line_length / (ctx->var.bits_per_pixel / 8)),
+        framebuffer_format(ctx->var),
+        0.0f,
+        0.0f,
+        0.0f,
+        1,
+        1,
+        1,
+        {},
+        fbdev_set_swap_interval,
+        NULL,
+        fbdev_post,
+        fbdev_composition_complete,
+        fbdev_dump,
+        NULL,
+        {}
+    };
+
     dev->common.tag = HARDWARE_DEVICE_TAG;
     dev->common.version = 0;
     dev->common.module = const_cast<hw_module_t*>(module);
     dev->common.close = fbdev_close;
-
-    const_cast<uint32_t&>(dev->flags) = 0;
-    const_cast<uint32_t&>(dev->width) = ctx->var.xres;
-    const_cast<uint32_t&>(dev->height) = ctx->var.yres;
-    const_cast<int&>(dev->stride) =
-            (int)(ctx->fix.line_length /
-                  (ctx->var.bits_per_pixel / 8));
-    const_cast<int&>(dev->format) = framebuffer_format(ctx->var);
-    const_cast<float&>(dev->xdpi) = 0.0f;
-    const_cast<float&>(dev->ydpi) = 0.0f;
-    const_cast<float&>(dev->fps) = 0.0f;
-    const_cast<int&>(dev->minSwapInterval) = 1;
-    const_cast<int&>(dev->maxSwapInterval) = 1;
-    const_cast<int&>(dev->numFramebuffers) = 1;
-
-    dev->setSwapInterval = fbdev_set_swap_interval;
-    dev->setUpdateRect = NULL;
-    dev->post = fbdev_post;
-    dev->compositionComplete = fbdev_composition_complete;
-    dev->dump = fbdev_dump;
-    dev->enableScreen = NULL;
 
     *out_device = &dev->common;
     return 0;
