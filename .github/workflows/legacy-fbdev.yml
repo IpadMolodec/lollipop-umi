@@ -144,6 +144,11 @@ jobs:
           grep -n -E "LOCAL_PACKAGE_NAME|LOCAL_MODULE" /tmp/Launcher2/Android.mk
           grep -n -A2 -B2 "PRODUCT_PACKAGES += Launcher2" \
             "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
+          echo "=== SystemUI software-rendering eligibility ==="
+          grep -n -E "hardwareAccelerated|targetSdkVersion" \
+            /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml || true
+          grep -R -n -E "GLSurfaceView|EGL_CONTEXT_CLIENT_VERSION|setLayerType" \
+            /tmp/frameworks-base/packages/SystemUI/src 2>/dev/null | head -100 || true
           echo "=== Android 5.0 View hardware layer behavior ==="
           grep -n -A45 -B8 "void setLayerType" \
             /tmp/frameworks-base/core/java/android/view/View.java | head -90
