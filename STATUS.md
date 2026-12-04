@@ -15,7 +15,7 @@ These percentages measure completed engineering work inside each workstream, not
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 50% | Exact Lollipop headers/layout comparison and patch validation |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 28% | CPU blitter and host tests implemented; gralloc allocator, framebuffer HAL integration and EGL/GLES remain missing |
+| Graphics / display | 35% | CPU blitter tests pass and ashmem gralloc source exists; compile, fbdev HAL, EGL/GLES and fences remain |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
 | Build environment | 20% | Trusty/OpenJDK 7 container baseline and host checker added; container and exact AOSP build remain untested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
@@ -25,7 +25,7 @@ These percentages measure completed engineering work inside each workstream, not
 **Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
 
 
-**Estimated project progress: 22%.**
+**Estimated project progress: 23%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
 
@@ -36,14 +36,14 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 |---|---:|
 | Создание GitHub-проекта | 100% |
 | Изучение исходников Mi 10 | 100% |
-| Проверка совместимости Android 5.0 | 42% |
+| Проверка совместимости Android 5.0 | 44% |
 | Подготовка системы сборки | 20% |
 | Адаптация ядра | 0% |
-| Адаптация драйверов | 0% |
+| Адаптация драйверов | 1% |
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
-**Общий прогресс: 22%.**
+**Общий прогресс: 23%.**
 
 ## Latest verified implementation change
 
@@ -152,3 +152,5 @@ No image has been built, no temporary boot has been attempted, and no partition 
 - Added `docs/graphics-hal-dependency-map.md` from the exact Android 5.0 libhardware headers. It distinguishes gralloc allocation from framebuffer posting and records the remaining EGL/GLES/HWC/BufferQueue work.
 - No AOSP image exists; no phone test has been performed; no partition has been modified.
 - Implemented a standalone CPU framebuffer pixel-conversion helper in `hardware/xiaomi/umi/legacy_fbdev/`. It converts RGBA8888 to 16/32-bit fbdev channel layouts and rejects invalid geometry/bitfields. Host tests passed under AddressSanitizer and UndefinedBehaviorSanitizer. It is not yet integrated with gralloc or the fbdev HAL.
+
+- Added initial `gralloc.umi` CPU ashmem allocator source with native-handle validation, RGBA8888/RGB565 allocation, process mapping, and lock lifetime tracking. Build target exists but is not yet compiled against AOSP; not packaged and not device-tested.
