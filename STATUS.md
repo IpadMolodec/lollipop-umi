@@ -149,6 +149,8 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 ## Implementation work started (2026-12-04)
 
+- Audited the Kona DRM fbdev boundary against the exact 4.19 source: `CONFIG_ARCH_KONA=y` causes `techpack/display/Makefile` to include the Kona display config/header; `msm_fbdev.c` exists but is built only when `CONFIG_DRM_FBDEV_EMULATION` is enabled. Its Kconfig option defaults to `n` and selects the required DRM KMS/fbdev helpers. Added a proposed one-line defconfig patch at `patches/kernel/0001-enable-drm-fbdev-emulation.patch` and documented the verification gate in `docs/display-driver-port.md`. The patch has not been applied to the external kernel tree; no `.config`, kernel build, framebuffer or device test exists. Driver adaptation remains 0% until the config is applied and verified.
+
 - Added a read-only fbdev probe at `hardware/xiaomi/umi/tools/fbdev_probe.cpp` and an Android 5.0 `Android.mk` build rule. It only opens `/dev/graphics/fb0` or `/dev/fb0` read-only and queries framebuffer geometry, stride, memory size and pixel bitfields. It has not been compiled or run on the phone.
 - Added the legacy framebuffer/gralloc implementation contract in `hardware/xiaomi/umi/README.md`. This is a design boundary, not a completed HAL. No gralloc or HWC adapter is implemented or packaged.
 - Added an experimental Ubuntu 14.04 / OpenJDK 7 container baseline and a host prerequisite checker under `build/legacy/`. The Docker image has not been built; the AOSP tag has not been compiled. The checker should be invoked with `sh build/legacy/check-host.sh` because GitHub's file API does not set executable mode.
