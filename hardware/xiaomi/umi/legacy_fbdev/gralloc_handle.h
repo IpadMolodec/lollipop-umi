@@ -2,6 +2,7 @@
 #define UMI_GRALLOC_HANDLE_H
 
 #include <cutils/native_handle.h>
+#include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <system/graphics.h>
@@ -19,14 +20,43 @@ enum {
     UMI_HANDLE_NUM_INTS
 };
 
+/*
+ * Validate both the native_handle envelope and the CPU buffer metadata.
+ * The size field is an int in this ABI, so reject dimensions whose byte
+ * count cannot be represented before doing the multiplication.
+ */
 static inline int umi_gralloc_handle_valid(const native_handle_t* h) {
-    return h && h->version == sizeof(native_handle_t) &&
-           h->numFds == 1 && h->numInts == UMI_HANDLE_NUM_INTS &&
-           h->data[1 + UMI_HANDLE_MAGIC] == UMI_GRALLOC_HANDLE_MAGIC &&
-           h->data[1 + UMI_HANDLE_WIDTH] > 0 &&
-           h->data[1 + UMI_HANDLE_HEIGHT] > 0 &&
-           h->data[1 + UMI_HANDLE_STRIDE] == h->data[1 + UMI_HANDLE_WIDTH] &&
-           h->data[1 + UMI_HANDLE_SIZE] > 0 && h->data[0] >= 0 && (h->data[1 + UMI_HANDLE_FORMAT] == HAL_PIXEL_FORMAT_RGBA_8888 || h->data[1 + UMI_HANDLE_FORMAT] == HAL_PIXEL_FORMAT_RGB_565) && (uint64_t)h->data[1 + UMI_HANDLE_WIDTH] * (uint64_t)h->data[1 + UMI_HANDLE_HEIGHT] * (h->data[1 + UMI_HANDLE_FORMAT] == HAL_PIXEL_FORMAT_RGBA_8888 ? 4u : 2u) == (uint64_t)h->data[1 + UMI_HANDLE_SIZE];
+    if (!h || h->version != (int)sizeof(native_handle_t) ||
+        h->numFds != 1 || h->numInts != UMI_HANDLE_NUM_INTS ||
+        h->data[0] < 0 ||
+        h->data[1 + UMI_HANDLE_MAGIC] != UMI_GRALLOC_HANDLE_MAGIC)
+        return 0;
+
+    const int width = h->data[1 + UMI_HANDLE_WIDTH];
+    const int height = h->data[1 + UMI_HANDLE_HEIGHT];
+    const int stride = h->data[1 + UMI_HANDLE_STRIDE];
+    const int format = h->data[1 + UMI_HANDLE_FORMAT];
+    const int size = h->data[1 + UMI_HANDLE_SIZE];
+
+    if (width <= 0 || height <= 0 || stride != width || size <= 0)
+        return 0;
+
+    int bytes_per_pixel;
+    if (format == HAL_PIXEL_FORMAT_RGBA_8888) {
+        bytes_per_pixel = 4;
+    } else if (format == HAL_PIXEL_FORMAT_RGB_565) {
+        bytes_per_pixel = 2;
+    } else {
+        return 0;
+    }
+
+    if (width > INT_MAX / bytes_per_pixel)
+        return 0;
+    const int row_bytes = width * bytes_per_pixel;
+    if (height > INT_MAX / row_bytes)
+        return 0;
+
+    return row_bytes * height == size;
 }
 
 #endif
