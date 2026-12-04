@@ -90,3 +90,18 @@ AOSP's boot-image documentation says Android 10 devices must use boot header ver
 The archive exposes separate extracted-image entries for the Android 10 releases, but its verification/download endpoint was inaccessible to the research interface. This is an access limitation, not evidence that the image is missing.
 
 Do not generalize this original-launch inference to later Android 11/12/13 firmware. Later firmware can use a changed boot-image arrangement, and the current LineageOS board configuration itself has a v2/v3 branch depending on the selected partition scheme.
+
+
+## 7. Original Android 10 Global firmware identified
+
+The Global firmware index lists the Mi 10 release `V12.0.1.0.QJBMIXM` as Android 10, dated 2020-07-09, and identifies both a Fastboot ROM and Recovery ZIP. Its linked Fastboot archive filename is:
+
+`umi_global_images_V12.0.1.0.QJBMIXM_20200709.0000.00_10.0_global_277de8c03d.tgz`
+
+The independent firmware index also lists an on-demand extracted `boot.img` for this exact release. The archive is approximately 4.5 GB, so the correct next step is to obtain only the extracted boot partition image and inspect it, rather than downloading the full Fastboot archive.
+
+Important: the extracted-image endpoint was visible in the index but could not be opened by the research browser in this pass. No boot.img bytes were retrieved, hashed, or parsed. Therefore header version, page size, kernel/ramdisk sizes, DTB placement, cmdline, and AVB metadata remain unknown.
+
+Sources:
+- Global Mi 10 firmware version list: https://mirom.ezbox.idv.tw/en/phone/umi/roms-global-stable/
+- FindMyROM Mi 10 Global archive index, page 2: https://findmyrom.com/devices/umi?page=2&region=Global&variant=all
