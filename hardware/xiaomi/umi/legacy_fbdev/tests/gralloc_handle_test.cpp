@@ -25,6 +25,17 @@ static native_handle_t* make_handle(int width, int height, int format,
 }
 
 int main() {
+    // Exact window-buffer usage requested by Android 5.0 libagl/egl.cpp:
+    // native_window_set_usage(SW_READ_OFTEN | SW_WRITE_OFTEN), followed by
+    // gralloc_module_t::lock() with the same combined access flags.
+    const int libagl_window_usage =
+            GRALLOC_USAGE_SW_READ_OFTEN | GRALLOC_USAGE_SW_WRITE_OFTEN;
+    assert(umi_gralloc_usage_supported(libagl_window_usage));
+    assert(umi_gralloc_lock_usage_supported(libagl_window_usage));
+    assert(umi_gralloc_allocation_allows_lock(
+            libagl_window_usage, libagl_window_usage));
+    assert(!umi_gralloc_usage_supported(
+            libagl_window_usage | GRALLOC_USAGE_HW_COMPOSER));
     assert(umi_gralloc_usage_supported(GRALLOC_USAGE_SW_READ_OFTEN));
     assert(umi_gralloc_usage_supported(GRALLOC_USAGE_SW_WRITE_OFTEN));
     assert(umi_gralloc_usage_supported(GRALLOC_USAGE_HW_FB));
