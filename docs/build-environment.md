@@ -38,3 +38,22 @@ References:
 A phone-only Termux/Debian environment is not yet a verified build host for this 2014-era Android build system. The first task is host/toolchain validation, not launching a huge source checkout. A reproducible x86_64 Linux container or VM is the leading plan, subject to actual host availability and resource checks.
 
 No device-side action is required for this work.
+
+
+## Exact AOSP 5.0 host compiler requirements from the source tag
+
+The matching `android-5.0.0_r1` build files were inspected:
+
+- `core/combo/HOST_linux-x86_64.mk` configures 64-bit host compilation with `-m64` and uses the bundled x86_64 host GCC toolchain under `prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.11-4.6`.
+- `core/combo/HOST_linux-x86.mk` configures 32-bit host compilation with `-m32`, SSE3, and `-march=prescott`, using the same bundled x86_64-hosted GCC toolchain to produce 32-bit host binaries.
+- The target ARM64 compiler is a separate bundled AArch64 cross-toolchain selected by `TARGET_linux-arm64.mk`; it defaults to GCC 4.9 and does not replace the x86 host toolchains.
+
+This confirms that an ARM64 Android/Termux environment is not a native build host for this unmodified build configuration. A candidate x86_64 Linux host must also be able to execute the legacy x86_64 prebuilts and link/run 32-bit x86 host tools. Merely having a 64-bit CPU or installing Java 7 is insufficient. The exact required compatibility packages and execution test remain to be established in a real environment.
+
+The generic AOSP `generic_arm64/BoardConfig.mk` also sets `TARGET_NO_KERNEL := true` because that generic target has no device kernel. Do not copy that setting into the eventual Mi 10 device configuration as a permanent choice; it is appropriate only for a separate generic userspace baseline. The generic board file also contains emulator-specific camera and graphics settings and partition sizes, which must not be copied into the Mi 10 board config.
+
+Exact sources:
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/combo/HOST_linux-x86_64.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/combo/HOST_linux-x86.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/combo/TARGET_linux-arm64.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/board/generic_arm64/BoardConfig.mk
