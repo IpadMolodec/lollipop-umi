@@ -115,3 +115,41 @@ The project-wide progress estimate remains 20%. This plan changes the order and 
 - SM8250 kernel Binder UAPI: https://android.googlesource.com/kernel/msm/+/00b3ef62c0c960605ec906ab7f3151d79daf0ae5/include/uapi/linux/android/binder.h
 - AOSP Hardware Composer interface history: https://source.android.com/docs/core/graphics/implement-hwc
 - AOSP graphics architecture: https://source.android.com/docs/core/graphics/architecture
+
+
+## Product inheritance audit: Launcher2 and the cost of full_base.mk
+
+The exact AOSP `android-5.0.0_r1` product files were inspected: `core_64_bit.mk`, `full_base.mk`, `generic_no_telephony.mk`, `core.mk`, `core_base.mk`, and `core_minimal.mk`.
+
+Confirmed inheritance path for the current product:
+
+```text
+aosp_umi.mk
+  ├─ core_64_bit.mk  (must be parsed before core_minimal.mk)
+  └─ full_base.mk
+       └─ generic_no_telephony.mk
+            └─ core.mk
+                 └─ core_base.mk
+                      └─ core_minimal.mk
+                           └─ base.mk
+```
+
+Findings:
+
+- `core.mk` explicitly includes `Launcher2`; the current inherited chain therefore requests the intended Lollipop launcher without adding a guessed package name.
+- `core_64_bit.mk` sets `ro.zygote=zygote64_32` and copies `init.zygote64_32.rc`. It must be inherited before the chain reaches `core_minimal.mk`, which otherwise sets the 32-bit-only zygote property.
+- `full_base.mk` is explicitly described by AOSP as a full-featured, US-centric emulator-oriented product. It adds wallpapers, language packs, sounds and other packages.
+- `generic_no_telephony.mk` adds Camera2, Gallery2, Bluetooth, audio defaults, video-editor libraries, and additional services. Removing it is not a one-line cleanup: the lower-level chain also contributes framework services, providers, boot jars, and runtime packages needed by the home screen.
+- `core_minimal.mk` is not a complete minimal phone image by itself. It still inherits `base.mk`, and the framework/service dependency closure for a visible Launcher2 session has not yet been resolved.
+
+Decision: keep the current product inheritance unchanged for now. It is the known AOSP reference chain and is less speculative than replacing it with a hand-curated package list. A true first-boot-minimal product should be a separate experimental product after the exact required packages, boot jars, system-server jars, permissions and init services are mapped. Do not silently remove packages from `aosp_umi` based on their names alone.
+
+This is source-level product analysis. No `lunch`, make target, generic image build, or device test has been executed.
+
+Exact sources:
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_64_bit.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/full_base.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/generic_no_telephony.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_base.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_minimal.mk
