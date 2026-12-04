@@ -410,6 +410,25 @@ jobs:
             compile_one "$src"
           done
 
+      - name: Cross-compile explicit framebuffer smoke client for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          SRC=hardware/xiaomi/umi/legacy_fbdev/fbdev_smoke.cpp
+          COMMON="-I/tmp/libhardware/include -I/tmp/system-core/include"
+          ARM_INCLUDES="$COMMON -I/tmp/bionic/libc/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
+          ARM_CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          ARM_GCC_INCLUDE=$("$ARM_CXX" -print-file-name=include)
+          ARM_GCC_FIXED=$("$ARM_CXX" -print-file-name=include-fixed)
+          "$ARM_CXX" -std=gnu++11 -Wall -Wextra -Werror -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem "$ARM_GCC_INCLUDE" -isystem "$ARM_GCC_FIXED" $ARM_INCLUDES -c "$SRC" -o /tmp/fbdev-smoke.armv7.o
+          readelf -h /tmp/fbdev-smoke.armv7.o | grep -q "Machine:.*ARM"
+          ARM64_INCLUDES="$COMMON -I/tmp/bionic/libc/include -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
+          ARM64_CXX=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          ARM64_GCC_INCLUDE=$("$ARM64_CXX" -print-file-name=include)
+          ARM64_GCC_FIXED=$("$ARM64_CXX" -print-file-name=include-fixed)
+          "$ARM64_CXX" -std=gnu++11 -Wall -Wextra -Werror -fPIC -march=armv8-a -nostdinc -isystem "$ARM64_GCC_INCLUDE" -isystem "$ARM64_GCC_FIXED" $ARM64_INCLUDES -c "$SRC" -o /tmp/fbdev-smoke.arm64.o
+          readelf -h /tmp/fbdev-smoke.arm64.o | grep -q "Machine:.*AArch64"
+          file /tmp/fbdev-smoke.armv7.o /tmp/fbdev-smoke.arm64.o
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
