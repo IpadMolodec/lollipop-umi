@@ -88,3 +88,14 @@ The kernel's Binder Kconfig defaults the device list to `binder,hwbinder,vndbind
 6. Only then proceed to display/gralloc bring-up.
 
 No image has been built, no Binder test has run on hardware, and no partition has been modified.
+
+
+## 7. Source-level confirmation of the failure mode
+
+The AOSP libbinder `ProcessState::open_driver()` implementation checks `BINDER_VERSION` immediately after opening `/dev/binder`. It closes the descriptor if the returned protocol value differs from `BINDER_CURRENT_PROTOCOL_VERSION`. This confirms that a protocol mismatch prevents that userspace process from using Binder; it is not merely a logged compatibility warning.
+
+Source:
+- AOSP libbinder implementation showing the strict version check: https://android.googlesource.com/platform/frameworks/base/+/9284dec737da58a92b3aa916a357e700d291a68a/libs/binder/ProcessState.cpp
+- Kernel UAPI defining protocol 8 for normal 64-bit Binder and protocol 7 under `BINDER_IPC_32BIT`: https://android.googlesource.com/kernel/msm/+/00b3ef62c0c960605ec906ab7f3151d79daf0ae5/include/uapi/linux/android/binder.h
+
+The exact Android 5.0.0_r1 source tag could not be retrieved through the available source viewer during this pass. Therefore the Lollipop-side protocol constant and full ioctl-structure layout are still marked for direct tag-level verification. Do not treat the historical v7 value as a fully verified Android 5.0.0_r1 fact until that source is obtained.
