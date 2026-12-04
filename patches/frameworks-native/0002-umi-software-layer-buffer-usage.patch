@@ -11,8 +11,8 @@ all other products and for UMI when the opt-in property is unset.
 
 This does not claim that the full display stack is already boot-tested.
 ---
- services/surfaceflinger/Layer.cpp | 7 ++++++-
- 1 file changed, 6 insertions(+), 1 deletion(-)
+ services/surfaceflinger/Layer.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/services/surfaceflinger/Layer.cpp b/services/surfaceflinger/Layer.cpp
 index 0000000..0000000 100644
