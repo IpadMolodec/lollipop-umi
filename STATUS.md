@@ -49,15 +49,21 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 3. Exact stock bootloader, boot image, DTB/DTBO, and partition expectations; candidate 2020 Global firmware identified but boot.img not retrieved.
 4. Whether a generic AOSP 5.0 tree can be built reproducibly with an isolated modern build host.
 
+## First-desktop objective
+
+The primary acceptance criterion is now explicit: **reach the Android 5.0 Launcher/home screen on the Mi 10 display**. A kernel boot, boot animation, or ADB shell alone does not count. The first prototype intentionally defers camera, cellular radio/IMS, fingerprint, GNSS, Bluetooth, advanced sensors, Vulkan, and production power management.
+
+The staged bring-up plan is documented in [minimal first-boot plan](docs/minimal-first-boot-plan.md). The display strategy prioritizes a basic working presentation path; GPU acceleration is not required for the first visible desktop, but a usable buffer allocator and panel-presentation path still are.
+
 ## Next actions
 
-1. Compare exact Android 5.0 Binder UAPI headers and resolve protocol v7/v8 compatibility.
-2. Verify the final merged kernel config for sync_file and SW_SYNC.
-3. Retrieve only the extracted boot.img from V12.0.1.0.QJBMIXM and inspect its header, DTB, ramdisk and AVB metadata.
-4. Inspect the exact graphics binaries and their dependencies if a legally usable stock firmware image is available.
-5. Prepare and validate an isolated generic AOSP 5.0 build environment.
-6. Design a minimal Lollipop HAL set, deferring camera, radio, fingerprint and advanced vendor services.
-7. Only after these checks, consider a non-destructive boot prototype.
+1. Retrieve and parse the extracted stock boot.img from V12.0.1.0.QJBMIXM; do not download the full 4.5 GB archive unless the extracted image route proves unusable.
+2. Obtain and compare exact Android 5.0 Binder UAPI headers and ProcessState.cpp against the SM8250 kernel interface; resolve protocol/layout compatibility consistently.
+3. Verify the final merged kernel config for Binder, Ashmem, ION, sync_file, SW_SYNC, and required device nodes.
+4. Establish an isolated, reproducible AOSP 5.0 ARM64 build environment and produce a generic baseline.
+5. Investigate the minimum panel + buffer allocation + legacy gralloc/HWC route needed for SurfaceFlinger; treat software rendering as a candidate, not an assumed shortcut.
+6. Build the minimum framework chain through servicemanager, SurfaceFlinger, Zygote, system_server, ActivityManager, and Launcher.
+7. Only after the image and ramdisk are reviewed, consider a temporary-boot test. No partition writes.
 
 ## Non-flashing test requirement
 
