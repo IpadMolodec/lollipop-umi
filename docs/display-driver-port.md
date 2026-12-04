@@ -200,3 +200,26 @@ Important selection behavior from `techpack/display/msm/dsi/dsi_display.c`:
 Therefore the source tree contains candidate panel descriptions, but the exact target panel and the UEFI-provided panel selection are not established from source alone. Before building a target DTB, we must inspect the stock Mi 10 DTB/DTBO and boot command line (or equivalent vendor boot configuration) and identify the actual panel node. Do not force the CSOT profile just because a mainline reference device used it.
 
 This audit is source inspection only. No DTB was built and no panel was tested on the phone.
+
+
+## Cross-check of both Xiaomi J2 panel profiles (2026-12-04)
+
+The actual Kona DTS sources were fetched at kernel ref `f3d39dae3253e7f8bb623eb83a146088f3174148` and compared, rather than relying only on the mainline reference.
+
+- `kona-sde-display.dtsi` includes both `dsi-panel-j2-38-0c-0a-dsc-cmd.dtsi` (Samsung family) and `dsi-panel-j2-mp-42-02-0b-dsc-cmd.dtsi` (CSOT family).
+- The primary `&sde_dsi` node in that generic DTS still defaults to `&dsi_sw43404_amoled_cmd`.
+- The J2 nodes are also listed under `msm_notifier.panel`, but that list is not the `qcom,dsi-default-panel` selection.
+- `xiaomi-sm8250-common.dtsi` includes `kona-sde-display.dtsi` and contains Xiaomi-specific overrides for the CSOT MP node, including a VCI supply reference. It does not establish that this CSOT node is the active panel on every device using the common DTS.
+- Both fetched J2 panel nodes report 1080x2340 command-mode panels, 60 Hz base timing and a 682 MHz panel clock in the initial timing entry. Their reset sequences and DCS initialization streams differ. They must remain separate profiles.
+- The Samsung profile's initial timing has reset sequence `<0 1>, <1 6>`; the CSOT MP profile has `<1 1>, <0 1>, <1 10>`. This alone is enough to reject copying one node wholesale over the other.
+
+The source tree therefore confirms that both candidate profiles exist and are wired into the common Kona DTS, but it does **not** identify the panel in the target handset. The generic default still points elsewhere, and the Xiaomi J2 profile list is not proof of selection. The target's own stock DTB/DTBO or bootloader display argument remains required before creating an active panel override.
+
+### Next concrete gate
+
+1. Obtain the target handset's stock DTB/DTBO (from its matching stock boot/vendor_boot/dtbo package).
+2. Inspect the active display node, panel phandle, and any boot argument beginning `msm_drm.dsi_display0=`.
+3. Match the panel name to one exact DTS node.
+4. Only then derive a minimal target overlay and validate it with the same kernel's dtc/build rules.
+
+No target DTB has been extracted, no overlay has been written, and no panel selection is confirmed. No voltage or panel-init values should be guessed.
