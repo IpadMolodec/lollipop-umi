@@ -181,7 +181,7 @@ static int alloc_buffer(alloc_device_t*, int width, int height, int format,
     if (!out_handle || !out_stride) return -EINVAL;
     *out_handle = NULL;
     *out_stride = 0;
-    /* GPU-only, protected, camera and video allocations are not supported. */
+    /* CPU ashmem only: HW usage bits are hints, not GPU import support. */
     const int allowed = GRALLOC_USAGE_SW_READ_MASK |
                         GRALLOC_USAGE_SW_WRITE_MASK |
                         GRALLOC_USAGE_HW_TEXTURE |
