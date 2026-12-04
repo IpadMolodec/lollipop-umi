@@ -3,8 +3,9 @@
 Status: experimental source implementation. All three HAL translation units
 now cross-compile to AArch64 ELF objects with the exact AOSP Android 5.0 GCC
 4.9 toolchain and matching Bionic headers. They are not yet linked into a
-working `gralloc.umi.so`, are not included in `PRODUCT_PACKAGES`, and are not
-device-tested. There is no bootable image.
+working `gralloc.umi.so` and are not device-tested. An explicitly invoked
+`umi-fbdev-smoke` client is now included in the product for a later display
+probe. There is no bootable image.
 
 ## Target architecture
 
@@ -42,9 +43,11 @@ The experimental `gralloc.umi` module now exposes both `gpu0` and `fb0`:
    `post()` returns. This avoids retaining a buffer after the copy, but does
    not provide hardware VSYNC scheduling or tear-free page flipping.
 
-The module is intentionally not added to `PRODUCT_PACKAGES`. No framebuffer
-mode, panel command sequence, kernel driver, or device partition is modified
-by this source code.
+The `umi-fbdev-smoke` executable is included in `PRODUCT_PACKAGES`, but is not
+registered as an init service and does not run automatically. It is designed
+to be invoked manually only after a reviewed diagnostic image has booted.
+No framebuffer mode, panel command sequence, kernel driver, or device
+partition is modified by this source code.
 
 ## Required invariants and limitations
 
@@ -87,6 +90,25 @@ This is not a linked Android shared library: the stubs do not implement
 ashmem/native_handle behavior, and real target libc/libcutils linking,
 Android.mk integration, product packaging, SurfaceFlinger integration, and
 device testing remain incomplete.
+
+## Explicit first-display smoke client
+
+`fbdev_smoke.cpp` is a small target executable that exercises the complete
+HAL posting chain without requiring SurfaceFlinger:
+
+1. Resolve the product's `gralloc` module through `hw_get_module`.
+2. Open the allocator (`gpu0`) and framebuffer (`fb0`) devices.
+3. Allocate a full-screen `HW_FB | SW_WRITE_OFTEN` buffer using the detected
+   framebuffer dimensions and format.
+4. Draw eight color bars into the CPU-mapped buffer.
+5. Post the buffer through `framebuffer_device_t::post`, then release the
+   buffer and both devices.
+
+The utility is deliberately not an init service. It must not be launched
+until the framebuffer HAL has been built into a reviewed test image and the
+actual framebuffer device has been verified. A successful color-bar display
+would validate the gralloc-to-fbdev presentation path only; it would not mean
+Android framework, SurfaceFlinger, or Launcher2 has booted.
 
 ## Validation still required
 
