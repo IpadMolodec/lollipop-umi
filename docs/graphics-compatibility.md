@@ -227,3 +227,7 @@ Added `hardware/xiaomi/umi/tools/fbdev_probe.cpp` with an Android 5.0 `Android.m
 This is the first concrete code artifact for the proposed path, but it is a diagnostic tool, not a gralloc or HWC implementation. It has not been compiled or run on the device. The adapter design and missing contracts are mapped in `docs/graphics-hal-dependency-map.md`.
 
 A Lollipop-era `HWComposer.cpp` reference confirms that when no usable HWC 1.1+ device exists, SurfaceFlinger requires the framebuffer HAL and aborts if it cannot open `gralloc`/`fb0`. `FramebufferSurface` requests `HW_FB`, `HW_RENDER` and `HW_COMPOSER` usage together. This makes the allocator compatibility requirement explicit: a diagnostic probe or a framebuffer copy routine alone cannot boot the display stack.
+
+## Ashmem gralloc prototype
+
+An initial CPU-backed gralloc module source and `gralloc.umi` build target have been added. It allocates ashmem buffers, exports validated native handles, and implements the Android 5.0 allocation-device and basic mapping callbacks for RGBA8888/RGB565. This is a source prototype only: it has not been compiled against AOSP, packaged, or tested on the Mi 10. It does not replace the missing fbdev device, EGL/GLES or HWC path.
