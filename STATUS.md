@@ -38,20 +38,22 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - `CONFIG_SYNC_FILE=y` is enabled by the Kona display config fragment and KGSL fence code uses it. `CONFIG_SW_SYNC` is separate, defaults off, and is not explicitly enabled in the inspected Kona fragment; verify the final merged config. See [Binder and sync audit](docs/binder-sync-compatibility.md).
 - AOSP's archived build guidance for Android 5.x lists Ubuntu 12.04 and OpenJDK 7; AOSP also documents a Trusty Docker build environment for branches from Lollipop onward. A pinned container/VM is the preferred plan, but host architecture compatibility is not yet verified. See [build environment audit](docs/build-environment.md).
 - The public Mi 10 vendor manifest lists camera.qcom/CHI, Kona audio HAL and QTI audio extensions, QTI sensors, QCRIL/QMI radio services, GNSS, Bluetooth and display HIDL services. These names show the scale of the later vendor stack, not Lollipop compatibility. See [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md).
+- A candidate original-generation Global firmware was identified: V12.0.1.0.QJBMIXM, Android 10, 2020-07-09. Its Fastboot archive is 4.5 GB; an index advertises an extracted boot.img, but the extraction endpoint could not be opened, so no image metadata has been verified. See [boot image compatibility audit](docs/boot-image-compatibility.md).
+- AOSP libbinder explicitly closes /dev/binder when BINDER_VERSION differs from its compiled-in protocol constant. The current kernel UAPI selects protocol 8 for normal 64-bit Binder. The exact Android 5.0.0_r1 source tag remains unverified because the source viewer could not retrieve it; the historical protocol-7 claim remains provisional. See [Binder/sync audit](docs/binder-sync-compatibility.md).
 - AOSP's camera documentation confirms Android 5.0 introduced Camera API2 and Camera HAL3.2 while retaining Camera API1 and HAL1.0 compatibility. The Mi 10 camera binaries have not been ABI-inspected. The current QTI composer service is HIDL-era and cannot directly replace Lollipop's legacy HWC module.
 
 ## Current blockers / unknowns
 
 1. Whether Lollipop userspace can use the Mi 10's newer kernel and Qualcomm graphics interfaces.
 2. Whether a usable Adreno 650 userspace graphics stack can be made compatible with Android 5.0.
-3. Exact stock bootloader, boot image, DTB/DTBO, and partition expectations.
+3. Exact stock bootloader, boot image, DTB/DTBO, and partition expectations; candidate 2020 Global firmware identified but boot.img not retrieved.
 4. Whether a generic AOSP 5.0 tree can be built reproducibly with an isolated modern build host.
 
 ## Next actions
 
 1. Compare exact Android 5.0 Binder UAPI headers and resolve protocol v7/v8 compatibility.
 2. Verify the final merged kernel config for sync_file and SW_SYNC.
-3. Inspect exact stock boot image metadata from a known Mi 10 firmware build.
+3. Retrieve only the extracted boot.img from V12.0.1.0.QJBMIXM and inspect its header, DTB, ramdisk and AVB metadata.
 4. Inspect the exact graphics binaries and their dependencies if a legally usable stock firmware image is available.
 5. Prepare and validate an isolated generic AOSP 5.0 build environment.
 6. Design a minimal Lollipop HAL set, deferring camera, radio, fingerprint and advanced vendor services.
