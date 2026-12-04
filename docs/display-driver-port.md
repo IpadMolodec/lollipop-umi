@@ -1,0 +1,122 @@
+# Mi 10 display bring-up: Android 5.0 on the 4.19 Qualcomm MDSS stack
+
+Date: 2026-12-04
+
+## Result of this investigation
+
+The target kernel tree already contains the downstream Qualcomm MDSS DSI implementation:
+
+- `drivers/video/fbdev/msm/mdss_dsi_panel.c`
+- `drivers/video/fbdev/msm/mdss_dsi_cmd.h`
+
+This is a better first target than porting a modern mainline DRM panel driver into the Android 4.19 kernel. The downstream parser already understands the Qualcomm DSI command stream and its DSC parser can calculate/send a PPS. The first display task is therefore a **device-tree and kernel-config integration audit**, not a new panel driver from zero.
+
+Kernel source inspected:
+https://github.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/tree/f3d39dae3253e7f8bb623eb83a146088f3174148/drivers/video/fbdev/msm
+
+## What the 4.19 kernel already implements
+
+### DSI command parser
+
+In `mdss_dsi_cmd.h`, `struct dsi_ctrl_hdr` is packed and contains:
+
+- dtype
+- last
+- virtual channel
+- ACK flag
+- wait in milliseconds
+- 16-bit payload length
+
+The parser in `mdss_dsi_panel.c` reads `qcom,mdss-dsi-on-command`, advances by the packed header size and payload length, and rejects a malformed trailing fragment. It does not use `last` as the end-of-list marker.
+
+This matches the command-stream format documented by the same-device Mi 10 mainline bring-up reference. That reference reports a 652-byte, 59-packet CSOT panel init sequence. The sequence contains ordinary DCS writes; it does not contain a DSC PPS packet.
+
+### DSC
+
+The downstream panel code contains:
+
+- `mdss_dsi_parse_dsc_version()`
+- `mdss_dsi_parse_dsc_params()`
+- `mdss_dsi_panel_dsc_pps_send()`
+
+The parser reads the Qualcomm properties for DSC version, slice geometry, slices per packet, bits per component and bits per pixel. The PPS helper builds the PPS from the parsed DSC structure and sends it as `DTYPE_PPS`.
+
+For the CSOT J2 MP panel documented by the mainline reference, the recorded values are:
+
+| Parameter | Value |
+|---|---:|
+| Resolution | 1080 × 2340 |
+| DSI mode | Command mode |
+| DSI lanes | 4 |
+| Refresh mode | 60 Hz baseline; 90 Hz also documented |
+| DSC version | 1.1 |
+| Slice width | 540 px |
+| Slice height | 12 px |
+| Slices per packet | 2 |
+| Bits per component | 8 |
+| Bits per pixel | 8 |
+| DSI clock reported by reference | 682 MHz |
+| Backlight | DCS command, range 1–2047 |
+
+These are reference values for one CSOT panel variant, **not yet confirmed as the panel fitted to every Mi 10**.
+
+## Panel-variant uncertainty
+
+The same-device reference documents at least two panel families:
+
+- CSOT vendor code 42, including `j2_mp_42_02_0b`
+- Samsung vendor code 38, including `j2_38_0c_0a`
+
+The reference test handset used the CSOT `j2_mp_42_02_0b` panel. The panel fitted to the target handset for this project has not yet been identified from its own live DTB / boot arguments. Do not select the CSOT timings or command sequence until that identity is confirmed.
+
+Reference:
+https://github.com/colorgarden/umi-mainline
+https://github.com/colorgarden/umi-mainline/blob/0037f5f22e49146472a8032d56d679219d58b2de/docs/DISPLAY.md
+
+## Important distinction: two display implementations in the kernel tree
+
+The inspected kernel tree contains both:
+
+1. Older Qualcomm framebuffer/MDSS code under `drivers/video/fbdev/msm/`.
+2. A newer display stack under `techpack/display/msm/dsi/`.
+
+The target product must use one coherent path. The current Android 5.0 device scaffold does not yet select, build or validate either path. Do not mix the newer HIDL-era userspace composer with the old framebuffer kernel path and assume they are compatible.
+
+For the first Lollipop experiment, the legacy framebuffer path is the candidate because Android 5.0 expects legacy gralloc/framebuffer interfaces. This remains a source-level design decision, not a proven build result.
+
+## Concrete next implementation steps
+
+1. **Identify the target panel variant** from the target phone's own stock DTB / boot arguments. Keep CSOT and Samsung variants separate.
+2. Trace the selected kernel defconfig and Makefiles to determine which MDSS implementation is enabled for the actual 4.19 target.
+3. Trace the exact panel node consumed by that implementation and map its required Qualcomm DT properties. Do not copy the mainline reference's custom `xiaomi,*` properties directly: the 4.19 parser expects Qualcomm `qcom,mdss-*` properties.
+4. Build a minimal panel DTS include using the matching stock panel data: mode, timings, lane configuration, PHY timing bytes, reset/TE wiring, DCS on/off commands, backlight and DSC parameters.
+5. Check the downstream parser's error paths and the DSC calculations against the panel data. In particular, verify that 1080 is divisible by the configured 540-pixel slice width and that the selected encoder/slice-per-packet values satisfy the parser's constraints.
+6. Keep the first display test isolated: no Android graphics blobs, no HWC, no GPU acceleration claim. First prove kernel panel/MDSS registration and a stable framebuffer.
+7. Only after a stable framebuffer exists, connect the CPU framebuffer/gralloc prototype to the Lollipop SurfaceFlinger path.
+
+## Safety and validation constraints
+
+- Do not set PMIC/regulator voltages from guessed panel values.
+- Do not copy a panel init sequence from another handset until its panel ID matches.
+- Do not assume the bootloader's inherited panel state proves the Linux driver can cold-initialize the panel.
+- Do not add a panel node to the active product until its DT dependencies and reset/power handling are audited.
+- No partition writes are part of this work.
+
+## Verified vs. not verified
+
+**Verified by source inspection:**
+- The 4.19 kernel source contains the legacy MDSS DSI command parser.
+- Its packed command header is seven bytes.
+- The parser consumes commands by payload length.
+- The source contains DSC parameter parsing and PPS generation/sending.
+- A separate same-device mainline project documents a working Mi 10 display path and a CSOT panel variant.
+
+**Not verified:**
+- Which panel variant is fitted to the target handset.
+- Which of the two kernel display stacks is enabled in the final merged config.
+- Whether the panel DTS node is complete for this exact device tree.
+- Whether the MDSS path compiles with the project's selected config.
+- Whether the kernel can initialize the panel or expose a framebuffer.
+- Whether Android 5.0 can use the resulting framebuffer through the current gralloc prototype.
+
+No kernel or ROM image has been built or booted as part of this investigation.
