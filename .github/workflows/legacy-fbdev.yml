@@ -27,7 +27,7 @@ jobs:
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
           g++ -std=c++11 -Wall -Wextra -Werror \
-            -fsanitize=address,undefined -fno-omit-frame-pointer -g \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -g -I. \
             fbdev_blit.cpp tests/fbdev_blit_test.cpp -o fbdev-blit-test
           ./fbdev-blit-test
 
