@@ -1,6 +1,7 @@
 #include "gralloc_handle.h"
 
 #include <hardware/gralloc.h>
+#include <hardware/fb.h>
 #include <hardware/hardware.h>
 #include <system/graphics.h>
 #include <cutils/ashmem.h>
@@ -14,6 +15,9 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
+
+extern "C" int umi_fbdev_open(const hw_module_t* module, const char* name,
+                               hw_device_t** out_device);
 
 namespace {
 
@@ -237,8 +241,10 @@ static void dump_alloc(alloc_device_t*, char* buffer, int length) {
 
 static int open_device(const hw_module_t* module, const char* name,
                        hw_device_t** out_device) {
-    if (!name || !out_device || strcmp(name, GRALLOC_HARDWARE_GPU0) != 0)
-        return -EINVAL;
+    if (!name || !out_device) return -EINVAL;
+    if (strcmp(name, GRALLOC_HARDWARE_FB0) == 0)
+        return umi_fbdev_open(module, name, out_device);
+    if (strcmp(name, GRALLOC_HARDWARE_GPU0) != 0) return -EINVAL;
     *out_device = NULL;
     alloc_device_t* device =
             (alloc_device_t*)calloc(1, sizeof(alloc_device_t));
