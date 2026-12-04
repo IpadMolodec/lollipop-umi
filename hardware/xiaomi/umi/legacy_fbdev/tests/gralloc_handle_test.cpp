@@ -41,6 +41,16 @@ int main() {
     assert(umi_gralloc_usage_supported(GRALLOC_USAGE_HW_FB));
     assert(umi_gralloc_usage_supported(
             GRALLOC_USAGE_HW_FB | GRALLOC_USAGE_SW_READ_OFTEN));
+    const int fb_target_usage = GRALLOC_USAGE_HW_FB |
+            GRALLOC_USAGE_SW_READ_OFTEN | GRALLOC_USAGE_SW_WRITE_OFTEN;
+    const int fb_target_lock = GRALLOC_USAGE_SW_READ_OFTEN |
+            GRALLOC_USAGE_SW_WRITE_OFTEN;
+    assert(umi_gralloc_usage_supported(fb_target_usage));
+    assert(umi_gralloc_lock_usage_supported(fb_target_lock));
+    assert(umi_gralloc_allocation_allows_lock(
+            fb_target_usage, fb_target_lock));
+    assert(!umi_gralloc_usage_supported(
+            fb_target_usage | GRALLOC_USAGE_HW_RENDER));
     assert(!umi_gralloc_usage_supported(GRALLOC_USAGE_HW_TEXTURE));
     assert(!umi_gralloc_usage_supported(GRALLOC_USAGE_HW_RENDER));
     assert(!umi_gralloc_usage_supported(GRALLOC_USAGE_HW_COMPOSER));
