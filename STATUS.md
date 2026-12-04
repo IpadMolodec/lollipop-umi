@@ -174,3 +174,14 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 
 - **Gralloc capability correction (2026-12-04):** the ashmem-backed prototype now rejects `GRALLOC_USAGE_HW_TEXTURE`, `GRALLOC_USAGE_HW_RENDER`, and `GRALLOC_USAGE_HW_COMPOSER` rather than claiming unsupported GPU/HWC capabilities. It accepts software read/write and `GRALLOC_USAGE_HW_FB` for synchronous CPU copy to fbdev. Added unit assertions for allocation/lock usage combinations. Commits: `8aa83909733d35025a1198b2641de6e4bc5e7328`, `908b72a48a5e6e5022e52823cc271be3164038dc`, `cbe43d27d2d140712c83ec80997da6c25aa7e383`. The updated workflow [#22](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47346380202) completed successfully, including ASan/UBSan tests, AArch64 cross-compilation, and exact Android 5.0 header compilation. This validates compilation and unit assertions only, not runtime GPU or SurfaceFlinger behavior. This is a conservative capability declaration, not proof that SurfaceFlinger/EGL requests compatible usage.
+
+
+## 2026-12-04: exact Lollipop software-display findings
+
+- CI #25 passed and audited exact `android-5.0.0_r1` HWC1, RenderEngine, EGL loader and software-renderer sources.
+- CI #26 passed and confirmed the HWC1 no-HWC path requires a successfully opened framebuffer HAL. The project's fbdev HAL is therefore a candidate for the display endpoint, but this alone does not provide the GLES renderer.
+- The AOSP software renderer is built as `libGLES_android` from `opengl/libagl`; the module includes its own `egl.cpp` and software rasterizer sources. SurfaceFlinger can select GLES 1.x RenderEngine implementations when the EGL driver reports GLES 1.0/1.1. This is now the primary software-rendering path to investigate, not an assumed working solution.
+- The Lollipop EGL loader's hard-coded software-renderer fallback is emulator-specific. On a physical phone it searches normal vendor/system EGL driver names and excludes `libGLES_android.so` from wildcard discovery. A device-scoped selection mechanism or another proven loader configuration is required.
+- The existing CPU gralloc/fbdev implementation is still incomplete: the exact libagl native-buffer usage, locking and format contract must be checked before changing accepted usage flags. No unsupported GPU/HWC capability will be advertised.
+- CI #26/#27 are source audits and HAL checks only. No target shared library, full Android build, boot image or device boot exists. Overall progress remains 24%.
+- Detailed findings: [Lollipop software display audit](docs/lollipop-software-display-audit.md).
