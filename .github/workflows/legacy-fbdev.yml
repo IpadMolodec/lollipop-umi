@@ -1,0 +1,48 @@
+name: Legacy fbdev HAL checks
+
+on:
+  push:
+    paths:
+      - "hardware/xiaomi/umi/legacy_fbdev/**"
+      - ".github/workflows/legacy-fbdev.yml"
+  pull_request:
+    paths:
+      - "hardware/xiaomi/umi/legacy_fbdev/**"
+      - ".github/workflows/legacy-fbdev.yml"
+  workflow_dispatch:
+
+jobs:
+  host-tests-and-aosp-header-check:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ git
+
+      - name: Run framebuffer pixel tests with sanitizers
+        working-directory: hardware/xiaomi/umi/legacy_fbdev
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -g \
+            fbdev_blit.cpp tests/fbdev_blit_test.cpp -o fbdev-blit-test
+          ./fbdev-blit-test
+
+      - name: Fetch exact Android 5.0 HAL headers
+        run: |
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/hardware/libhardware \
+            /tmp/libhardware
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/system/core \
+            /tmp/system-core
+
+      - name: Compile-check HAL sources against Android 5.0 headers
+        working-directory: hardware/xiaomi/umi/legacy_fbdev
+        run: |
+          INCLUDES="-I. -I/tmp/libhardware/include -I/tmp/system-core/include"
+          g++ -std=gnu++11 -Wall -Wextra -Werror -fsyntax-only $INCLUDES \
+            gralloc.cpp fbdev_device.cpp
