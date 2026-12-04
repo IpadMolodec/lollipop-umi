@@ -119,3 +119,14 @@ Sources:
 - Firmware release metadata and Xiaomi CDN package name: https://rom.123wen.cn/en/firmware/mi-10-umi/global/v12.0.1.0.qjbmixm/
 
 **Next input needed for binary analysis:** the extracted `boot.img` file itself, or a direct, accessible download of that exact partition image. Once its bytes are available, record SHA-256 and parse the header, kernel/ramdisk sizes, page size, command line, and DTB placement before changing any board settings.
+
+## Cross-check against independent firmware indexes
+
+A second independent firmware index confirms the exact Global Fastboot package identity: `umi_global_images_V12.0.1.0.QJBMIXM_20200709.0000.00_10.0_global_277de8c03d.tgz`, listed at approximately 4.5 GB. Another index confirms the same release is Android 10 and identifies the Recovery package separately. These checks reduce the risk of selecting the wrong region/build, but they do not expose the extracted boot partition bytes.
+
+The index at BlackSharkUnlock also lists a `Partition` action for this build, but the page's extracted partition payload was not returned in the accessible search result. This is not sufficient evidence to parse the image.
+
+Cross-checks:
+- https://fwatlas.com/xiaomi/mi-10 (release table lists Global Fastboot 2020-07-09)
+- https://xmfirmwareupdater.com/miui/umi/stable/V12.0.1.0.QJBMIXM/ (release metadata and Recovery package)
+- https://blacksharkunlock.com/miui.php?d=umi&page=device (partition index)
