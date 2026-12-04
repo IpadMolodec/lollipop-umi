@@ -127,3 +127,11 @@ A later Lollipop userspace test still needs a compatible way to provide system f
 No image has been built, no temporary boot has been attempted, and no partition has been modified.
 
 - A new same-device reference was audited: the public colorgarden/umi-mainline project documents a working Mi 10 mainline Linux display path (simpledrm/fbcon for the bootloader framebuffer, plus a separate DRM/MSM DPU + DSI + DSC panel path). This improves confidence in kernel/panel feasibility, but it does not supply Android 5.0 gralloc/HWC or BufferQueue compatibility. A possible CPU/framebuffer-only Lollipop first-desktop path is now documented as a hypothesis requiring exact AOSP 5.0 source validation. No adapter, build, image, or device test exists yet. See docs/graphics-compatibility.md.
+
+## Implementation work started (2026-12-04)
+
+- Added a read-only fbdev probe at `hardware/xiaomi/umi/tools/fbdev_probe.cpp` and an Android 5.0 `Android.mk` build rule. It only opens `/dev/graphics/fb0` or `/dev/fb0` read-only and queries framebuffer geometry, stride, memory size and pixel bitfields. It has not been compiled or run on the phone.
+- Added the legacy framebuffer/gralloc implementation contract in `hardware/xiaomi/umi/README.md`. This is a design boundary, not a completed HAL. No gralloc or HWC adapter is implemented or packaged.
+- Added an experimental Ubuntu 14.04 / OpenJDK 7 container baseline and a host prerequisite checker under `build/legacy/`. The Docker image has not been built; the AOSP tag has not been compiled. The checker should be invoked with `sh build/legacy/check-host.sh` because GitHub's file API does not set executable mode.
+- Added `docs/graphics-hal-dependency-map.md` from the exact Android 5.0 libhardware headers. It distinguishes gralloc allocation from framebuffer posting and records the remaining EGL/GLES/HWC/BufferQueue work.
+- No AOSP image exists; no phone test has been performed; no partition has been modified.
