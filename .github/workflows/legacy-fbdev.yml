@@ -84,6 +84,19 @@ jobs:
           grep -n -A35 -B12 "new HWComposer\|eglGetDisplay\|initCheck()" /tmp/frameworks-native/services/surfaceflinger/SurfaceFlinger.cpp | head -180
           echo "=== EGL loader driver discovery and physical-device behavior ==="
           sed -n "270,375p" /tmp/frameworks-native/opengl/libs/EGL/Loader.cpp
+          echo "=== libagl module architecture and install path ==="
+          grep -n -E "LOCAL_MODULE|LOCAL_MODULE_RELATIVE_PATH|LOCAL_MULTILIB|LOCAL_32_BIT_ONLY|LOCAL_SRC_FILES_arm64|LOCAL_SRC_FILES_arm" \
+            /tmp/frameworks-native/opengl/libagl/Android.mk
+          echo "=== SurfaceFlinger module architecture ==="
+          grep -n -E "LOCAL_MODULE|LOCAL_MULTILIB|LOCAL_32_BIT_ONLY|LOCAL_SRC_FILES_arm64" \
+            /tmp/frameworks-native/services/surfaceflinger/Android.mk || true
+          echo "=== pixelflinger module architecture and dependency ==="
+          grep -R -n -A18 -B5 -E "LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libpixelflinger" \
+            /tmp/system-core /tmp/frameworks-native 2>/dev/null | head -120 || true
+          echo "=== 64-bit/32-bit graphics library build declarations ==="
+          grep -R -n -E "LOCAL_32_BIT_ONLY|LOCAL_MULTILIB|LOCAL_SRC_FILES_arm64" \
+            /tmp/frameworks-native/opengl /tmp/frameworks-native/services/surfaceflinger \
+            /tmp/system-core/libpixelflinger 2>/dev/null | head -160 || true
           echo "=== libagl exported GLES interface and build flags ==="
           sed -n "1,100p" /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -R -n "glGetString\|glCreateShader\|glCreateProgram" /tmp/frameworks-native/opengl/libagl | head -60
