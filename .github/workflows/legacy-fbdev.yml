@@ -122,6 +122,18 @@ jobs:
           echo "=== Product's actual launcher package selection ==="
           grep -R -n -E "Launcher2|Launcher3|PRODUCT_PACKAGES.*Launcher" \
             /tmp/frameworks-base /tmp/frameworks-native 2>/dev/null | head -120 || true
+          echo "=== Exact Layer.cpp includes and effective usage ==="
+          sed -n '1,90p' /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
+          grep -n -A22 -B5 "Layer::getEffectiveUsage" /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
+          echo "=== libagl native-buffer EGLImage implementation ==="
+          sed -n '2010,2075p' /tmp/frameworks-native/opengl/libagl/egl.cpp
+          sed -n '110,180p' /tmp/frameworks-native/opengl/libagl/texture.cpp
+          echo "=== SurfaceFlinger GLES10 layer texture and composition path ==="
+          grep -n -A55 -B12 -E "drawLayers|bindTextureImage|drawMesh|setTexture" \
+            /tmp/frameworks-native/services/surfaceflinger/RenderEngine/GLES10RenderEngine.cpp | head -240
+          echo "=== FramebufferSurface buffer allocation usage ==="
+          grep -R -n -A12 -B10 "GRALLOC_USAGE_HW_FB\|GRALLOC_USAGE_HW_COMPOSER" \
+            /tmp/frameworks-native/services/surfaceflinger | head -180
           echo "=== SurfaceFlinger RenderEngine GLES version selection ==="
           sed -n '80,210p' /tmp/frameworks-native/services/surfaceflinger/RenderEngine/RenderEngine.cpp
           echo "=== Android 5.0 HWUI software-rendering switches ==="
