@@ -6,6 +6,7 @@ on:
       - "hardware/xiaomi/umi/legacy_fbdev/**"
       - "patches/frameworks-native/**"
       - "patches/launcher2/**"
+      - "device/xiaomi/umi/**"
       - ".github/workflows/legacy-fbdev.yml"
   pull_request:
     paths:
@@ -139,6 +140,10 @@ jobs:
           git -C /tmp/Launcher2 apply --unidiff-zero \
             "$GITHUB_WORKSPACE/patches/launcher2/0001-disable-hwui-for-software-first-boot.patch"
           grep -n "hardwareAccelerated" /tmp/Launcher2/AndroidManifest.xml
+          echo "=== Verify Launcher2 module name and explicit product inclusion ==="
+          grep -n -E "LOCAL_PACKAGE_NAME|LOCAL_MODULE" /tmp/Launcher2/Android.mk
+          grep -n -A2 -B2 "PRODUCT_PACKAGES += Launcher2" \
+            "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
           echo "=== Android 5.0 View hardware layer behavior ==="
           grep -n -A45 -B8 "void setLayerType" \
             /tmp/frameworks-base/core/java/android/view/View.java | head -90
