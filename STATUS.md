@@ -60,7 +60,7 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 
 - A close precedent has been documented: Android 4.4.4 KitKat runs on the Pixel 2 XL's Android 11 kernel/vendor stack using an in-process loader for same-bitness vendor libraries plus a separate newer userspace chroot for 64-bit daemons. This is a design reference, not a proven Mi 10 solution; inspect Mi 10 vendor ELF bitness/imports before choosing a bridge. See [older Android on newer hardware](docs/older-android-on-newer-hardware.md).
 - The modern SM8250 product packages QTI display allocator/composer services and mapper 3.0/4.0 implementations. These are not a drop-in replacement for the legacy graphics HAL expected by Android 5.0.
-- A public Mi 10 vendor makefile lists proprietary Adreno EGL/GLES libraries, Vulkan, QTI composer service/interface components, and Xiaomi display-feature libraries. This is a manifest-level inventory only; exact binaries, ELF dependencies, and Lollipop ABI compatibility remain unverified. See [graphics compatibility audit](docs/graphics-compatibility.md) and [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md).
+- Actual 32-bit and 64-bit Adreno EGL/GLES binaries from a public Android 10 Mi 10 vendor snapshot have now been statically parsed. Both bitness variants use DT_GNU_HASH without DT_HASH; the exact AOSP 5.0.0_r1 linker requires DT_HASH and rejects objects without it. The 64-bit EGL subdriver also directly depends on HIDL mapper 2.0/3.0 and libhidlbase. This confirms unmodified-blob blockers, not impossibility of a compatibility layer; runtime behavior remains untested and the vendor snapshot is not the candidate Global firmware. See [graphics compatibility audit](docs/graphics-compatibility.md) and [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md).
 - The current LineageOS SM8250 common board configuration sets a 4096-byte kernel page size, includes DTB in boot.img, and selects boot header v2 for non-Virtual-A/B or v3 for Virtual-A/B. These are modern build settings, not yet verified stock-firmware metadata. See [boot image compatibility audit](docs/boot-image-compatibility.md).
 - Xiaomi's Mi 10 FAQ confirms Android 10 as the original software generation, and the firmware index lists early Android 10 Global packages from March/May/July 2020. AOSP specifies header v2 for Android 10 devices, so v2 is the leading expectation for the original stock boot image; the actual image bytes remain unparsed. Later firmware must be checked separately. See [boot image compatibility audit](docs/boot-image-compatibility.md).
 - The device tree targets Xiaomi Mi 10 `umi` / Qualcomm SM8250 (`kona`).
@@ -78,7 +78,7 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 ## Current blockers / unknowns
 
 1. Whether Lollipop userspace can use the Mi 10's newer kernel and Qualcomm graphics interfaces.
-2. Whether a usable Adreno 650 userspace graphics stack can be made compatible with Android 5.0.
+2. How to address the confirmed GNU-hash-only ELF format and HIDL mapper dependencies in the Android 10 Adreno userspace; no compatibility implementation exists yet.
 3. Exact stock bootloader, boot image, DTB/DTBO, and partition expectations; candidate 2020 Global firmware identified but boot.img not retrieved.
 4. Whether a generic AOSP 5.0 tree can be built reproducibly with an isolated modern build host.
 
