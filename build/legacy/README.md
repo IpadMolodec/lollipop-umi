@@ -24,7 +24,7 @@ docker run --rm -it -v "$PWD:/work" lollipop-umi-build:trusty
 Inside the container:
 
 ```sh
-./build/legacy/check-host.sh
+sh build/legacy/check-host.sh
 ```
 
 Then, only after the check passes:
