@@ -127,6 +127,12 @@ jobs:
             "$GITHUB_WORKSPACE/patches/frameworks-native/0002-umi-software-layer-buffer-usage.patch"
           grep -n -A12 -B3 "Layer::getEffectiveUsage" \
             /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
+          echo "=== Apply UMI software framebuffer-target patch ==="
+          git -C /tmp/frameworks-native apply --check \
+            "$GITHUB_WORKSPACE/patches/frameworks-native/0003-umi-software-framebuffer-usage.patch"
+          git -C /tmp/frameworks-native apply \
+            "$GITHUB_WORKSPACE/patches/frameworks-native/0003-umi-software-framebuffer-usage.patch"
+          sed -n '55,78p' /tmp/frameworks-native/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
           echo "=== Apply Launcher2 CPU Canvas patch ==="
           git -C /tmp/Launcher2 apply --check \
             "$GITHUB_WORKSPACE/patches/launcher2/0001-disable-hwui-for-software-first-boot.patch"
