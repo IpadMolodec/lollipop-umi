@@ -176,3 +176,6 @@ The 64-bit EGL library also needs `libadreno_utils.so`, `libgsl.so`, and standar
 ### Limits of this audit
 
 This was static ELF parsing only. No library was loaded on a device or run against a Lollipop userspace. No symbol-by-symbol comparison against the Android 5.0 Bionic exports has been completed. The 32-bit binaries were confirmed as ARM ELF files, but their dynamic-tag compatibility has not yet been fully enumerated. The Android 10 Chinese vendor snapshot may differ from the candidate Global firmware. No binary was modified, no image was built, and no device partition was touched.
+
+
+Additional check: the 32-bit `libEGL_adreno.so` and `libGLESv2_adreno.so` were also parsed. Both are ARM ELF32 files with `DT_GNU_HASH` and without `DT_HASH`. Therefore the same stock-Lollipop dynamic-linker hash-table blocker applies to the 32-bit Adreno EGL/GLES pair, not only the 64-bit pair.
