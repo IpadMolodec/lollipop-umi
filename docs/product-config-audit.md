@@ -58,3 +58,31 @@ AOSP source: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1
 ## Launcher selection correction
 
 The Lollipop 5.0.0_r1 `core.mk` explicitly includes `Launcher2`. The device product therefore relies on that inherited package rather than explicitly requesting `Launcher3`. This avoids a possible missing-module build error and keeps the first boot target aligned with the actual Lollipop product definition.
+
+
+## AndroidProducts.mk discovery and product-name resolution
+
+The exact AOSP `android-5.0.0_r1` implementations of `core/product.mk` and `core/product_config.mk` were inspected directly from the matching source tag.
+
+The discovery path is:
+
+1. `_find-android-products-files` searches `device` and `vendor` for `AndroidProducts.mk` files.
+2. `get-product-makefiles` sets `LOCAL_DIR` to the directory containing each file, includes it, and collects `PRODUCT_MAKEFILES`.
+3. A path-only entry is matched against the basename of the product makefile (without `.mk`) when resolving `TARGET_PRODUCT`.
+4. `product_config.mk` imports the selected makefile and runs `check-all-products`, which requires a non-empty `PRODUCT_NAME`, a unique name, a valid C identifier, and a non-empty `PRODUCT_BRAND`.
+
+Applied to this tree, the existing entry:
+
+```make
+PRODUCT_MAKEFILES := \\
+    $(LOCAL_DIR)/aosp_umi.mk
+```
+
+resolves to product key `aosp_umi`. The product file sets `PRODUCT_NAME := aosp_umi` and `PRODUCT_BRAND := Xiaomi`, satisfying the corresponding name/brand checks. The `LOCAL_DIR` usage is exactly what the AOSP parser expects. No edit to `AndroidProducts.mk` is indicated by this audit.
+
+This is a source-level validation only. The actual `lunch aosp_umi-eng` flow has not been run because a complete Android 5.0 source checkout and pinned build environment are not yet available.
+
+Exact sources:
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/product.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/product_config.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/AndroidProducts.mk
