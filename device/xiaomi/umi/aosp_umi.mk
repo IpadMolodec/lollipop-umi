@@ -20,7 +20,7 @@ PRODUCT_MANUFACTURER := Xiaomi
 # First-boot UI and the software display stack.
 # SurfaceFlinger is explicitly 32-bit in the Android 5.0.0_r1 build, so
 # libGLES_android is loaded from /system/lib/egl on this product.
-PRODUCT_PACKAGES += Launcher2 gralloc.umi libGLES_android
+PRODUCT_PACKAGES += Launcher2 gralloc.umi libGLES_android umi-fbdev-smoke
 
 # Opt into the CPU-only display path and select this product's gralloc HAL.
 PRODUCT_PROPERTY_OVERRIDES += ro.umi.software_renderer=1
