@@ -25,7 +25,7 @@ These percentages measure completed engineering work inside each workstream, not
 **Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
 
 
-**Estimated project progress: 24%.**
+**Estimated project progress: 28%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
 
@@ -43,7 +43,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
-**Общий прогресс: 24%.**
+**Общий прогресс: 28%.**
 
 ## Latest verified implementation change
 
@@ -218,3 +218,11 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 - **32-bit runtime ABI source compile passed:** GCC 4.8 ARMv7 produced ELF32 ARM EABI5 objects for `gralloc.cpp`, `fbdev_device.cpp`, and `fbdev_blit.cpp`; AArch64 object compilation also passed. CI [#61](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353825741) passed end-to-end.
 - Boundary remains: no ARM-linked `gralloc.umi.so` or `libGLES_android.so`; host x86-64 test shared library is not a device artifact. Overall engineering progress is now **28%**; first boot remains 0%.
+
+
+## Latest CI checkpoint (2026-12-04)
+
+- CI #70 completed with failure only in the ARMv7 `libGLES_android` compile-check setup: the script explicitly tested a GCC C++ header path that is not present in the pinned Android 5.0 toolchain checkout. The framebuffer sanitizer tests, exact AOSP patch checks, SurfaceFlinger source audit, geometry/handle tests, and ARM64 plus ARMv7 HAL object compilation all passed.
+- Commit `687e9d71ca5d334ed9b0ffc1e12f2ccb5d7dd640` removes the invalid hard-coded C++ header checks and `-nostdinc`, allowing GCC to use its own discovered C++ standard-library include paths.
+- CI #71 is running this corrected check. It has passed compiler installation, framebuffer pixel tests, exact AOSP header checkout and software-renderer patch application; the SurfaceFlinger audit is currently running.
+- No `libGLES_android.so`, target `gralloc.umi.so`, complete system image, boot image or device boot has been produced.
