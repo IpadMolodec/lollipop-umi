@@ -39,13 +39,16 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Проверка совместимости Android 5.0 | 44% |
 | Подготовка системы сборки | 20% |
 | Адаптация ядра | 0% |
-| Адаптация драйверов | 1% |
+| Адаптация драйверов | 0% |
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
 **Общий прогресс: 23%.**
 
 ## Latest verified implementation change
+
+- The Mi 10 4.19 kernel source was inspected for its legacy Qualcomm MDSS DSI path. `drivers/video/fbdev/msm/mdss_dsi_panel.c` already parses the packed seven-byte Qualcomm DSI command header, reads `qcom,mdss-dsi-on-command`, parses DSC parameters, and generates/sends a PPS. This makes adapting the existing legacy panel description a better first target than porting a modern DRM panel driver. A same-device mainline reference documents a CSOT J2 MP panel (1080×2340, command mode, four DSI lanes, DSC 1.1, 540×12 slices), but that variant is not confirmed on the target handset. See [display driver port audit](docs/display-driver-port.md). Source inspection only: no kernel config, DTS integration, compilation, framebuffer, or display test has been completed.
+
 
 - Exact AOSP `android-5.0.0_r1` framework startup was traced through `SystemServer` and `ActivityManagerService`. `SystemServer` waits for a default display before starting PackageManager; ActivityManager later resolves the HOME intent through PackageManager and launches the resolved activity. This confirms display initialization is an early hard blocker, while SystemUI startup is a separate post-`systemReady()` step with its own exception handling. Launcher2 remains included through `core.mk`. See [framework dependency audit](docs/minimal-first-boot-plan.md).
 
