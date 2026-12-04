@@ -18,9 +18,9 @@ diff --git a/opengl/libs/EGL/Loader.cpp b/opengl/libs/EGL/Loader.cpp
 index 0000000..0000000 100644
 --- a/opengl/libs/EGL/Loader.cpp
 +++ b/opengl/libs/EGL/Loader.cpp
-@@ -310,4 +310,18 @@
+@@ -310,4 +310,19 @@
                  const String8& pattern, const char* const search, bool exact) {
-
+ 
 +            // The stock software-renderer fallback is emulator-only. The
 +            // umi first-boot target can explicitly opt into the same
 +            // single-library libagl path while leaving other products alone.
