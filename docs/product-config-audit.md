@@ -1,0 +1,33 @@
+# Android 5.0 product configuration audit
+
+Date: 2026-12-04
+Source baseline: AOSP tag `android-5.0.0_r1`
+
+## Verified
+
+- `core/product.mk` documents that `AndroidProducts.mk` exposes product makefiles through `PRODUCT_MAKEFILES`; the product filename can be listed without an explicit product-name prefix.
+- `target/product/full_base.mk` inherits `generic_no_telephony.mk`.
+- `generic_no_telephony.mk` inherits `core.mk`, which inherits `core_base.mk`.
+- `core_minimal.mk` sets `ro.zygote=zygote32` and installs the 32-bit zygote init script.
+- `target/product/core_64_bit.mk` explicitly says it must be inherited before the chain leading to `core_minimal.mk`. It selects `ro.zygote=zygote64_32`, installs `init.zygote64_32.rc`, and enables 32-bit and 64-bit app support.
+- The AOSP `aosp_arm64.mk` product follows this order: `core_64_bit.mk` first, then its other product inheritance.
+
+## Change applied
+
+`device/xiaomi/umi/aosp_umi.mk` now inherits `core_64_bit.mk` before `full_base.mk`. Without this, the generic Lollipop product chain would select the 32-bit-only zygote by default, an unsuitable baseline for the Mi 10's ARM64 target.
+
+## Still unverified
+
+- No full Android 5.0 product parse/build has been run.
+- The exact `Launcher3` module definition and its dependencies at the selected AOSP tag still need validation.
+- The `core_64_bit.mk` configuration permits 64-bit apps but its own comment says app JNI is still built 32-bit-only for now. Vendor HAL/service ABI requirements remain a separate compatibility task.
+- This change does not make the device tree bootable and does not validate the kernel, boot image, Binder, or display path.
+
+## Source files
+
+- AOSP `core/product.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/product.mk
+- AOSP `full_base.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/full_base.mk
+- AOSP `generic_no_telephony.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/generic_no_telephony.mk
+- AOSP `core_minimal.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_minimal.mk
+- AOSP `core_64_bit.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_64_bit.mk
+- AOSP `aosp_arm64.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/aosp_arm64.mk
