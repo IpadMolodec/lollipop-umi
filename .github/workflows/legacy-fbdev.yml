@@ -430,7 +430,7 @@ jobs:
           ARM64_CXX=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
           ARM64_GCC_INCLUDE=$("$ARM64_CXX" -print-file-name=include)
           ARM64_GCC_FIXED=$("$ARM64_CXX" -print-file-name=include-fixed)
-          ARM64_FLAGS="-std=gnu++11 -Wall -Wextra -Werror -fPIC -march=armv8-a -nostdinc -isystem $ARM64_GCC_INCLUDE -isystem $ARM64_GCC_FIXED"
+          ARM64_FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv8-a -nostdinc -isystem $ARM64_GCC_INCLUDE -isystem $ARM64_GCC_FIXED"
           "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-lollipop-arm64.o
           "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -I/tmp/kernel-uapi -DUMI_USE_KERNEL_BINDER -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-kernel-arm64.o
           file /tmp/binder-*.o
