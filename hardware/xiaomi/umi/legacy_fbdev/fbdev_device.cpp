@@ -176,7 +176,8 @@ static int fbdev_post(framebuffer_device_t* device, buffer_handle_t buffer) {
     } else if (format == HAL_PIXEL_FORMAT_RGB_565 &&
                ctx->var.bits_per_pixel == 16) {
         const size_t row_bytes = (size_t)width * 2;
-        if ((size_t)height > source_size / row_bytes ||
+        if (destination_size < row_bytes ||
+            (size_t)height > source_size / row_bytes ||
             (size_t)(height - 1) >
                     (destination_size - row_bytes) / ctx->fix.line_length) {
             result = -EINVAL;
