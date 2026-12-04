@@ -35,3 +35,42 @@ Do not force `BINDER_IPC_32BIT`, change the protocol version, or bypass libbinde
 ## Target kernel source
 
 https://github.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/blob/lineage-20/include/uapi/linux/android/binder.h
+
+## 2026-12-04: exact Android 5.0 UAPI comparison
+
+The exact Bionic header was retrieved from aosp-mirror/platform_bionic, tag
+`android-5.0.0_r1`, at `libc/kernel/uapi/linux/binder.h`. This closes the
+previous uncertainty about the Lollipop protocol constant:
+
+- Android 5.0.0_r1 defines `BINDER_CURRENT_PROTOCOL_VERSION 8` when
+  `BINDER_IPC_32BIT` is not selected.
+- The Mi 10 kernel header at pinned source commit
+  `f3d39dae3253e7f8bb623eb83a146088f3174148` also defines protocol 8 for its
+  normal ARM64 Binder mode.
+- Both headers use 64-bit `binder_size_t` and `binder_uintptr_t` in this
+  configuration.
+- The common transaction ABI has matching field order and widths:
+  `binder_write_read`, `binder_transaction_data`, `flat_binder_object`,
+  `binder_ptr_cookie`, and `binder_handle_cookie`.
+- The common ioctl command sizes agree for `BINDER_WRITE_READ`,
+  `BINDER_VERSION`, `BC_TRANSACTION`, `BC_FREE_BUFFER`, and
+  `BC_REQUEST_DEATH_NOTIFICATION`.
+- The Mi 10 kernel header contains later Binder additions (buffer-object
+  metadata, extended commands and newer flags). These additions do not by
+  themselves change the common Lollipop transaction structures or protocol.
+
+A compile-time probe now asserts the shared structure sizes, offsets, protocol
+version and ioctl payload sizes against both headers, for ARMv7 and ARM64.
+The automated check is pending in GitHub Actions run #89.
+
+**Updated assessment:** the earlier suspected Binder protocol mismatch is
+not present in the exact source headers for the selected 64-bit Binder mode.
+This is a strong source/compile-time ABI result, not a runtime Binder test.
+The final merged kernel configuration, device-node setup and actual
+`/dev/binder` transaction still need device-side verification.
+
+Sources:
+- Exact AOSP 5.0.0_r1 Bionic Binder header:
+  https://github.com/aosp-mirror/platform_bionic/blob/android-5.0.0_r1/libc/kernel/uapi/linux/binder.h
+- Pinned Mi 10 kernel Binder header:
+  https://github.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/blob/f3d39dae3253e7f8bb623eb83a146088f3174148/include/uapi/linux/android/binder.h
