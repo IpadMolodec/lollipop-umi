@@ -209,3 +209,8 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 - **Default wallpaper GLES2 dependency isolated:** Android 5.0 defaults to SystemUI `ImageWallpaper`, which requests an ES2 context directly. Added a Canvas-only `SoftwareWallpaper` service and changed the default wallpaper component to it. CI [#55](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47352374872) passed patch application and verified the default component and CPU Canvas implementation.
 - Next gate: verify multilib compatibility of `libGLES_android` and SurfaceFlinger before adding `gralloc.umi`, `libGLES_android`, and the software-renderer property to the product. Overall engineering progress is **27%**; first boot remains 0%.
+
+
+- **Product now wired to the software display stack:** `PRODUCT_PACKAGES += Launcher2 gralloc.umi libGLES_android`; properties `ro.umi.software_renderer=1` and `ro.hardware.gralloc=umi` are set.
+- Exact AOSP 5.0 confirms `surfaceflinger` is `LOCAL_32_BIT_ONLY := true`; `libGLES_android` installs under the EGL relative path, so the first-boot compositor uses `/system/lib/egl/libGLES_android.so`. Android 5.0 HAL loader checks `ro.hardware.gralloc` for the gralloc module.
+- CI [#58](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353039164) passed. Added a 32-bit ARMv7 cross-compile job in addition to ARM64; its result is pending. Overall engineering progress remains **27%** until that runtime ABI check passes.
