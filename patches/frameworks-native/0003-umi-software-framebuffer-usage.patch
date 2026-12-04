@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: lollipop-umi <noreply@example.invalid>
+Date: Fri, 4 Dec 2026 18:35:00 +0500
+Subject: [PATCH] SurfaceFlinger: use CPU usage for software framebuffer target
+
+The framebuffer target is rendered by libagl and copied to fbdev by the
+UMI framebuffer HAL. In software-renderer mode it must request CPU
+read/write access plus HW_FB, not GPU render or hardware-composer usage.
+Leave the stock allocation flags unchanged outside the explicit UMI mode.
+---
+ services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
+index 0000000..0000000 100644
+--- a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
++++ b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
+@@ -17,6 +17,7 @@
++#include <cutils/properties.h>
++
+@@ -60,9 +61,15 @@ FramebufferSurface::FramebufferSurface(HWComposer& hwc, int disp,
+     mName = "FramebufferSurface";
+     mConsumer->setConsumerName(mName);
+-    mConsumer->setConsumerUsageBits(GRALLOC_USAGE_HW_FB |
+-                                       GRALLOC_USAGE_HW_RENDER |
+-                                       GRALLOC_USAGE_HW_COMPOSER);
++    uint32_t usage = GRALLOC_USAGE_HW_FB;
++    char softwareRenderer[PROPERTY_VALUE_MAX];
++    property_get("ro.umi.software_renderer", softwareRenderer, "0");
++    if (softwareRenderer[0] == '1' && softwareRenderer[1] == '\0') {
++        usage |= GRALLOC_USAGE_SW_READ_OFTEN | GRALLOC_USAGE_SW_WRITE_OFTEN;
++    } else {
++        usage |= GRALLOC_USAGE_HW_RENDER | GRALLOC_USAGE_HW_COMPOSER;
++    }
++    mConsumer->setConsumerUsageBits(usage);
+     mConsumer->setDefaultBufferFormat(mHwc.getFormat(disp));
+     mConsumer->setDefaultBufferSize(mHwc.getWidth(disp),  mHwc.getHeight(disp));
+     mConsumer->setDefaultMaxBufferCount(NUM_FRAMEBUFFER_SURFACE_BUFFERS);
+-- 
+2.34.1
