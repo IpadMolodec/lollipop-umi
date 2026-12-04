@@ -124,7 +124,7 @@ jobs:
           grep -R -n -E "hardwareAccelerated|FLAG_HARDWARE_ACCELERATED" \
             /tmp/frameworks-base/core/java/android /tmp/frameworks-base/services 2>/dev/null | head -180 || true
           echo "=== Exact Android 5.0 launcher app repositories ==="
-          for app in Launcher2 Launcher3; do
+          for app in Launcher2; do
             url="https://android.googlesource.com/platform/packages/apps/$app"
             if timeout 20s git ls-remote --exit-code "$url" refs/tags/android-5.0.0_r1 >/dev/null 2>&1; then
               echo "$app exists at android-5.0.0_r1"
@@ -206,9 +206,6 @@ jobs:
           echo "=== Exact Android 5.0 ARM secondary toolchain selection ==="
           grep -n -A12 -B8 -E "arm-linux-androideabi|arm-eabi|4\\.8" \
             /tmp/aosp-build/core/combo/TARGET_linux-arm.mk | head -100
-          echo "=== Product's actual launcher package selection ==="
-          grep -R -n -E "Launcher2|Launcher3|PRODUCT_PACKAGES.*Launcher" \
-            /tmp/frameworks-base /tmp/frameworks-native 2>/dev/null | head -120 || true
           echo "=== Exact Layer.cpp includes and effective usage ==="
           sed -n '1,90p' /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
           grep -n -A22 -B5 "Layer::getEffectiveUsage" /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
