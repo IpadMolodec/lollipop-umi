@@ -110,9 +110,9 @@ jobs:
           echo "=== Exact Android 5.0 launcher app repositories ==="
           for app in Launcher2 Launcher3; do
             url="https://android.googlesource.com/platform/packages/apps/$app"
-            if git ls-remote --exit-code "$url" refs/heads/android-5.0.0_r1 >/dev/null 2>&1; then
+            if timeout 20s git ls-remote --exit-code "$url" refs/heads/android-5.0.0_r1 >/dev/null 2>&1; then
               echo "$app exists at android-5.0.0_r1"
-              git clone --depth 1 --branch android-5.0.0_r1 "$url" "/tmp/$app"
+              timeout 60s git clone --depth 1 --branch android-5.0.0_r1 "$url" "/tmp/$app"
               find "/tmp/$app" -maxdepth 3 -type f | head -50
               grep -R -n -E "hardwareAccelerated|setLayerType|GLSurfaceView|OpenGL" "/tmp/$app" 2>/dev/null | head -100 || true
             else
