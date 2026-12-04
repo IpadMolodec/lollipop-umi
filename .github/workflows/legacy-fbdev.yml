@@ -50,3 +50,18 @@ jobs:
             -c fbdev_device.cpp -o /tmp/fbdev_device.o
           g++ -std=gnu++11 -Wall -Wextra -Werror $INCLUDES \
             -c fbdev_blit.cpp -o /tmp/fbdev_blit.o
+          cat > /tmp/libcutils-ci-stubs.cpp <<'EOF'
+          #include <cutils/ashmem.h>
+          #include <cutils/native_handle.h>
+          extern "C" int ashmem_create_region(const char*, size_t) { return -1; }
+          extern "C" int ashmem_get_size_region(int) { return -1; }
+          extern "C" native_handle_t* native_handle_create(int, int) { return 0; }
+          extern "C" int native_handle_close(const native_handle_t*) { return 0; }
+          extern "C" int native_handle_delete(const native_handle_t*) { return 0; }
+          EOF
+          g++ -std=gnu++11 -Wall -Wextra -Werror $INCLUDES \
+            -c /tmp/libcutils-ci-stubs.cpp -o /tmp/libcutils-ci-stubs.o
+          g++ -shared -Wl,--no-undefined -pthread \
+            /tmp/gralloc.o /tmp/fbdev_device.o /tmp/fbdev_blit.o \
+            /tmp/libcutils-ci-stubs.o -o /tmp/gralloc.umi.host.so
+          file /tmp/gralloc.umi.host.so
