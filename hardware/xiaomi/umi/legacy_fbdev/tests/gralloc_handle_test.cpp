@@ -45,8 +45,14 @@ int main() {
     assert(!umi_gralloc_handle_valid(h));
     h->data[1 + UMI_HANDLE_FORMAT] = HAL_PIXEL_FORMAT_RGBA_8888;
 
+    h->data[1 + UMI_HANDLE_WIDTH] = 8192;
+    h->data[1 + UMI_HANDLE_HEIGHT] = 131072;
+    h->data[1 + UMI_HANDLE_STRIDE] = 8192;
+    h->data[1 + UMI_HANDLE_SIZE] = INT_MAX;
+    assert(!umi_gralloc_handle_valid(h));
+
     h->data[1 + UMI_HANDLE_WIDTH] = INT_MAX;
-    h->data[1 + UMI_HANDLE_HEIGHT] = INT_MAX;
+    h->data[1 + UMI_HANDLE_HEIGHT] = 1;
     h->data[1 + UMI_HANDLE_STRIDE] = INT_MAX;
     h->data[1 + UMI_HANDLE_SIZE] = INT_MAX;
     assert(!umi_gralloc_handle_valid(h));
@@ -60,6 +66,18 @@ int main() {
     h->numInts = UMI_HANDLE_NUM_INTS;
     h->version = 0;
     assert(!umi_gralloc_handle_valid(h));
+    h->version = sizeof(native_handle_t);
+
+    h->numFds = 0;
+    assert(!umi_gralloc_handle_valid(h));
+    h->numFds = 1;
+
+    h->data[1 + UMI_HANDLE_FORMAT] = HAL_PIXEL_FORMAT_RGB_565;
+    h->data[1 + UMI_HANDLE_WIDTH] = 3;
+    h->data[1 + UMI_HANDLE_HEIGHT] = 2;
+    h->data[1 + UMI_HANDLE_STRIDE] = 3;
+    h->data[1 + UMI_HANDLE_SIZE] = 12;
+    assert(umi_gralloc_handle_valid(h));
 
     free(h);
     return 0;
