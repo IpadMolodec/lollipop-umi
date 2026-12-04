@@ -1,7 +1,8 @@
 # Xiaomi Mi 10 legacy framebuffer path (Android 5.0)
 
-Status: interface design only. This directory is deliberately not included in
-PRODUCT_PACKAGES yet. There is no working HAL binary.
+Status: experimental source implementation. The gralloc module is not included
+in `PRODUCT_PACKAGES`, has not been compiled against AOSP 5.0, and is not
+device-tested. There is no working HAL binary or bootable image.
 
 ## Target architecture
 
@@ -20,33 +21,43 @@ framebuffer for early output and DRM/MSM + DSI for the native panel path).
 It does not establish that Android 5.0 can allocate or present buffers through
 that route.
 
-## Proposed first implementation
+## Current implementation
 
-1. Start with a CPU-only gralloc allocator using shareable file-descriptor
-   backed buffers and a stable native_handle layout.
-2. Expose a framebuffer device that reads the actual fbdev geometry, stride,
-   bitfields and memory size from kernel ioctls. Never hardcode 1080x2340 or
-   assume a pixel byte order.
-3. Present CPU-rendered buffers by converting supported pixel formats into
-   the framebuffer's reported bitfield layout.
-4. Implement conservative synchronization: wait for CPU writes to finish
-   before posting; do not invent fence FDs. Return unsupported for usages and
-   formats that cannot be handled safely.
-5. Separately prove that the Android 5.0 software EGL/GLES path can render
-   into buffers returned by this allocator. A gralloc module alone is not a
-   complete SurfaceFlinger display path.
-6. Only then add a legacy HWC module if the exact SurfaceFlinger path requires
-   one. Do not wrap the modern QTI Composer HIDL service.
+The experimental `gralloc.umi` module now exposes both `gpu0` and `fb0`:
 
-## Required invariants
+1. `gralloc.cpp` provides ashmem-backed CPU buffers and routes the `fb0`
+   request to `fbdev_device.cpp`.
+2. `fbdev_device.cpp` queries fixed and variable framebuffer metadata with
+   `FBIOGET_FSCREENINFO` and `FBIOGET_VSCREENINFO`. It does not request a
+   mode change or pan the display.
+3. It rejects unsupported framebuffer types, channel layouts, geometry,
+   offsets, and memory ranges before mapping the framebuffer.
+4. `post()` accepts only full-screen `GRALLOC_USAGE_HW_FB` buffers whose
+   format matches the detected framebuffer. RGBA8888 is converted using the
+   checked CPU blitter; RGB565 is copied row-by-row while preserving line
+   padding.
+5. The copy is synchronous and the gralloc buffer is unlocked before
+   `post()` returns. This avoids retaining a buffer after the copy, but does
+   not provide hardware VSYNC scheduling or tear-free page flipping.
+
+The module is intentionally not added to `PRODUCT_PACKAGES`. No framebuffer
+mode, panel command sequence, kernel driver, or device partition is modified
+by this source code.
+
+## Required invariants and limitations
 
 - Buffer handles must be valid across Binder process boundaries.
 - `registerBuffer`, `unregisterBuffer`, `lock`, `unlock`, allocation and
   freeing must agree on FD ownership and mapping lifetime.
 - Framebuffer dimensions, virtual dimensions, stride, bpp and channel offsets
-  must come from `FBIOGET_FSCREENINFO` / `FBIOGET_VSCREENINFO`.
-- Reject unsupported pixel formats, protected buffers, camera/video usages,
-  and GPU-only usage flags instead of pretending they work.
+  must come from the kernel ioctls, not hardcoded Mi 10 assumptions.
+- Unsupported pixel formats, protected buffers, camera/video usages, and
+  GPU-only usage flags must fail rather than pretend to work.
+- The implementation supports only exact RGBA8888 and RGB565 bitfield layouts.
+  Other layouts are rejected.
+- The implementation is a CPU presentation prototype, not GPU acceleration.
+  EGL/GLES, HWC, fences, cache maintenance for GPU access, and real VSYNC
+  synchronization remain unresolved.
 - Do not use the ABL simple-framebuffer memory as a permanent display target
   after the native DPU/DSI driver takes ownership unless the kernel confirms
   that the mapping remains valid.
@@ -62,11 +73,19 @@ Pinned source tag: `android-5.0.0_r1`
 - `hardware/libhardware/include/hardware/hwcomposer.h`
 
 The headers confirm separate allocation and framebuffer-device interfaces.
-This directory is a design/implementation boundary, not a claim that the
-adapter has been implemented or compiled.
+The implementation is source-level only: no AOSP compile, product packaging,
+SurfaceFlinger integration, or device test has been completed.
 
-## Implemented gralloc prototype
+## Validation still required
 
-Added `legacy_fbdev/gralloc.cpp` and `gralloc_handle.h`, with a build target named `gralloc.umi`. The prototype uses Android ashmem-backed shared buffers and native handles containing one FD plus validated metadata. It currently supports RGBA8888 and RGB565, CPU mapping through `registerBuffer`/`lock`, and lock/unlock/unregister lifetime checks. The module is not added to `PRODUCT_PACKAGES` and is not yet a complete display solution.
+1. Compile `gralloc.umi` against the exact AOSP 5.0 headers with warnings as
+   errors.
+2. Add host-side tests for framebuffer metadata validation, RGB565 row copy,
+   and invalid/overflowing geometry.
+3. Verify that the target kernel exposes a compatible `/dev/graphics/fb0`
+   and the exact supported pixel bitfields without changing display mode.
+4. Validate that Lollipop's software rendering path can allocate and render
+   into these buffers.
+5. Only then assess HWC requirements and SurfaceFlinger integration.
 
-Important limitations: this is a CPU-memory allocator, not a GPU allocator. It does not provide EGL/GLES, a framebuffer device, HWC, cache maintenance for GPU access, or fence synchronization. Its build target has not been compiled against the full Android 5.0 tree. Do not treat it as boot-ready.
+This is not boot-ready and must not be installed or tested on the phone yet.
