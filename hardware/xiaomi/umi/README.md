@@ -53,11 +53,11 @@ by this source code.
   freeing must agree on FD ownership and mapping lifetime.
 - Framebuffer dimensions, virtual dimensions, stride, bpp and channel offsets
   must come from the kernel ioctls, not hardcoded Mi 10 assumptions.
-- Unsupported pixel formats, protected buffers, and camera/video usages must
-  fail. Legacy `HW_TEXTURE`, `HW_RENDER`, and `HW_COMPOSER` usage bits may be
-  passed by Lollipop's allocation path, but the returned ashmem buffers remain
-  CPU-only. Accepting those flags does not provide GPU import or hardware
-  composition; a software EGL/GLES path must be separately proven.
+- Unsupported pixel formats, protected buffers, camera/video usages, and GPU/HWC
+  allocation flags (`HW_TEXTURE`, `HW_RENDER`, `HW_COMPOSER`) are rejected.
+  The allocator currently accepts software read/write access and `HW_FB` only.
+  `HW_FB` buffers are CPU-backed and copied synchronously to fbdev; this does
+  not provide GPU import or hardware composition.
 - The implementation supports only exact RGBA8888 and RGB565 bitfield layouts.
   Other layouts are rejected.
 - The implementation is a CPU presentation prototype, not GPU acceleration.
@@ -103,3 +103,10 @@ device testing remain incomplete.
 5. Only then assess HWC requirements and SurfaceFlinger integration.
 
 This is not boot-ready and must not be installed or tested on the phone yet.
+
+
+## Latest safety correction: gralloc usage contract
+
+The ashmem allocator no longer accepts `GRALLOC_USAGE_HW_TEXTURE`, `GRALLOC_USAGE_HW_RENDER`, or `GRALLOC_USAGE_HW_COMPOSER`. Those flags would imply GPU import or hardware composition that this implementation does not provide. It accepts software read/write usage and `GRALLOC_USAGE_HW_FB`, for buffers copied by the fbdev device. The lock interface accepts software access flags only and checks that the allocation usage permits the requested access.
+
+This narrows the prototype's advertised capabilities instead of pretending that CPU ashmem is a GPU allocator. It still does not prove that the AOSP 5.0 SurfaceFlinger/EGL software path requests compatible usage flags.
