@@ -4,7 +4,7 @@ Last updated: 2026-12-04
 
 ## Overall progress
 
-**Estimated project progress: 18%.**
+**Estimated project progress: 20%.**
 
 This is a milestone estimate for the entire port, not a claim that 18% of a working ROM exists. No bootable image has been built.
 
@@ -18,6 +18,7 @@ This is a milestone estimate for the entire port, not a claim that 18% of a work
 | Kernel baseline and selected defconfig review | 80% | Source review underway |
 | Android 5.0 build environment research | 100% | Requirements identified; environment not created |
 | Kernel/userspace compatibility | 35% | Binder, Ashmem, ION, KGSL and fence source inspected; runtime compatibility unknown |
+| Graphics HAL compatibility | 20% | Confirmed modern QTI composer/mapper stack; legacy Lollipop adaptation still unresolved |
 | Boot image and partition compatibility | 20% | Header generations compared; exact stock layout not yet verified |
 | Graphics, camera, audio, radio and sensor HAL plan | 5% | Main risks identified; compatibility not proven |
 | Reproducible generic AOSP 5.0 build | 0% | Not started |
@@ -25,6 +26,8 @@ This is a milestone estimate for the entire port, not a claim that 18% of a work
 | Hardware validation | 0% | Not started |
 
 ## Latest confirmed findings
+
+- The modern SM8250 product packages QTI display allocator/composer services and mapper 3.0/4.0 implementations. Android 5.0 requires a legacy-facing graphics HAL path; these modern services are not a drop-in replacement. See [graphics compatibility audit](docs/graphics-compatibility.md).
 
 - The device tree targets Xiaomi Mi 10 `umi` / Qualcomm SM8250 (`kona`).
 - The inspected kernel source identifies Linux 4.19.312.
