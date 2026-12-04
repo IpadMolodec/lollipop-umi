@@ -7,7 +7,9 @@ Experimental research project exploring the feasibility of porting Android 5.0 L
 - [x] Repository initialized
 - [x] Verify AOSP 5.0 source availability and legacy build environment
 - [x] Inspect Xiaomi Mi 10 device tree, common SM8250 configuration, and kernel baseline
-- [x] Initial kernel, graphics, and boot-image compatibility audits documented\n- [x] Binder/sync interface and legacy build-environment audits documented\n- [x] Initial hardware HAL compatibility map documented
+- [x] Initial kernel, graphics, and boot-image compatibility audits documented
+- [x] Binder/sync interface and legacy build-environment audits documented
+- [x] Initial hardware HAL compatibility map documented
 - [ ] Complete kernel interfaces and legacy HAL compatibility review
 - [ ] Verify exact stock boot image and partition metadata
 - [ ] Determine whether a bootable Android 5.0 bring-up is technically feasible
