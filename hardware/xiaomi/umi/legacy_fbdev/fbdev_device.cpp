@@ -51,7 +51,7 @@ static int framebuffer_format(const struct fb_var_screeninfo& var) {
         field_is(var.red, 11, 5) &&
         field_is(var.green, 5, 6) &&
         field_is(var.blue, 0, 5) &&
-        var.transp.length == 0)
+        var.transp.length == 0 && var.transp.msb_right == 0)
         return HAL_PIXEL_FORMAT_RGB_565;
 
     return -EINVAL;
