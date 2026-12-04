@@ -63,3 +63,15 @@ Added `tests/fbdev_blit_test.cpp` and Android build targets. The host test was c
 ## SurfaceFlinger fallback requirement (Lollipop-era source)
 
 The `LineageOS/android_frameworks_native` `cm-12.1` implementation of `HWComposer.cpp` was inspected as a close Lollipop-era reference. It attempts to open the gralloc module and its `fb0` device before HWC. If there is no HWC (or only HWC 1.0) and no framebuffer device, SurfaceFlinger aborts initialization. `FramebufferSurface.cpp` requests buffers with `GRALLOC_USAGE_HW_FB | GRALLOC_USAGE_HW_RENDER | GRALLOC_USAGE_HW_COMPOSER`. Therefore a framebuffer-only path still needs a gralloc allocator that supports the actual usage combination, not merely a working `/dev/fb0` probe. This is corroborating Lollipop-branch evidence, not asserted as an exact `android-5.0.0_r1` source checkout.
+
+## Initial gralloc source implementation
+
+A first source implementation now exists at `hardware/xiaomi/umi/legacy_fbdev/gralloc.cpp`:
+
+- allocates shared ashmem regions and exports a native handle with one FD plus width, height, stride, format, usage and byte-size metadata;
+- validates imported handle metadata and checks the ashmem region size before mapping;
+- supports only `HAL_PIXEL_FORMAT_RGBA_8888` and `HAL_PIXEL_FORMAT_RGB_565`;
+- implements the Android 5.0 gralloc module callbacks `registerBuffer`, `unregisterBuffer`, `lock`, `unlock`, plus `gpu0` allocation-device open/close;
+- tracks mappings and rejects conflicting write locks or unregistration/free while locked.
+
+The `gralloc.umi` shared-library build target is in `legacy_fbdev/Android.mk`. It is intentionally not added to the product packages. No full Android build or device test has been done. In particular, this allocator does not yet provide the framebuffer device required by the SurfaceFlinger fallback, nor does it implement GPU rendering, EGL/GLES, or sync fences.
