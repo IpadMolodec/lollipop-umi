@@ -26,7 +26,7 @@ int main() {
     assert(memcmp(out32, expected32, sizeof(out32)) == 0);
 
     /* RGB565 destination, including row padding. */
-    uint8_t out16[6] = {0, 0, 0xCC, 0, 0, 0xCC};
+    uint8_t out16[6] = {0, 0, 0xCC, 0, 0xCC, 0xCC};
     const struct fb_bitfield r16 = field(11, 5);
     const struct fb_bitfield g16 = field(5, 6);
     const struct fb_bitfield b16 = field(0, 5);
@@ -45,7 +45,7 @@ int main() {
     assert(umi_fbdev_blit_rgba8888(rgba, 4, 2, 1, 8,
         out32, sizeof(out32), 2, 1, 8, 32,
         &r32, &g32, &b32, &a32) == -1);
-    const struct fb_bitfield overlap = field(8, 8);
+    const struct fb_bitfield overlap = field(16, 8);
     assert(umi_fbdev_blit_rgba8888(rgba, sizeof(rgba), 2, 1, 8,
         out32, sizeof(out32), 2, 1, 8, 32,
         &r32, &overlap, &b32, &a32) == -1);
