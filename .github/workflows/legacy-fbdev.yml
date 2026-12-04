@@ -40,6 +40,15 @@ jobs:
             https://android.googlesource.com/platform/system/core \
             /tmp/system-core
 
+      - name: Validate gralloc handle metadata with sanitizers
+        working-directory: hardware/xiaomi/umi/legacy_fbdev
+        run: |
+          INCLUDES="-I. -I/tmp/libhardware/include -I/tmp/system-core/include"
+          g++ -std=gnu++11 -Wall -Wextra -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -g $INCLUDES \
+            tests/gralloc_handle_test.cpp -o /tmp/gralloc-handle-test
+          /tmp/gralloc-handle-test
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
