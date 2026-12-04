@@ -49,6 +49,27 @@ jobs:
             tests/gralloc_handle_test.cpp -o /tmp/gralloc-handle-test
           /tmp/gralloc-handle-test
 
+      - name: Cross-compile HAL objects for Android 5.0 ARM64
+        run: |
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 \
+            /tmp/aarch64-toolchain
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/bionic /tmp/bionic
+          CXX=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          "$CXX" --version
+          GCC_INCLUDE=$("$CXX" -print-file-name=include)
+          GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
+          INCLUDES="-Ihardware/xiaomi/umi/legacy_fbdev -I/tmp/libhardware/include -I/tmp/system-core/include -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -fPIC -march=armv8-a -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED"
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/gralloc.cpp -o /tmp/gralloc.arm64.o
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/fbdev_device.cpp -o /tmp/fbdev_device.arm64.o
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/fbdev_blit.cpp -o /tmp/fbdev_blit.arm64.o
+          readelf -h /tmp/gralloc.arm64.o | grep -q "AArch64"
+          readelf -h /tmp/fbdev_device.arm64.o | grep -q "AArch64"
+          readelf -h /tmp/fbdev_blit.arm64.o | grep -q "AArch64"
+          file /tmp/gralloc.arm64.o /tmp/fbdev_device.arm64.o /tmp/fbdev_blit.arm64.o
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
