@@ -130,3 +130,10 @@ It also sets:
 - `ro.hardware.gralloc=umi` to select `gralloc.umi.so`. Exact Android 5.0 `hardware.c` checks `ro.hardware.<class>` before its generic hardware variant keys, so this is the correct class-specific selector.
 
 CI [#58](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353039164) passed and verified the module paths, SurfaceFlinger 32-bit-only setting, and HAL class-specific property lookup. A separate ARMv7 cross-compile check has been added because SurfaceFlinger is 32-bit; the existing AArch64 compile alone is not sufficient for the runtime ABI.
+
+
+## Secondary ABI compile validation
+
+The exact Android 5.0 build configuration uses GCC 4.8 for the ARMv7 secondary ABI. The project CI now cross-compiles `gralloc.cpp`, `fbdev_device.cpp`, and `fbdev_blit.cpp` for `armv7-a-neon` with that compiler, in addition to the existing AArch64 compile. The resulting objects were verified as ELF32 ARM EABI5. CI [#61](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47353825741) passed the full test suite and both ARM64 and ARMv7 object builds.
+
+Important boundary: these are target-architecture object files, not a linked target `gralloc.umi.so`. The CI's separate `gralloc.umi.host.so` is x86-64 and links test stubs; it is not a device artifact.
