@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: lollipop-umi <noreply@example.invalid>
+Date: Fri, 4 Dec 2026 18:20:00 +0500
+Subject: [PATCH] SurfaceFlinger: omit HWC usage for UMI software composition
+
+When the UMI software renderer is explicitly selected, SurfaceFlinger
+composes layers through the GLES 1.x software RenderEngine and the fbdev
+framebuffer path. Do not request a hardware-composer allocation usage
+bit from gralloc in that mode. Keep the stock HWC request unchanged for
+all other products and for UMI when the opt-in property is unset.
+
+This does not claim that the full display stack is already boot-tested.
+---
+ services/surfaceflinger/Layer.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/services/surfaceflinger/Layer.cpp b/services/surfaceflinger/Layer.cpp
+index 0000000..0000000 100644
+--- a/services/surfaceflinger/Layer.cpp
++++ b/services/surfaceflinger/Layer.cpp
+@@ -1256,6 +1256,11 @@ uint32_t Layer::getEffectiveUsage(uint32_t usage) const
+     if (mPotentialCursor) {
+         usage |= GraphicBuffer::USAGE_CURSOR;
+     }
+-    usage |= GraphicBuffer::USAGE_HW_COMPOSER;
++    char softwareRenderer[PROPERTY_VALUE_MAX];
++    property_get("ro.umi.software_renderer", softwareRenderer, "0");
++    if (atoi(softwareRenderer) != 1) {
++        usage |= GraphicBuffer::USAGE_HW_COMPOSER;
++    }
+     return usage;
+ }
+-- 
+2.34.1
