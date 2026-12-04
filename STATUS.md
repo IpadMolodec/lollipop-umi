@@ -58,6 +58,7 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 
 ## Latest confirmed findings
 
+- A close precedent has been documented: Android 4.4.4 KitKat runs on the Pixel 2 XL's Android 11 kernel/vendor stack using an in-process loader for same-bitness vendor libraries plus a separate newer userspace chroot for 64-bit daemons. This is a design reference, not a proven Mi 10 solution; inspect Mi 10 vendor ELF bitness/imports before choosing a bridge. See [older Android on newer hardware](docs/older-android-on-newer-hardware.md).
 - The modern SM8250 product packages QTI display allocator/composer services and mapper 3.0/4.0 implementations. These are not a drop-in replacement for the legacy graphics HAL expected by Android 5.0.
 - A public Mi 10 vendor makefile lists proprietary Adreno EGL/GLES libraries, Vulkan, QTI composer service/interface components, and Xiaomi display-feature libraries. This is a manifest-level inventory only; exact binaries, ELF dependencies, and Lollipop ABI compatibility remain unverified. See [graphics compatibility audit](docs/graphics-compatibility.md) and [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md).
 - The current LineageOS SM8250 common board configuration sets a 4096-byte kernel page size, includes DTB in boot.img, and selects boot header v2 for non-Virtual-A/B or v3 for Virtual-A/B. These are modern build settings, not yet verified stock-firmware metadata. See [boot image compatibility audit](docs/boot-image-compatibility.md).
