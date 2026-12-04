@@ -1,0 +1,117 @@
+# Minimal first-boot plan: reach the Lollipop home screen
+
+Date: 2026-12-04
+
+## Primary success criterion
+
+The first meaningful Android bring-up milestone is **the Android 5.0 home screen appearing on the Xiaomi Mi 10 (umi) display**.
+
+This project is not targeting a fully functional daily-driver ROM in its first prototype. Camera, cellular radio, IMS, fingerprint, GNSS, Bluetooth, advanced sensors, and production power management are explicitly deferred.
+
+A kernel boot, a boot animation, or an ADB shell alone does not count as success. The milestone is reached only when the framework starts, ActivityManager launches the home activity, and the launcher is visibly rendered.
+
+## Minimum boot chain
+
+The first image should be designed around this dependency chain:
+
+1. **Bootloader accepts a temporary image.** Use the device's temporary boot path only. The exact stock image format and bootloader expectations still need to be verified.
+2. **Kernel starts and exposes diagnostics.** Confirm console/early logs, required device nodes, Binder, memory allocator interfaces, and display-related kernel devices.
+3. **Minimal ramdisk and init run.** Start only the essential services, create required device nodes/permissions, and mount only the minimum required partitions.
+4. **Binder and servicemanager work.** This is a hard prerequisite for core Android services. Resolve the Lollipop-vs-kernel Binder UAPI compatibility question before framework bring-up.
+5. **SurfaceFlinger starts.** It must initialize a usable display path and accept composition buffers.
+6. **Zygote starts and launches system_server.** Core framework services must reach a stable state.
+7. **ActivityManager launches the home activity.** The Launcher must render on the physical panel. This is the first-boot success criterion.
+
+The expected high-level process roles follow AOSP's architecture. Exact init service definitions, dependencies, and device-specific configuration must be taken from the Android 5.0 source and the verified Mi 10 firmware, not guessed.
+
+## Graphics strategy: get pixels first, optimize later
+
+The display path is likely the largest obstacle after kernel and Binder compatibility.
+
+Priority order:
+
+1. Identify a safe, supported way to initialize the Mi 10 panel and expose a framebuffer or equivalent display target.
+2. Determine whether a simple legacy gralloc/HWC implementation can be built against the available kernel interfaces.
+3. Keep the first display path deliberately simple. Hardware composition and GPU acceleration are not acceptance criteria for the first visible desktop.
+4. If the stock Adreno EGL/GLES stack proves incompatible with Lollipop's linker/Bionic or graphics interfaces, do not block all research on it. Evaluate a software-rendering path, provided it can use a valid buffer allocation and display path on this device.
+5. Add Adreno acceleration only after the launcher is visible and the buffer/fence contracts are understood.
+
+Important limitation: software rendering is not automatically a working fallback. SurfaceFlinger still needs buffers, a compatible allocator/mapper path, and a way to present frames to the panel. A software GLES library cannot by itself solve the device's gralloc/HWC/display integration.
+
+Android 8.0 and later uses the HIDL Composer HAL, which replaced the legacy HWC interface path. The current Mi 10 vendor manifest lists modern QTI composer/mapper components; they are not direct Lollipop drop-ins. A legacy adapter or a separate display implementation remains necessary.
+
+## Deliberately deferred components
+
+These are not first-desktop blockers unless source testing proves a dependency:
+
+- Camera and camera provider
+- Cellular modem, RIL, IMS, and telephony
+- Fingerprint, face authentication, and Gatekeeper
+- GNSS
+- Bluetooth
+- Advanced sensor features
+- Audio enhancements and sound-trigger services
+- Vulkan
+- Production thermal, charging, and power-management integration
+
+The first image should not start modern HIDL vendor services merely because their binaries are present in a newer vendor package. Add only services with a demonstrated dependency and a compatible interface.
+
+## Engineering gates before producing a device-test image
+
+### Gate A: exact target firmware facts
+
+- Obtain the extracted stock Mi 10 boot image for a known Android 10 firmware.
+- Parse boot header, page size, kernel/ramdisk sizes, DTB placement, command line, and relevant boot metadata.
+- Identify the matching DTB/DTBO and verify how the bootloader expects them.
+- Record hashes and source URLs for all inputs.
+
+### Gate B: kernel/userspace contract
+
+- Compare the exact Android 5.0 Binder UAPI with the SM8250 kernel UAPI.
+- Align Binder headers, protocol version, structures, and ioctl definitions consistently.
+- Verify Ashmem, ION, sync_file, SW_SYNC, and required device nodes against the final merged kernel configuration.
+- Build a small userspace diagnostic for the interfaces before launching the Android framework.
+
+### Gate C: reproducible Lollipop userspace
+
+- Establish an isolated build environment compatible with the Android 5.0 build system and host tools.
+- Build an unmodified or minimally patched AOSP 5.0 baseline for ARM64.
+- Record exact source tag, manifests, patches, host image, tool versions, and build outputs.
+- Do not claim device compatibility from a generic successful build.
+
+### Gate D: minimum display and framework
+
+- Identify a viable display-buffer allocation and panel-presentation path.
+- Implement or adapt the required legacy gralloc/HWC boundary.
+- Start servicemanager and SurfaceFlinger, then Zygote and system_server.
+- Launch the stock Lollipop Launcher and capture logs for every failure.
+- Keep optional vendor services disabled until the home screen is stable.
+
+### Gate E: safe temporary test
+
+The first device-side test must use temporary boot only:
+
+    fastboot boot boot.img
+
+No flash, OTA, installer, partition-writing script, or modification of the phone's partitions is part of the first test.
+
+Temporary boot does not guarantee that the running kernel or ramdisk cannot write to other mounted partitions. Before a phone test, inspect every fstab entry and startup script, avoid mounting user data read-write, and review the image contents. Do not test an image until its purpose and limitations are documented.
+
+## Current state
+
+- No Android 5.0 image has been built.
+- No stock Mi 10 boot.img has been retrieved or parsed.
+- No Binder compatibility patch has been implemented or tested.
+- No Lollipop display adapter exists yet.
+- No phone-side test has been attempted.
+- No device partition has been modified.
+
+The project-wide progress estimate remains 20%. This plan changes the order and acceptance criteria; it does not represent completed implementation work.
+
+## References
+
+- AOSP Android 5.0.0_r1 source tag: https://android.googlesource.com/platform/system/core/+/refs/tags/android-5.0.0_r1
+- AOSP libbinder strict Binder version check: https://android.googlesource.com/platform/frameworks/base/+/9284dec737da58a92b3aa916a357e700d291a68a/libs/binder/ProcessState.cpp
+- SM8250 kernel Binder UAPI: https://android.googlesource.com/kernel/msm/+/00b3ef62c0c960605ec906ab7f3151d79daf0ae5/include/uapi/linux/android/binder.h
+- AOSP Hardware Composer interface history: https://source.android.com/docs/core/graphics/implement-hwc
+- AOSP graphics architecture: https://source.android.com/docs/core/graphics/architecture
