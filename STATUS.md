@@ -15,9 +15,9 @@ These percentages measure completed engineering work inside each workstream, not
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 50% | Exact Lollipop headers/layout comparison and patch validation |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 20% | Stock Adreno blobs fail Lollipop's ELF hash requirement and EGL subdriver depends on HIDL mapper; legacy display path still missing |
+| Graphics / display | 23% | Read-only fbdev probe added but not compiled/run; actual gralloc, software EGL/GLES and legacy HWC path still missing |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
-| Build environment | 15% | Isolated legacy toolchain not created or tested |
+| Build environment | 20% | Trusty/OpenJDK 7 container baseline and host checker added; container and exact AOSP build remain untested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
 | Mi 10 boot image | 0% | No image assembled |
 | Launcher on device | 0% | Depends on all boot, framework and display work above |
@@ -25,9 +25,25 @@ These percentages measure completed engineering work inside each workstream, not
 **Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
 
 
-**Estimated project progress: 20%.**
+**Estimated project progress: 21%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
+
+
+## Current milestone table
+
+| Этап | Готовность |
+|---|---:|
+| Создание GitHub-проекта | 100% |
+| Изучение исходников Mi 10 | 100% |
+| Проверка совместимости Android 5.0 | 40% |
+| Подготовка системы сборки | 10% |
+| Адаптация ядра | 0% |
+| Адаптация драйверов | 0% |
+| Первая загрузка системы | 0% |
+| Проверка работы телефона | 0% |
+
+**Общий прогресс: 21%.** Это оценка исследовательской и подготовительной работы, а не готовности загрузочного образа.
 
 ## Latest verified implementation change
 
