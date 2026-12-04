@@ -6,7 +6,7 @@ Last updated: 2026-12-04
 
 **Estimated project progress: 20%.**
 
-This is a milestone estimate for the entire port, not a claim that 18% of a working ROM exists. No bootable image has been built.
+This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
 
 ## Milestones
 
@@ -18,7 +18,7 @@ This is a milestone estimate for the entire port, not a claim that 18% of a work
 | Kernel baseline and selected defconfig review | 80% | Source review underway |
 | Android 5.0 build environment research | 100% | Requirements identified; environment not created |
 | Kernel/userspace compatibility | 35% | Binder, Ashmem, ION, KGSL and fence source inspected; runtime compatibility unknown |
-| Graphics HAL compatibility | 20% | Confirmed modern QTI composer/mapper stack; legacy Lollipop adaptation still unresolved |
+| Graphics HAL compatibility | 25% | Adreno EGL/GLES and modern QTI display components identified by manifest; binary ABI remains unknown |
 | Boot image and partition compatibility | 20% | Header generations compared; exact stock layout not yet verified |
 | Graphics, camera, audio, radio and sensor HAL plan | 5% | Main risks identified; compatibility not proven |
 | Reproducible generic AOSP 5.0 build | 0% | Not started |
@@ -27,8 +27,8 @@ This is a milestone estimate for the entire port, not a claim that 18% of a work
 
 ## Latest confirmed findings
 
-- The modern SM8250 product packages QTI display allocator/composer services and mapper 3.0/4.0 implementations. Android 5.0 requires a legacy-facing graphics HAL path; these modern services are not a drop-in replacement. See [graphics compatibility audit](docs/graphics-compatibility.md).
-
+- The modern SM8250 product packages QTI display allocator/composer services and mapper 3.0/4.0 implementations. These are not a drop-in replacement for the legacy graphics HAL expected by Android 5.0.
+- A public Mi 10 vendor makefile lists proprietary Adreno EGL/GLES libraries, Vulkan, QTI composer service/interface components, and Xiaomi display-feature libraries. This is a manifest-level inventory only; exact binaries, ELF dependencies, and Lollipop ABI compatibility remain unverified. See [graphics compatibility audit](docs/graphics-compatibility.md).
 - The device tree targets Xiaomi Mi 10 `umi` / Qualcomm SM8250 (`kona`).
 - The inspected kernel source identifies Linux 4.19.312.
 - The selected Qualcomm kernel defconfig enables Android Binder IPC, Ashmem, ION, KGSL and SELinux.
@@ -46,10 +46,9 @@ This is a milestone estimate for the entire port, not a claim that 18% of a work
 
 1. Complete kernel sync/fence and Binder ABI review.
 2. Inspect stock firmware metadata without modifying the phone.
-3. Map Lollipop graphics/HWC/gralloc expectations against the available Qualcomm driver stack.
+3. Inspect the exact graphics binaries and their dependencies if a legally usable stock firmware image is available.
 4. Prepare an isolated generic AOSP 5.0 build environment.
 5. Only after these checks, consider a non-destructive boot prototype.
-
 
 ## Non-flashing test requirement
 
