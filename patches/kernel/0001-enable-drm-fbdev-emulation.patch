@@ -1,36 +1,10 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Lollipop UMI bring-up <noreply@example.invalid>
-Date: Fri, 4 Dec 2026 00:00:00 +0000
-Subject: [PATCH] arm64: kona: enable DRM fbdev emulation for legacy Android
-
-Target kernel:
-  xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250
-  base: f3d39dae3253e7f8bb623eb83a146088f3174148
-
-Android 5.0's legacy graphics stack needs a fbdev-compatible device.
-The MSM DRM driver already contains msm_fbdev.c, but the generic
-DRM_FBDEV_EMULATION Kconfig option defaults to n.
-
-Enable the option in the Kona defconfig so Kconfig selects the
-DRM KMS fb helpers and the framebuffer support dependencies.
-
-This patch is a build-configuration experiment only. It does not
-prove that the panel initializes, that /dev/graphics/fb0 appears,
-or that Android 5.0 can use the resulting device.
-
----
- arch/arm64/configs/vendor/kona-perf_defconfig | 1 +
- 1 file changed, 1 insertion(+)
-
 diff --git a/arch/arm64/configs/vendor/kona-perf_defconfig b/arch/arm64/configs/vendor/kona-perf_defconfig
 --- a/arch/arm64/configs/vendor/kona-perf_defconfig
 +++ b/arch/arm64/configs/vendor/kona-perf_defconfig
-@@ -442,6 +442,7 @@ CONFIG_VIDEO_V4L2_VIDEOBUF2_CORE=y
+@@ -445,6 +445,7 @@ CONFIG_VIDEO_V4L2_VIDEOBUF2_CORE=y
  CONFIG_I2C_RTC6226_QCA=y
  CONFIG_DRM=y
 +CONFIG_DRM_FBDEV_EMULATION=y
  CONFIG_DRM_LONTIUM_LT9611UXC=y
  CONFIG_BACKLIGHT_LCD_SUPPORT=y
  CONFIG_BACKLIGHT_CLASS_DEVICE=y
---
-2.43.0
