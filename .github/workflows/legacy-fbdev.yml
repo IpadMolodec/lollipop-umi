@@ -164,6 +164,17 @@ jobs:
           echo "=== ImageWallpaper service declaration and default references ==="
           grep -n -A14 -B8 "ImageWallpaper" \
             /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml
+          echo "=== Apply CPU Canvas default wallpaper patch ==="
+          git -C /tmp/frameworks-base apply --unidiff-zero --check \
+            "$GITHUB_WORKSPACE/patches/frameworks-base/0002-umi-software-wallpaper-service.patch"
+          git -C /tmp/frameworks-base apply --unidiff-zero \
+            "$GITHUB_WORKSPACE/patches/frameworks-base/0002-umi-software-wallpaper-service.patch"
+          grep -n -A8 -B3 "SoftwareWallpaper" \
+            /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml
+          grep -n "image_wallpaper_component" \
+            /tmp/frameworks-base/core/res/res/values/config.xml
+          grep -n -E "lockCanvas|drawColor|EGL_CONTEXT_CLIENT_VERSION|GLES20" \
+            /tmp/frameworks-base/packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java
           grep -R -n "ImageWallpaper" \
             /tmp/frameworks-base/core/res /tmp/frameworks-base/services/core/java/com/android/server/wallpaper 2>/dev/null | head -100 || true
           echo "=== Android 5.0 View hardware layer behavior ==="
