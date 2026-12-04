@@ -18,7 +18,7 @@ diff --git a/opengl/libs/EGL/Loader.cpp b/opengl/libs/EGL/Loader.cpp
 index 0000000..0000000 100644
 --- a/opengl/libs/EGL/Loader.cpp
 +++ b/opengl/libs/EGL/Loader.cpp
-@@ -310,6 +310,20 @@
+@@ -310,4 +310,18 @@
                  const String8& pattern, const char* const search, bool exact) {
 
 +            // The stock software-renderer fallback is emulator-only. The
