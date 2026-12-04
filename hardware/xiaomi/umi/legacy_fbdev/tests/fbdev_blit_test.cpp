@@ -41,6 +41,20 @@ int main() {
     assert(green == 0x07E0);
     assert(out16[4] == 0xCC && out16[5] == 0xCC);
 
+    /* RGB565 input copy preserves destination row padding. */
+    const uint8_t src16[] = {1, 2, 3, 4, 5, 6, 7, 8};
+    uint8_t dst16[12];
+    memset(dst16, 0xCC, sizeof(dst16));
+    assert(umi_fbdev_copy_rgb565(src16, sizeof(src16), 2, 2, 4,
+        dst16, sizeof(dst16), 6) == 0);
+    const uint8_t expected16[] = {
+        1, 2, 3, 4, 0xCC, 0xCC,
+        5, 6, 7, 8, 0xCC, 0xCC
+    };
+    assert(memcmp(dst16, expected16, sizeof(dst16)) == 0);
+    assert(umi_fbdev_copy_rgb565(src16, 7, 2, 2, 4,
+        dst16, sizeof(dst16), 6) == -1);
+
     /* Reject size mismatch and overlapping channels. */
     assert(umi_fbdev_blit_rgba8888(rgba, 4, 2, 1, 8,
         out32, sizeof(out32), 2, 1, 8, 32,
