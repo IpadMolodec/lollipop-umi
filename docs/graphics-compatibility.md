@@ -219,3 +219,9 @@ Reference material:
 - Mainline test log: https://github.com/colorgarden/umi-mainline/blob/main/docs/TESTLOG.md
 - AOSP HWC architecture and legacy/HIDL boundary: https://source.android.com/docs/core/graphics/implement-hwc
 - Example SurfaceFlinger legacy framebuffer/HWC loading path: https://github.com/android-ide/platform_frameworks_native/blob/master/services/surfaceflinger/DisplayHardware/HWComposer.cpp
+
+## First implementation artifact: read-only fbdev probe
+
+Added `hardware/xiaomi/umi/tools/fbdev_probe.cpp` with an Android 5.0 `Android.mk` rule. The utility opens `/dev/graphics/fb0` or `/dev/fb0` read-only and reports kernel-provided resolution, virtual resolution, line length, framebuffer memory size, bpp and RGB/transparency bitfields. It performs no framebuffer writes and changes no display state.
+
+This is the first concrete code artifact for the proposed path, but it is a diagnostic tool, not a gralloc or HWC implementation. It has not been compiled or run on the device. The adapter design and missing contracts are mapped in `docs/graphics-hal-dependency-map.md`.
