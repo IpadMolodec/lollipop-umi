@@ -54,6 +54,8 @@ static int map_handle_locked(const native_handle_t* h) {
     if (!umi_gralloc_handle_valid(h)) return -EINVAL;
 
     const size_t size = (size_t)h->data[1 + UMI_HANDLE_SIZE];
+    const int region_size = ashmem_get_size_region(h->data[0]);
+    if (region_size < 0 || (size_t)region_size != size) return -EINVAL;
     void* address = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED,
                          h->data[0], 0);
     if (address == MAP_FAILED) return -errno;
@@ -103,10 +105,9 @@ static int gralloc_lock(const gralloc_module_t*, buffer_handle_t handle,
     *vaddr = NULL;
 
     const int alloc_usage = handle->data[1 + UMI_HANDLE_USAGE];
-    if ((usage & GRALLOC_USAGE_SW_READ_MASK) &&
-        !(alloc_usage & GRALLOC_USAGE_SW_READ_MASK)) return -EINVAL;
-    if ((usage & GRALLOC_USAGE_SW_WRITE_MASK) &&
-        !(alloc_usage & GRALLOC_USAGE_SW_WRITE_MASK)) return -EINVAL;
+    const int cpu_backed_usage = GRALLOC_USAGE_HW_TEXTURE | GRALLOC_USAGE_HW_RENDER | GRALLOC_USAGE_HW_COMPOSER | GRALLOC_USAGE_HW_FB;
+    if ((usage & GRALLOC_USAGE_SW_READ_MASK) && !(alloc_usage & (GRALLOC_USAGE_SW_READ_MASK | cpu_backed_usage))) return -EINVAL;
+    if ((usage & GRALLOC_USAGE_SW_WRITE_MASK) && !(alloc_usage & (GRALLOC_USAGE_SW_WRITE_MASK | cpu_backed_usage))) return -EINVAL;
 
     const int bw = handle->data[1 + UMI_HANDLE_WIDTH];
     const int bh = handle->data[1 + UMI_HANDLE_HEIGHT];
@@ -146,8 +147,8 @@ static int alloc_buffer(alloc_device_t*, int width, int height, int format,
                         GRALLOC_USAGE_HW_COMPOSER |
                         GRALLOC_USAGE_HW_FB;
     if (usage & ~allowed) return -EINVAL;
-    if (!(usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK)))
-        return -EINVAL;
+    const int cpu_backed_usage = GRALLOC_USAGE_HW_TEXTURE | GRALLOC_USAGE_HW_RENDER | GRALLOC_USAGE_HW_COMPOSER | GRALLOC_USAGE_HW_FB;
+    if (!(usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK | cpu_backed_usage))) return -EINVAL;
 
     size_t size = 0;
     int stride = 0;
@@ -220,19 +221,21 @@ static hw_module_methods_t g_methods = {
 
 }  // namespace
 
-gralloc_module_t HAL_MODULE_INFO_SYM = {
-    .common = {
-        .tag = HARDWARE_MODULE_TAG,
-        .module_api_version = GRALLOC_MODULE_API_VERSION_0_1,
-        .hal_api_version = HARDWARE_HAL_API_VERSION,
-        .id = GRALLOC_HARDWARE_MODULE_ID,
-        .name = "Xiaomi Mi 10 CPU gralloc",
-        .author = "lollipop-umi",
-        .methods = &g_methods,
-        .dso = NULL,
-    },
-    .registerBuffer = gralloc_register,
-    .unregisterBuffer = gralloc_unregister,
-    .lock = gralloc_lock,
-    .unlock = gralloc_unlock,
-};
+extern "C" {
+gralloc_module_t HAL_MODULE_INFO_SYM = {};
+}
+
+__attribute__((constructor))
+static void initialize_gralloc_module() {
+    HAL_MODULE_INFO_SYM.common.tag = HARDWARE_MODULE_TAG;
+    HAL_MODULE_INFO_SYM.common.module_api_version = GRALLOC_MODULE_API_VERSION_0_1;
+    HAL_MODULE_INFO_SYM.common.hal_api_version = HARDWARE_HAL_API_VERSION;
+    HAL_MODULE_INFO_SYM.common.id = GRALLOC_HARDWARE_MODULE_ID;
+    HAL_MODULE_INFO_SYM.common.name = "Xiaomi Mi 10 CPU gralloc";
+    HAL_MODULE_INFO_SYM.common.author = "lollipop-umi";
+    HAL_MODULE_INFO_SYM.common.methods = &g_methods;
+    HAL_MODULE_INFO_SYM.registerBuffer = gralloc_register;
+    HAL_MODULE_INFO_SYM.unregisterBuffer = gralloc_unregister;
+    HAL_MODULE_INFO_SYM.lock = gralloc_lock;
+    HAL_MODULE_INFO_SYM.unlock = gralloc_unlock;
+}
