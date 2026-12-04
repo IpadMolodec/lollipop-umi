@@ -244,3 +244,11 @@ No image has been built, no temporary boot has been attempted, and no partition 
 - No complete AOSP 5.0 build, target-linked Android HAL libraries, kernel image, system image, boot image, or device boot has been produced. No device partition has been modified.
 
 Current overall estimate remains **28%**. The first-device boot milestone remains **0%**. Do not increase either figure until the new target-side compile checks pass and a reproducible build artifact exists.
+
+## CI checkpoint #94 (2026-12-04)
+
+- GitHub Actions run [#94](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47394383009) completed successfully.
+- Verified in that run: framebuffer/gralloc sanitizer tests; exact Android 5.0 header checks; software-renderer patch application; SurfaceFlinger buffer-usage audit; ARM64 and ARMv7 HAL object compilation; ARMv7 and ARM64 `libGLES_android` source compilation; exact Lollipop-versus-SM8250 Binder UAPI layout comparison; and ARMv7/ARM64 compilation of the explicit framebuffer smoke client.
+- This closes the compile-check gaps recorded under the emergency work-session checkpoint. It does **not** mean the smoke client has run on the phone, that target shared libraries have been linked, or that a full AOSP system/boot image exists.
+- The next engineering gate is to produce and validate target-linked `gralloc.umi.so` and `libGLES_android.so`, then build the minimal system image. The exact stock Global Android 10 `boot.img` is still missing, so boot-image packing and device boot remain blocked.
+- No phone test was performed and no device partition was modified. Overall engineering progress remains **28%**; first-device boot remains **0%**.
