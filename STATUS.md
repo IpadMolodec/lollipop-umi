@@ -4,6 +4,27 @@ Last updated: 2026-12-04
 
 ## Overall progress
 
+## Progress by workstream
+
+These percentages measure completed engineering work inside each workstream, not elapsed time.
+
+| Workstream | Progress | Main remaining blocker |
+|---|---:|---|
+| Target/device research | 85% | Exact stock boot image and several binary interfaces |
+| Device tree scaffold | 10% | BoardConfig, kernel, partitions and vendor rules are not validated |
+| Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
+| Binder compatibility | 45% | Exact Lollipop headers/layout comparison and patch validation |
+| Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
+| Graphics / display | 20% | No Lollipop-compatible allocator + panel presentation path |
+| Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
+| Build environment | 15% | Isolated legacy toolchain not created or tested |
+| Generic AOSP 5.0 build | 0% | No successful build yet |
+| Mi 10 boot image | 0% | No image assembled |
+| Launcher on device | 0% | Depends on all boot, framework and display work above |
+
+**Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
+
+
 **Estimated project progress: 20%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
