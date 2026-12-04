@@ -16,6 +16,14 @@ Source baseline: AOSP tag `android-5.0.0_r1`
 
 `device/xiaomi/umi/aosp_umi.mk` now inherits `core_64_bit.mk` before `full_base.mk`. Without this, the generic Lollipop product chain would select the 32-bit-only zygote by default, an unsuitable baseline for the Mi 10's ARM64 target.
 
+## ARM64 board defaults and Binder mode
+
+The exact AOSP `android-5.0.0_r1` `target/board/generic_arm64/BoardConfig.mk` sets `TARGET_ARCH=arm64`, `TARGET_ARCH_VARIANT=armv8-a`, `TARGET_CPU_VARIANT=generic`, and `TARGET_USES_64_BIT_BINDER=true`, with a 32-bit ARM secondary architecture. The Mi 10 scaffold now explicitly selects generic compiler tuning for both ABIs and the 64-bit Binder interface.
+
+The secondary CPU tuning remains generic rather than copying AOSP's emulator-oriented Cortex-A15 tuning. This avoids claiming a specific compiler tuning target for Kryo 585 before validating the Lollipop toolchain. The change selects the 64-bit Binder build mode; it does **not** prove the Lollipop Binder UAPI structures/ioctls match the Mi 10 kernel. That audit remains open.
+
+Source: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/board/generic_arm64/BoardConfig.mk
+
 ## Legacy lunch-menu registration
 
 The exact AOSP `android-5.0.0_r1` `build/envsetup.sh` was inspected. At the end of the script it searches `device` and `vendor` (maximum depth 4) for files named `vendorsetup.sh` and sources them. The legacy `add_lunch_combo` function is therefore the correct registration mechanism for this tag; the newer `COMMON_LUNCH_CHOICES` mechanism must not be substituted.
