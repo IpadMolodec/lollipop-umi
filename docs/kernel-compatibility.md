@@ -22,11 +22,12 @@ The device tree selects `vendor/kona-perf_defconfig` and adds Xiaomi-specific co
 | ION allocator | `CONFIG_ION=y` | Present |
 | Qualcomm KGSL GPU driver | `CONFIG_QCOM_KGSL=y` | Present |
 | SELinux | `CONFIG_SECURITY_SELINUX=y` | Present |
-| Legacy Android sync framework | no `CONFIG_SYNC` entry found | Potential compatibility gap |
-| Software sync fences | no `CONFIG_SW_SYNC` entry found | Potential compatibility gap |
-| Sync-file option | no `CONFIG_SYNC_FILE` entry found | Must investigate further |
+| Legacy Android sync Kconfig symbols | no `CONFIG_SYNC` or `CONFIG_SW_SYNC` entry found in the selected defconfig | Old config symbols are absent; inspect actual compiled interfaces |
+| dma-buf sync_file API | implementation and UAPI headers exist in source | Present in source; selected build status still needs verification |
+| Qualcomm KGSL fences | `drivers/gpu/msm/kgsl_sync.c` creates dma-buf sync_file fences | Present in source |
+| Software sync test implementation | `drivers/dma-buf/sw_sync.c` exists | Present in source; whether enabled by selected config is unresolved |
 
-Important: the absence of these entries in this defconfig is not final proof that the running kernel lacks every related synchronization interface. The full selected config is assembled from multiple fragments, and source-level references still need to be checked. However, the legacy sync framework is a specific risk for an Android 5.0 graphics stack.
+Important correction: absence of the old `CONFIG_SYNC` / `CONFIG_SW_SYNC` Kconfig entries does **not** mean all fence support is absent. Further inspection found `drivers/dma-buf/sw_sync.c`, the sync_file UAPI, and Qualcomm KGSL fence code using `sync_file_create()`. The source has a newer dma-fence-based implementation. We still need to establish whether the relevant software-sync pieces are enabled in the final merged config and whether the Android 5.0 userspace expects the same ioctl/API behavior. Treat this as a compatibility investigation, not a confirmed blocker.
 
 ## What this tells us
 
@@ -38,9 +39,10 @@ That is useful, but it does not make the kernel Android 5.0-compatible. The GPU 
 
 1. Inspect the selected `vendor/kona-perf_defconfig` and Xiaomi config fragments, not just the base `kona_defconfig`.
 2. Search kernel source for legacy `sync_fence` APIs and Qualcomm KGSL fence interfaces.
-3. Identify the exact Adreno 650 userspace driver and EGL/GLES libraries from stock firmware, then check their Android API and kernel-interface assumptions.
-4. Compare the Lollipop gralloc/HWC interfaces with the modern Qualcomm display driver.
-5. Keep graphics marked as unproven until an actual compatible userspace path is identified.
+3. Verify the merged kernel config for sync_file / sw_sync and compare the userspace fence ioctl expectations used by AOSP 5.0.
+4. Identify the exact Adreno 650 userspace driver and EGL/GLES libraries from stock firmware, then check their Android API and kernel-interface assumptions.
+5. Compare the Lollipop gralloc/HWC interfaces with the modern Qualcomm display driver.
+6. Keep graphics marked as unproven until an actual compatible userspace path is identified.
 
 ## Current assessment
 
@@ -48,7 +50,7 @@ That is useful, but it does not make the kernel Android 5.0-compatible. The GPU 
 - Ashmem: present in inspected config.
 - ION: present in inspected config.
 - SELinux: present in inspected config.
-- Legacy sync framework: unresolved and potentially missing.
+- Legacy sync Kconfig symbols: absent from selected defconfig; newer dma-fence/sync_file implementation exists in source.
 - GPU/display compatibility: unresolved, high risk.
 
 No kernel has been built and no device has been modified.
