@@ -1,8 +1,10 @@
 # Xiaomi Mi 10 legacy framebuffer path (Android 5.0)
 
-Status: experimental source implementation. The gralloc module is not included
-in `PRODUCT_PACKAGES`, has not been compiled against AOSP 5.0, and is not
-device-tested. There is no working HAL binary or bootable image.
+Status: experimental source implementation. All three HAL translation units
+now cross-compile to AArch64 ELF objects with the exact AOSP Android 5.0 GCC
+4.9 toolchain and matching Bionic headers. They are not yet linked into a
+working `gralloc.umi.so`, are not included in `PRODUCT_PACKAGES`, and are not
+device-tested. There is no bootable image.
 
 ## Target architecture
 
@@ -76,23 +78,24 @@ Pinned source tag: `android-5.0.0_r1`
 - `hardware/libhardware/include/hardware/hwcomposer.h`
 
 The headers confirm separate allocation and framebuffer-device interfaces.
-CI now compiles all three HAL translation units into position-independent host
-objects against these exact Android 5.0.0_r1 headers with
-`-Wall -Wextra -Werror`, then links a host shared object with test stubs for
-the five libcutils entry points. The RGBA8888 and RGB565 host pixel tests pass
-under ASan/UBSan. This is a host-side ABI/header and link sanity check, not an
-Android ARM64 binary: the stubs do not implement ashmem/native_handle behavior,
-and the Android.mk target, real libcutils link, product packaging,
-SurfaceFlinger integration, and device test remain incomplete.
+CI now passes three checks: host pixel tests and gralloc-handle metadata tests
+under ASan/UBSan; exact-header host compilation plus a host shared-object link
+using test stubs; and an AArch64 cross-compile of all three HAL translation
+units with the AOSP Android 5.0 GCC 4.9 prebuilt and matching Bionic headers.
+The target `.o` files are checked with `readelf` to confirm AArch64 ELF type.
+This is not a linked Android shared library: the stubs do not implement
+ashmem/native_handle behavior, and real target libc/libcutils linking,
+Android.mk integration, product packaging, SurfaceFlinger integration, and
+device testing remain incomplete.
 
 ## Validation still required
 
-1. Complete a real Android ARM64 build/link of `gralloc.umi` using the
-   Lollipop target toolchain and real target `libcutils`. Host object
-   compilation and a stub-linked host shared object now pass.
-2. Add host-side tests for framebuffer metadata validation, offsets, and
-   overflowing geometry. Pixel-copy tests exist, but metadata validation is
-   not yet covered.
+1. Link a real Android ARM64 `gralloc.umi.so` using the Lollipop target
+   toolchain and real target `libcutils`. All three HAL sources now compile to
+   AArch64 objects; only host stub-linking has been done so far.
+2. Extend framebuffer metadata tests to cover all supported bitfield layouts,
+   virtual geometry and offset boundaries. Gralloc handle and allocation-size
+   overflow tests now pass under ASan/UBSan.
 3. Verify that the target kernel exposes a compatible `/dev/graphics/fb0`
    and the exact supported pixel bitfields without changing display mode.
 4. Validate that Lollipop's software rendering path can allocate and render
