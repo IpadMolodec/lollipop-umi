@@ -35,3 +35,15 @@ LOCAL_SRC_FILES := tests/fbdev_geometry_test.cpp
 LOCAL_C_INCLUDES := $(LOCAL_PATH)
 LOCAL_CFLAGS := -Wall -Wextra -Werror
 include $(BUILD_HOST_EXECUTABLE)
+
+# Explicitly invoked target-side smoke test. This is not an init service.
+# It verifies the complete gralloc -> framebuffer HAL posting path.
+include $(CLEAR_VARS)
+LOCAL_MODULE := umi-fbdev-smoke
+LOCAL_MODULE_TAGS := optional
+LOCAL_SRC_FILES := fbdev_smoke.cpp
+LOCAL_C_INCLUDES := hardware/libhardware/include
+LOCAL_SHARED_LIBRARIES := libhardware
+LOCAL_CFLAGS := -Wall -Wextra -Werror
+LOCAL_CPPFLAGS := -std=gnu++11
+include $(BUILD_EXECUTABLE)
