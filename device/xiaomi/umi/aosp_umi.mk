@@ -17,7 +17,8 @@ PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := Mi 10
 PRODUCT_MANUFACTURER := Xiaomi
 
-# full_base.mk -> generic_no_telephony.mk -> core.mk already includes
-# Launcher2 in the Android 5.0.0_r1 product chain. Avoid requesting the
-# newer Launcher3 module explicitly until its exact tag/module is verified.
+# Include the exact Android 5.0.0_r1 legacy Launcher2 module explicitly.
+# It is the first-boot UI target and is patched to use software Canvas.
+PRODUCT_PACKAGES += Launcher2
+
 # Optional hardware/vendor packages are intentionally deferred.
