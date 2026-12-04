@@ -1,6 +1,17 @@
 LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
+LOCAL_MODULE := gralloc.umi
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_PATH := $(TARGET_OUT_SHARED_LIBRARIES)/hw
+LOCAL_SRC_FILES := gralloc.cpp
+LOCAL_C_INCLUDES := $(LOCAL_PATH) hardware/libhardware/include system/core/include
+LOCAL_SHARED_LIBRARIES := libcutils
+LOCAL_CFLAGS := -Wall -Wextra -Werror
+LOCAL_CPPFLAGS := -std=gnu++11
+include $(BUILD_SHARED_LIBRARY)
+
+include $(CLEAR_VARS)
 LOCAL_MODULE := libumi_fbdev_blit
 LOCAL_MODULE_TAGS := optional
 LOCAL_SRC_FILES := fbdev_blit.cpp
