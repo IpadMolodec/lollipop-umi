@@ -15,9 +15,9 @@ These percentages measure completed engineering work inside each workstream, not
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 50% | Exact Lollipop headers/layout comparison and patch validation |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 45% | fbdev HAL sources compile to host objects against Android 5.0 headers; ARM64 target link, EGL/GLES, HWC and fences remain |
+| Graphics / display | 50% | gralloc/fbdev sources cross-compile to ARM64 objects; target shared-library link, EGL/GLES, HWC and fences remain |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
-| Build environment | 20% | Trusty/OpenJDK 7 container baseline and host checker added; container and exact AOSP build remain untested |
+| Build environment | 25% | Exact AOSP 5.0 ARM64 GCC 4.9 toolchain is pinned and verified; full legacy host environment and AOSP build remain untested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
 | Mi 10 boot image | 0% | No image assembled |
 | Launcher on device | 0% | Depends on all boot, framework and display work above |
@@ -37,13 +37,13 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Создание GitHub-проекта | 100% |
 | Изучение исходников Mi 10 | 100% |
 | Проверка совместимости Android 5.0 | 44% |
-| Подготовка системы сборки | 20% |
+| Подготовка системы сборки | 25% |
 | Адаптация ядра | 0% |
-| Адаптация драйверов | 0% |
+| Адаптация драйверов | 10% |
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
-**Общий прогресс: 23%.**
+**Общий прогресс: 24%.**
 
 ## Latest verified implementation change
 
@@ -77,7 +77,7 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 | Kernel baseline and selected defconfig review | 80% | Source review underway |
 | Android 5.0 build environment research | 100% | Requirements identified; environment not created |
 | Kernel/userspace compatibility | 45% | Exact Binder header/layout comparison and final sync config remain open |
-| Graphics HAL compatibility | 30% | Modern composer/HWC boundary mapped; legacy HWC and binary ABI remain unresolved |
+| Graphics HAL compatibility | 45% | CPU gralloc/fbdev prototype compiles to ARM64 objects; real target link, EGL/GLES and legacy HWC remain unresolved |
 | Boot image and partition compatibility | 30% | Current common build settings identified; exact stock image metadata still unknown |
 | Graphics, camera, audio, radio and sensor HAL plan | 15% | Vendor manifest inventoried; Lollipop interface gaps mapped; binaries unverified |
 | Reproducible generic AOSP 5.0 build | 0% | Not started; product/device skeleton now exists |
@@ -89,6 +89,9 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 - Panel DTS cross-check at kernel ref `f3d39dae3253e7f8bb623eb83a146088f3174148`: both Samsung `38_0c_0a` and CSOT `42_02_0b` J2 nodes are included in the Kona DTS. Their 1080x2340/60Hz base timing is similar, but reset sequences and DCS init streams differ. The generic primary `qcom,dsi-default-panel` still points to `dsi_sw43404_amoled_cmd`; the J2 nodes in `msm_notifier` do not select them. `dsi_display.c` can instead select a node by `msm_drm.dsi_display0=` when that boot parameter is supplied. The target handset's own stock DTB/DTBO or boot argument is still required to identify its panel. No overlay or DTB has been built.
 
 ## Latest confirmed findings
+
+
+- **Verified ARM64 compile milestone (2026-12-04):** GitHub Actions run [#14](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47345297946) passed. It fetched the exact Android 5.0.0_r1 AArch64 GCC 4.9 prebuilt and matching Bionic headers, compiled `gralloc.cpp`, `fbdev_device.cpp`, and `fbdev_blit.cpp` into AArch64 ELF relocatable objects, and checked their ELF machine type with `readelf`. Host pixel tests and new gralloc-handle metadata/overflow tests also passed under ASan/UBSan; exact AOSP 5.0 header compilation and host stub-link passed again. This is the first verified target-architecture compile for this HAL, **not** a linked `gralloc.umi.so`: target libc/libcutils linking, Android.mk integration, packaging, EGL/GLES, HWC, and device validation are still outstanding. The first ARM64 attempts exposed GCC 4.9 warnings; both were fixed in source and the complete workflow then passed.
 
 - A close precedent has been documented: Android 4.4.4 KitKat runs on the Pixel 2 XL's Android 11 kernel/vendor stack using an in-process loader for same-bitness vendor libraries plus a separate newer userspace chroot for 64-bit daemons. This is a design reference, not a proven Mi 10 solution; inspect Mi 10 vendor ELF bitness/imports before choosing a bridge. See [older Android on newer hardware](docs/older-android-on-newer-hardware.md).
 - The modern SM8250 product packages QTI display allocator/composer services and mapper 3.0/4.0 implementations. These are not a drop-in replacement for the legacy graphics HAL expected by Android 5.0.
@@ -122,12 +125,13 @@ The staged bring-up plan is documented in [minimal first-boot plan](docs/minimal
 
 ## Next actions
 
-1. Retrieve and parse the extracted stock boot.img from V12.0.1.0.QJBMIXM; do not download the full 4.5 GB archive unless the extracted image route proves unusable.
-2. Turn the initial `device/xiaomi/umi` scaffold into a valid Lollipop target using verified board facts; first establish that the generic ARM64 product and inherited Launcher2 build correctly.
-3. Obtain and compare exact Android 5.0 Binder UAPI headers and ProcessState.cpp against the SM8250 kernel interface; resolve protocol/layout compatibility consistently.
-4. Verify the final merged kernel config for Binder, Ashmem, ION, sync_file, SW_SYNC, and required device nodes.
-5. Establish an isolated, reproducible AOSP 5.0 ARM64 build environment and produce a generic baseline.
-6. Investigate the minimum panel + buffer allocation + legacy gralloc/HWC route needed for SurfaceFlinger; treat software rendering as a candidate, not an assumed shortcut.
+1. Link the three ARM64 HAL objects against real Android 5.0 target libraries, starting with the required libcutils symbols; do not substitute host stubs for target link validation.
+2. Audit and implement the minimum software EGL/GLES and SurfaceFlinger buffer path that can use the CPU-backed gralloc buffers; prove the actual AOSP 5.0 call chain before adding more HAL features.
+3. Retrieve and parse the extracted stock boot.img from V12.0.1.0.QJBMIXM; do not download the full 4.5 GB archive unless the extracted image route proves unusable.
+4. Turn the initial `device/xiaomi/umi` scaffold into a valid Lollipop target using verified board facts; establish that the generic ARM64 product and inherited Launcher2 build correctly.
+5. Obtain and compare exact Android 5.0 Binder UAPI headers and ProcessState.cpp against the SM8250 kernel interface; resolve protocol/layout compatibility consistently.
+6. Verify the final merged kernel config for Binder, Ashmem, ION, sync_file, SW_SYNC, and required device nodes.
+7. Establish an isolated, reproducible AOSP 5.0 build environment and produce a generic baseline.
 7. Build the minimum framework chain through servicemanager, SurfaceFlinger, Zygote, system_server, ActivityManager, and Launcher.
 8. Only after the image and ramdisk are reviewed, consider a temporary-boot test. No partition writes.
 
