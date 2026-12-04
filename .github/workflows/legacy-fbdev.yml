@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "hardware/xiaomi/umi/legacy_fbdev/**"
+      - "patches/frameworks-native/**"
       - ".github/workflows/legacy-fbdev.yml"
   pull_request:
     paths:
@@ -42,6 +43,13 @@ jobs:
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/frameworks/native \
             /tmp/frameworks-native
+
+      - name: Apply and validate umi software-renderer patch
+        run: |
+          PATCH="$GITHUB_WORKSPACE/patches/frameworks-native/0001-umi-select-libagl-software-renderer.patch"
+          git -C /tmp/frameworks-native apply --check "$PATCH"
+          git -C /tmp/frameworks-native apply "$PATCH"
+          grep -n -A16 -B3 "ro.umi.software_renderer" /tmp/frameworks-native/opengl/libs/EGL/Loader.cpp
 
       - name: Audit exact Lollipop SurfaceFlinger buffer usage
         run: |
