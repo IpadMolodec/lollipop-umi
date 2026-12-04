@@ -50,4 +50,21 @@ This is a milestone estimate for the entire port, not a claim that 18% of a work
 4. Prepare an isolated generic AOSP 5.0 build environment.
 5. Only after these checks, consider a non-destructive boot prototype.
 
+
+## Non-flashing test requirement
+
+The first device-side prototype must be launched with the bootloader's temporary boot path:
+
+```sh
+fastboot boot boot.img
+```
+
+Do not use `fastboot flash`, `fastboot update`, partition-writing scripts, or an installer for the first test. The initial prototype should be a diagnostic boot image with a minimal ramdisk. Its first goal is to confirm that the bootloader accepts the image and that the kernel starts far enough to provide useful diagnostics.
+
+Important limitation: `fastboot boot` avoids writing the supplied boot image to a boot partition, but it does not automatically make the rest of the operating system temporary. A running userspace can still write to data or other mounted partitions. Therefore, before any device test, the image must be reviewed for fstab behavior and startup scripts, and the first test should avoid mounting user-data and other device partitions read-write wherever feasible.
+
+A later Lollipop userspace test still needs a compatible way to provide system files and vendor components. A successful temporary kernel/ramdisk boot is only an early checkpoint, not proof that Android 5.0 is running.
+
+**User-facing test gate:** notify the user only when there is an actual testable image, its exact purpose and limitations are documented, and the command is verified for the Mi 10 bootloader workflow. Until then, no phone-side action is required.
+
 No partition has been modified and no image has been flashed.
