@@ -52,6 +52,16 @@ jobs:
             /tmp/frameworks-native/services/surfaceflinger/Layer.cpp | head -80
           grep -n "LOCAL_MODULE := libcutils" /tmp/system-core/libcutils/Android.mk
           grep -n "native_handle.c\|ashmem-dev.c" /tmp/system-core/libcutils/Android.mk
+          echo "=== HWC1 optional-device and GLES fallback ==="
+          grep -n -A35 -B8 "HWComposer::HWComposer\|HWComposer::initCheck" \
+            /tmp/frameworks-native/services/surfaceflinger/DisplayHardware/HWComposer.cpp | head -180
+          grep -n -A12 -B8 "RenderEngine::create\|getVisualID" \
+            /tmp/frameworks-native/services/surfaceflinger/RenderEngine/RenderEngine.cpp | head -100
+          echo "=== Android software GLES implementation ==="
+          find /tmp/frameworks-native/opengl -maxdepth 6 \
+            \( -iname '*android*' -o -iname '*software*' \) | head -60
+          grep -R -n "LOCAL_MODULE.*GLES_android\|GLES_android" \
+            /tmp/frameworks-native/opengl/libs /tmp/frameworks-native/opengl 2>/dev/null | head -80
 
       - name: Validate framebuffer geometry with sanitizers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
