@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: lollipop-umi <noreply@example.invalid>
+Date: Fri, 4 Dec 2026 18:00:00 +0500
+Subject: [PATCH] EGL: allow umi to explicitly select the software renderer
+
+The stock Lollipop loader only selects libGLES_android automatically for
+the emulator. Allow the umi product to opt into the same single-library
+software renderer using a read-only product property. Keep the default
+behavior unchanged on every other device.
+
+This patch does not claim that libagl is already compatible with the
+umi gralloc; that contract is audited and tested separately.
+---
+ opengl/libs/EGL/Loader.cpp | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/opengl/libs/EGL/Loader.cpp b/opengl/libs/EGL/Loader.cpp
+index 0000000..0000000 100644
+--- a/opengl/libs/EGL/Loader.cpp
++++ b/opengl/libs/EGL/Loader.cpp
+@@ -310,6 +310,20 @@
+                 const String8& pattern, const char* const search, bool exact) {
+
++            // The stock software-renderer fallback is emulator-only. The
++            // umi first-boot target can explicitly opt into the same
++            // single-library libagl path while leaving other products alone.
++            char umiSoftwareRenderer[PROPERTY_VALUE_MAX];
++            property_get("ro.umi.software_renderer",
++                    umiSoftwareRenderer, "0");
++            if (atoi(umiSoftwareRenderer) == 1) {
++#if defined(__LP64__)
++                result.setTo("/system/lib64/egl/libGLES_android.so");
++#else
++                result.setTo("/system/lib/egl/libGLES_android.so");
++#endif
++                return true;
++            }
++
+             // in the emulator case, we just return the hardcoded name
+             // of the software renderer.
+             if (checkGlesEmulationStatus() == 0) {
+--
+2.34.1
