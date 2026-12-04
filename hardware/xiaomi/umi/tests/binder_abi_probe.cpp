@@ -64,3 +64,25 @@ static_assert(_IOC_SIZE(BC_FREE_BUFFER) == 8,
               "BC_FREE_BUFFER ioctl size mismatch");
 static_assert(_IOC_SIZE(BC_REQUEST_DEATH_NOTIFICATION) == 12,
               "BC_REQUEST_DEATH_NOTIFICATION ioctl size mismatch");
+
+static_assert(_IOC_TYPE(BINDER_WRITE_READ) == 'b' &&
+              _IOC_NR(BINDER_WRITE_READ) == 1,
+              "BINDER_WRITE_READ ioctl command mismatch");
+static_assert(_IOC_TYPE(BINDER_VERSION) == 'b' &&
+              _IOC_NR(BINDER_VERSION) == 9,
+              "BINDER_VERSION ioctl command mismatch");
+static_assert(_IOC_TYPE(BC_TRANSACTION) == 'c' &&
+              _IOC_NR(BC_TRANSACTION) == 0,
+              "BC_TRANSACTION ioctl command mismatch");
+static_assert(_IOC_TYPE(BC_FREE_BUFFER) == 'c' &&
+              _IOC_NR(BC_FREE_BUFFER) == 3,
+              "BC_FREE_BUFFER ioctl command mismatch");
+static_assert(_IOC_TYPE(BC_REQUEST_DEATH_NOTIFICATION) == 'c' &&
+              _IOC_NR(BC_REQUEST_DEATH_NOTIFICATION) == 14,
+              "BC_REQUEST_DEATH_NOTIFICATION ioctl command mismatch");
+static_assert(_IOC_TYPE(BR_TRANSACTION) == 'r' &&
+              _IOC_NR(BR_TRANSACTION) == 2,
+              "BR_TRANSACTION ioctl command mismatch");
+static_assert(_IOC_TYPE(BR_DEAD_BINDER) == 'r' &&
+              _IOC_NR(BR_DEAD_BINDER) == 15,
+              "BR_DEAD_BINDER ioctl command mismatch");
