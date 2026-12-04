@@ -5,9 +5,13 @@ Experimental research project exploring the feasibility of porting Android 5.0 L
 ## Status
 
 - [x] Repository initialized
-- [ ] Verify AOSP 5.0 source availability and build environment
-- [ ] Audit Xiaomi Mi 10 device tree, kernel, and vendor dependencies
+- [x] Verify AOSP 5.0 source availability and legacy build environment
+- [x] Inspect Xiaomi Mi 10 device tree, common SM8250 configuration, and kernel baseline
+- [ ] Audit kernel interfaces and legacy HAL compatibility
+- [ ] Verify stock boot image and partition metadata
 - [ ] Determine whether a bootable Android 5.0 bring-up is technically feasible
+
+See [the initial feasibility audit](docs/feasibility-audit.md).
 
 ## Safety
 
