@@ -423,7 +423,7 @@ jobs:
           ARM_CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
           ARM_GCC_INCLUDE=$("$ARM_CXX" -print-file-name=include)
           ARM_GCC_FIXED=$("$ARM_CXX" -print-file-name=include-fixed)
-          ARM_FLAGS="-std=gnu++11 -Wall -Wextra -Werror -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $ARM_GCC_INCLUDE -isystem $ARM_GCC_FIXED"
+          ARM_FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $ARM_GCC_INCLUDE -isystem $ARM_GCC_FIXED"
           "$ARM_CXX" $ARM_FLAGS $ARM_INCLUDES -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-lollipop-armv7.o
           "$ARM_CXX" $ARM_FLAGS $ARM_INCLUDES -I/tmp/kernel-uapi -DUMI_USE_KERNEL_BINDER -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-kernel-armv7.o
           ARM64_INCLUDES="$COMMON -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
