@@ -144,7 +144,7 @@ static int fbdev_post(framebuffer_device_t* device, buffer_handle_t buffer) {
             (size_t)buffer->data[1 + UMI_HANDLE_SIZE];
 
     if (!(usage & GRALLOC_USAGE_HW_FB) ||
-        format != HAL_PIXEL_FORMAT_RGBA_8888 ||
+        format != ctx->device.format ||
         width != (int)ctx->var.xres ||
         height != (int)ctx->var.yres)
         return -EINVAL;
@@ -163,15 +163,35 @@ static int fbdev_post(framebuffer_device_t* device, buffer_handle_t buffer) {
     uint8_t* destination = ctx->mapping + ctx->visible_offset;
     const size_t destination_size =
             ctx->mapping_size - ctx->visible_offset;
-    result = umi_fbdev_blit_rgba8888(
-            static_cast<const uint8_t*>(pixels), source_size,
-            (uint32_t)width, (uint32_t)height,
-            (size_t)width * 4,
-            destination, destination_size,
-            ctx->var.xres, ctx->var.yres,
-            ctx->fix.line_length, ctx->var.bits_per_pixel,
-            &ctx->var.red, &ctx->var.green,
-            &ctx->var.blue, &ctx->var.transp);
+    if (format == HAL_PIXEL_FORMAT_RGBA_8888) {
+        result = umi_fbdev_blit_rgba8888(
+                static_cast<const uint8_t*>(pixels), source_size,
+                (uint32_t)width, (uint32_t)height,
+                (size_t)width * 4,
+                destination, destination_size,
+                ctx->var.xres, ctx->var.yres,
+                ctx->fix.line_length, ctx->var.bits_per_pixel,
+                &ctx->var.red, &ctx->var.green,
+                &ctx->var.blue, &ctx->var.transp);
+    } else if (format == HAL_PIXEL_FORMAT_RGB_565 &&
+               ctx->var.bits_per_pixel == 16) {
+        const size_t row_bytes = (size_t)width * 2;
+        if ((size_t)height > source_size / row_bytes ||
+            (size_t)(height - 1) >
+                    (destination_size - row_bytes) / ctx->fix.line_length) {
+            result = -EINVAL;
+        } else {
+            const uint8_t* source =
+                    static_cast<const uint8_t*>(pixels);
+            for (int y = 0; y < height; ++y) {
+                memcpy(destination + (size_t)y * ctx->fix.line_length,
+                       source + (size_t)y * row_bytes, row_bytes);
+            }
+            result = 0;
+        }
+    } else {
+        result = -EINVAL;
+    }
     pthread_mutex_unlock(&ctx->post_lock);
 
     const int unlock_result = ctx->gralloc->unlock(ctx->gralloc, buffer);
@@ -239,6 +259,7 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
     const_cast<float&>(dev->fps) = 0.0f;
     const_cast<int&>(dev->minSwapInterval) = 1;
     const_cast<int&>(dev->maxSwapInterval) = 1;
+    const_cast<int&>(dev->numFramebuffers) = 1;
 
     dev->setSwapInterval = fbdev_set_swap_interval;
     dev->setUpdateRect = NULL;
