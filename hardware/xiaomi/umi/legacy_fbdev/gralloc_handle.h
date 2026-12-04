@@ -2,6 +2,7 @@
 #define UMI_GRALLOC_HANDLE_H
 
 #include <cutils/native_handle.h>
+#include <hardware/gralloc.h>
 #include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -19,6 +20,37 @@ enum {
     UMI_HANDLE_SIZE,
     UMI_HANDLE_NUM_INTS
 };
+
+/*
+ * This prototype is a CPU/ashmem allocator. HW_FB is supported because the
+ * framebuffer HAL copies its contents to fb0. GPU texture/render and HWC
+ * allocations must be rejected until a real GPU allocator/import path exists.
+ */
+static inline int umi_gralloc_usage_supported(int usage) {
+    const int allowed = GRALLOC_USAGE_SW_READ_MASK |
+                        GRALLOC_USAGE_SW_WRITE_MASK |
+                        GRALLOC_USAGE_HW_FB;
+    return usage != 0 && (usage & ~allowed) == 0;
+}
+
+static inline int umi_gralloc_lock_usage_supported(int usage) {
+    const int allowed = GRALLOC_USAGE_SW_READ_MASK |
+                        GRALLOC_USAGE_SW_WRITE_MASK;
+    return (usage & ~allowed) == 0;
+}
+
+static inline int umi_gralloc_allocation_allows_lock(int allocation_usage,
+                                                       int lock_usage) {
+    if ((lock_usage & GRALLOC_USAGE_SW_READ_MASK) &&
+        !(allocation_usage & (GRALLOC_USAGE_SW_READ_MASK |
+                             GRALLOC_USAGE_HW_FB)))
+        return 0;
+    if ((lock_usage & GRALLOC_USAGE_SW_WRITE_MASK) &&
+        !(allocation_usage & (GRALLOC_USAGE_SW_WRITE_MASK |
+                             GRALLOC_USAGE_HW_FB)))
+        return 0;
+    return 1;
+}
 
 /*
  * Validate both the native_handle envelope and the CPU buffer metadata.
