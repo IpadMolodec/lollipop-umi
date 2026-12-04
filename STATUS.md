@@ -31,6 +31,8 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 
 ## Latest verified implementation change
 
+- Exact AOSP `android-5.0.0_r1` host combo files were inspected: the build uses separate x86_64 and 32-bit x86 host compilation paths (`-m64` and `-m32`/SSE3), while ARM64 is a separate target cross-toolchain. This confirms that ARM64 Termux is not a native host for the unmodified build and that a candidate x86_64 host must support legacy 32-bit host binaries too. Generic ARM64 board settings such as `TARGET_NO_KERNEL`, emulator graphics/camera flags, and generic partition sizes must not be copied wholesale into the Mi 10 target. See [build environment audit](docs/build-environment.md).
+
 - Exact AOSP `android-5.0.0_r1` `core/product.mk` and `core/product_config.mk` were inspected. The current `AndroidProducts.mk` path-only entry resolves to `aosp_umi`; `PRODUCT_NAME := aosp_umi` and `PRODUCT_BRAND := Xiaomi` satisfy the relevant product identity checks. This is source-level validation only; `lunch aosp_umi-eng` has not been executed. See [product configuration audit](docs/product-config-audit.md).
 - Product inheritance audited against AOSP `android-5.0.0_r1`.
 - `core_64_bit.mk` is inherited before `full_base.mk` so the generic core chain does not reset `ro.zygote` to `zygote32`.
