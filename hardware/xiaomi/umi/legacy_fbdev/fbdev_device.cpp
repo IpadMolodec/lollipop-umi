@@ -108,7 +108,7 @@ static int fbdev_close(hw_device_t* device) {
         munmap(ctx->mapping, ctx->mapping_size);
     if (ctx->fd >= 0) close(ctx->fd);
     pthread_mutex_destroy(&ctx->post_lock);
-    free(ctx);
+    delete ctx;
     return 0;
 }
 
@@ -194,8 +194,7 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
     if (fd < 0) fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
     if (fd < 0) return -errno;
 
-    FbdevContext* ctx =
-            static_cast<FbdevContext*>(calloc(1, sizeof(FbdevContext)));
+    FbdevContext* ctx = new (std::nothrow) FbdevContext;
     if (!ctx) {
         close(fd);
         return -ENOMEM;
@@ -207,7 +206,7 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
     const int mutex_result = pthread_mutex_init(&ctx->post_lock, NULL);
     if (mutex_result != 0) {
         close(fd);
-        free(ctx);
+        delete ctx;
         return -mutex_result;
     }
     if (!ctx->gralloc->lock || !ctx->gralloc->unlock) {
