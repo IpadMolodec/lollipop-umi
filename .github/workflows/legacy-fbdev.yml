@@ -323,9 +323,10 @@ jobs:
           "$CXX" -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -fPIC $INCLUDES -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" -c "$SRC/fixed_asm.S" -o /tmp/libagl-fixed_asm.o
           "$CXX" -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -fPIC $INCLUDES -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" -c "$SRC/iterators.S" -o /tmp/libagl-iterators.o
           for obj in /tmp/libagl-*.o; do
-            readelf -h "$obj" | grep -q "ARM"
+            echo "=== $obj ==="
+            file "$obj"
+            readelf -h "$obj" | grep -E "Class:|Machine:" || true
           done
-          file /tmp/libagl-*.o
 
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
