@@ -67,6 +67,15 @@ jobs:
           echo "=== EGL and software GLES build modules ==="
           find /tmp/frameworks-native/opengl -maxdepth 5 -name Android.mk -print
           sed -n '1,180p' /tmp/frameworks-native/opengl/libagl/Android.mk
+          echo "=== HWC1 framebuffer and HWC module loading ==="
+          grep -n -A55 -B8 "HWComposer::loadFbHalModule\|HWComposer::loadHwcModule" /tmp/frameworks-native/services/surfaceflinger/DisplayHardware/HWComposer.cpp | head -180
+          echo "=== SurfaceFlinger HWC initialization and EGL display creation ==="
+          grep -n -A35 -B12 "new HWComposer\|eglGetDisplay\|initCheck()" /tmp/frameworks-native/services/surfaceflinger/SurfaceFlinger.cpp | head -180
+          echo "=== EGL loader driver discovery and physical-device behavior ==="
+          sed -n "270,375p" /tmp/frameworks-native/opengl/libs/EGL/Loader.cpp
+          echo "=== libagl exported GLES interface and build flags ==="
+          sed -n "1,100p" /tmp/frameworks-native/opengl/libagl/Android.mk
+          grep -R -n "glGetString\|glCreateShader\|glCreateProgram" /tmp/frameworks-native/opengl/libagl | head -60
           echo "=== Android software GLES implementation ==="
           find /tmp/frameworks-native/opengl -maxdepth 6 \
             \( -iname '*android*' -o -iname '*software*' \) | head -60
