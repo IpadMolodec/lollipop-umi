@@ -17,7 +17,7 @@ index 0000000..0000000 100644
 +++ b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
 @@ -17,0 +18,1 @@
 +#include <cutils/properties.h>
-@@ -60,9 +61,15 @@ FramebufferSurface::FramebufferSurface(HWComposer& hwc, int disp,
+@@ -60,8 +61,14 @@ FramebufferSurface::FramebufferSurface(HWComposer& hwc, int disp,
      mName = "FramebufferSurface";
      mConsumer->setConsumerName(mName);
 -    mConsumer->setConsumerUsageBits(GRALLOC_USAGE_HW_FB |
