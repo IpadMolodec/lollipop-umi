@@ -33,6 +33,7 @@ jobs:
           KERNEL=https://raw.githubusercontent.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/f3d39dae3253e7f8bb623eb83a146088f3174148
           ROOT=/tmp/kona-kernel-audit
           mkdir -p "$ROOT/arch/arm64/configs/vendor" "$ROOT/techpack/display/config" "$ROOT/techpack/display/msm" "$ROOT/drivers/gpu/drm"
+          git -C "$ROOT" init -q
           curl -fsSL "$KERNEL/arch/arm64/configs/vendor/kona-perf_defconfig" -o "$ROOT/arch/arm64/configs/vendor/kona-perf_defconfig"
           git -C "$ROOT" apply --check "$GITHUB_WORKSPACE/patches/kernel/0001-enable-drm-fbdev-emulation.patch"
           git -C "$ROOT" apply "$GITHUB_WORKSPACE/patches/kernel/0001-enable-drm-fbdev-emulation.patch"
