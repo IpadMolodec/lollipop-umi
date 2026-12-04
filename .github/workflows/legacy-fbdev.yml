@@ -40,6 +40,14 @@ jobs:
             https://android.googlesource.com/platform/system/core \
             /tmp/system-core
 
+      - name: Validate framebuffer geometry with sanitizers
+        working-directory: hardware/xiaomi/umi/legacy_fbdev
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -g -I. \
+            tests/fbdev_geometry_test.cpp -o /tmp/fbdev-geometry-test
+          /tmp/fbdev-geometry-test
+
       - name: Validate gralloc handle metadata with sanitizers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
