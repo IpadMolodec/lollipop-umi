@@ -33,10 +33,12 @@ context at the same address.
 
 ## Validation boundary
 
-GitHub Actions run #95 compiles the change against the Android 5.0 HAL headers
-and target ARM toolchains. A passing compile confirms the ABI declaration and
-initializer shape are accepted by the compiler; it does not validate the
-actual Mi 10 display driver, panel pixel format, memory mapping, or on-device
-posting behavior.
+GitHub Actions run #95 stopped before the HAL compile because its standalone
+cross-compile command omitted the AOSP 5.0 libstdc++ include directory needed
+for `<new>`. The workflow was corrected to add that directory for ARM64 and
+ARMv7. The follow-up run must pass before the source change is considered
+compile-verified. Even a passing compile does not validate the actual Mi 10
+display driver, panel pixel format, memory mapping, or on-device posting
+behavior.
 
 No phone partition has been modified and no image has been flashed.
