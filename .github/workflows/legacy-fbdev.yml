@@ -158,6 +158,14 @@ jobs:
           grep -n "hardwareAccelerated" /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml
           echo "=== SystemUI separate GLES2 wallpaper path ==="
           sed -n '730,765p' /tmp/frameworks-base/packages/SystemUI/src/com/android/systemui/ImageWallpaper.java
+          echo "=== Default wallpaper component selection ==="
+          grep -R -n -A4 -B4 "config_defaultWallpaperComponent" \
+            /tmp/frameworks-base/core/res/res/values /tmp/frameworks-base/services/core/java/com/android/server/wallpaper 2>/dev/null | head -100 || true
+          echo "=== ImageWallpaper service declaration and default references ==="
+          grep -n -A14 -B8 "ImageWallpaper" \
+            /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml
+          grep -R -n "ImageWallpaper" \
+            /tmp/frameworks-base/core/res /tmp/frameworks-base/services/core/java/com/android/server/wallpaper 2>/dev/null | head -100 || true
           echo "=== Android 5.0 View hardware layer behavior ==="
           grep -n -A45 -B8 "void setLayerType" \
             /tmp/frameworks-base/core/java/android/view/View.java | head -90
