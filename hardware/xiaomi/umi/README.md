@@ -64,3 +64,9 @@ Pinned source tag: `android-5.0.0_r1`
 The headers confirm separate allocation and framebuffer-device interfaces.
 This directory is a design/implementation boundary, not a claim that the
 adapter has been implemented or compiled.
+
+## Implemented gralloc prototype
+
+Added `legacy_fbdev/gralloc.cpp` and `gralloc_handle.h`, with a build target named `gralloc.umi`. The prototype uses Android ashmem-backed shared buffers and native handles containing one FD plus validated metadata. It currently supports RGBA8888 and RGB565, CPU mapping through `registerBuffer`/`lock`, and lock/unlock/unregister lifetime checks. The module is not added to `PRODUCT_PACKAGES` and is not yet a complete display solution.
+
+Important limitations: this is a CPU-memory allocator, not a GPU allocator. It does not provide EGL/GLES, a framebuffer device, HWC, cache maintenance for GPU access, or fence synchronization. Its build target has not been compiled against the full Android 5.0 tree. Do not treat it as boot-ready.
