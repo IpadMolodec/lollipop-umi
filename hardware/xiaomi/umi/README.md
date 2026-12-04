@@ -84,8 +84,9 @@ integration, or device test has been completed.
 
 ## Validation still required
 
-1. Compile `gralloc.umi` against the exact AOSP 5.0 headers with warnings as
-   errors.
+1. Complete a real Android ARM64 build/link of `gralloc.umi` using the
+   Lollipop target toolchain. The host GCC object compilation against the
+   exact AOSP 5.0 headers now passes.
 2. Add host-side tests for framebuffer metadata validation, offsets, and
    overflowing geometry. Pixel-copy tests exist, but metadata validation is
    not yet covered.
