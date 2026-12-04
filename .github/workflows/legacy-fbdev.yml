@@ -156,8 +156,13 @@ jobs:
           grep -n "hardwareAccelerated" /tmp/Launcher2/AndroidManifest.xml
           echo "=== Verify Launcher2 module name and explicit product inclusion ==="
           grep -n -E "LOCAL_PACKAGE_NAME|LOCAL_MODULE" /tmp/Launcher2/Android.mk
-          grep -n -A2 -B2 "PRODUCT_PACKAGES += Launcher2" \
+          grep -n -A7 -B2 "PRODUCT_PACKAGES += Launcher2" \
             "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
+          echo "=== Verify product software-renderer and gralloc selector properties ==="
+          grep -n -E "ro\.umi\.software_renderer=1|ro\.hardware\.gralloc=umi" \
+            "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
+          echo "=== Android 5.0 HAL loader class-specific hardware property ==="
+          grep -n -A45 -B8 "ro.hardware" /tmp/libhardware/hardware.c | head -120
           echo "=== SystemUI software-rendering eligibility ==="
           grep -n -E "hardwareAccelerated|targetSdkVersion" \
             /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml || true
