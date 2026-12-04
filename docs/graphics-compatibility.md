@@ -179,3 +179,43 @@ This was static ELF parsing only. No library was loaded on a device or run again
 
 
 Additional check: the 32-bit `libEGL_adreno.so` and `libGLESv2_adreno.so` were also parsed. Both are ARM ELF32 files with `DT_GNU_HASH` and without `DT_HASH`. Therefore the same stock-Lollipop dynamic-linker hash-table blocker applies to the 32-bit Adreno EGL/GLES pair, not only the 64-bit pair.
+
+## Mainline Mi 10 display bring-up: a concrete kernel-side precedent
+
+Date: 2026-12-04
+
+A separate public project, https://github.com/colorgarden/umi-mainline, documents a working mainline Linux bring-up on the same Xiaomi Mi 10 / SM8250 hardware. Its README and display notes report:
+
+- the 1080×2340 command-mode AMOLED panel driven by the mainline Qualcomm DRM/MSM DPU + DSI path;
+- a 60 Hz mode and DSC 1.1 panel configuration;
+- a working simpledrm/framebuffer-console path using the bootloader's simple-framebuffer memory;
+- a separate DRM/KMS display path using the panel driver and CONFIG_DRM_MSM;
+- Adreno 650 initialisation by the mainline kernel, which does not make the Android 10 proprietary EGL stack Lollipop-compatible.
+
+The reference project separates two display phases: retain the ABL-provided framebuffer through simpledrm for diagnostics, then enable MSM DPU/DSI and the panel driver. Its test log records the simpledrm console on /dev/fb0 and a successful temporary fastboot boot kernel bring-up. These are claims and logs in that external project; this Lollipop repository has not reproduced them.
+
+### Consequence for Lollipop
+
+This materially improves confidence that the kernel-side physical display is not an unknowable hardware dead end. There is a concrete implementation reference for both the ABL framebuffer and the native SM8250 DRM/DSI panel path.
+
+It does not solve Android 5.0's userspace graphics contract:
+
+1. simpledrm/fbcon proves that the kernel can retain or write a framebuffer for a text console. It does not provide Android GraphicBuffer allocation, BufferQueue-compatible handles, EGL surfaces, or a SurfaceFlinger display pipeline.
+2. CONFIG_DRM_FBDEV_EMULATION exposes a Linux fbdev compatibility interface over DRM/KMS. That is a Linux kernel interface, not an Android gralloc HAL or HWC module.
+3. Lollipop predates Composer HIDL. The modern Android 10 Mi 10 composer/mapper services cannot be loaded as-is by the Lollipop framework.
+4. A plausible first-desktop experiment is a deliberately simple legacy userspace path: a Lollipop-compatible framebuffer HAL plus a CPU-accessible framebuffer allocator, with a legacy HWC implementation or the exact SurfaceFlinger framebuffer fallback path. This must be validated against pinned android-5.0.0_r1 source before implementation. It is not yet proven that the old framework can use the Mi 10 DRM fbdev emulation correctly.
+5. The first target should be a static/CPU-rendered Launcher2 desktop, not Adreno acceleration. If this path works, GPU/EGL can be a later independent milestone.
+
+### Revised assessment
+
+- Kernel/panel feasibility: stronger; a same-device mainline DRM/DSI implementation is publicly documented.
+- Lollipop userspace display: still unresolved; framebuffer access alone is insufficient.
+- Adreno acceleration: still blocked for unmodified Android 10 blobs by GNU-hash-only ELF files and HIDL mapper dependencies.
+- No code adapter has been implemented, no AOSP image built, and no Mi 10 test performed in this project.
+
+Reference material:
+- Mainline Mi 10 bring-up README: https://github.com/colorgarden/umi-mainline
+- Mainline panel/DSI notes: https://github.com/colorgarden/umi-mainline/blob/main/docs/DISPLAY.md
+- Mainline test log: https://github.com/colorgarden/umi-mainline/blob/main/docs/TESTLOG.md
+- AOSP HWC architecture and legacy/HIDL boundary: https://source.android.com/docs/core/graphics/implement-hwc
+- Example SurfaceFlinger legacy framebuffer/HWC loading path: https://github.com/android-ide/platform_frameworks_native/blob/master/services/surfaceflinger/DisplayHardware/HWComposer.cpp
