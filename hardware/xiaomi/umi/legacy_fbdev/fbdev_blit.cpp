@@ -19,6 +19,12 @@ static uint32_t pack_channel(uint8_t value, const struct fb_bitfield* f) {
     return scaled << f->offset;
 }
 
+static int checked_mul_size(size_t a, size_t b, size_t* result) {
+    if (!result || (b != 0 && a > SIZE_MAX / b)) return 0;
+    *result = a * b;
+    return 1;
+}
+
 static int range_fits(size_t size, size_t stride, uint32_t height,
                       size_t row_bytes) {
     if (height == 0) return 1;
@@ -32,11 +38,12 @@ extern "C" int umi_fbdev_copy_rgb565(
         const uint8_t* src, size_t src_size,
         uint32_t width, uint32_t height, size_t src_stride_bytes,
         uint8_t* dst, size_t dst_size, size_t dst_stride_bytes) {
-    if (!src || !dst || width == 0 || height == 0 ||
-        (size_t)width > SIZE_MAX / 2u)
+    if (!src || !dst || width == 0 || height == 0)
         return -1;
 
-    const size_t row_bytes = (size_t)width * 2u;
+    size_t row_bytes = 0;
+    if (!checked_mul_size((size_t)width, 2u, &row_bytes))
+        return -1;
     if (!range_fits(src_size, src_stride_bytes, height, row_bytes) ||
         !range_fits(dst_size, dst_stride_bytes, height, row_bytes))
         return -1;
@@ -71,11 +78,11 @@ extern "C" int umi_fbdev_blit_rgba8888(
         return -1;
 
     const size_t bytes_per_pixel = bits_per_pixel / 8u;
-    if ((size_t)src_width > SIZE_MAX / 4u ||
-        (size_t)dst_width > SIZE_MAX / bytes_per_pixel)
+    size_t src_row = 0;
+    size_t dst_row = 0;
+    if (!checked_mul_size((size_t)src_width, 4u, &src_row) ||
+        !checked_mul_size((size_t)dst_width, bytes_per_pixel, &dst_row))
         return -1;
-    const size_t src_row = (size_t)src_width * 4u;
-    const size_t dst_row = (size_t)dst_width * bytes_per_pixel;
     if (!range_fits(src_size, src_stride_bytes, src_height, src_row) ||
         !range_fits(dst_size, dst_stride_bytes, dst_height, dst_row))
         return -1;
