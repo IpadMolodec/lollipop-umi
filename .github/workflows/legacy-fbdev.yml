@@ -57,7 +57,7 @@ jobs:
           extern "C" int ashmem_get_size_region(int) { return -1; }
           extern "C" native_handle_t* native_handle_create(int, int) { return 0; }
           extern "C" int native_handle_close(const native_handle_t*) { return 0; }
-          extern "C" int native_handle_delete(const native_handle_t*) { return 0; }
+          extern "C" int native_handle_delete(native_handle_t*) { return 0; }
           EOF
           g++ -std=gnu++11 -Wall -Wextra -Werror $INCLUDES \
             -c /tmp/libcutils-ci-stubs.cpp -o /tmp/libcutils-ci-stubs.o
