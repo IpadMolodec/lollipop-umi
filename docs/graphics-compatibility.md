@@ -110,3 +110,16 @@ Do not start by copying modern vendor display libraries into the Lollipop system
 Graphics compatibility is **not solved**. The Adreno EGL/GLES filenames and modern QTI composer/mapper components are now identified at manifest level, but their binary ABI compatibility with Android 5.0 remains unknown. The project still needs a legacy graphics implementation or a carefully designed compatibility layer, plus a verified Adreno 650 userspace driver path.
 
 No image has been built and no device partition has been modified.
+
+
+## Legacy HWC boundary confirmed by AOSP interface history
+
+Android 8.0 and later uses a HIDL Composer HAL for the binderized display-composition interface; AOSP explicitly describes it as replacing the legacy `hwcomposer2.h` path. The current Mi 10 vendor manifest lists `vendor.qti.hardware.display.composer-service` and `vendor.qti.hardware.display.composer@3.0.so`, whereas Lollipop predates HIDL and expects the older libhardware module model.
+
+This confirms an architectural interface gap. It does not prove that the lower-level display driver is unusable: a new legacy HWC implementation could potentially call compatible kernel/display primitives, but it would need to be written and validated. The modern composer service itself is not a drop-in Lollipop HWC module.
+
+AOSP also describes Gralloc as a distinct buffer allocation/handle contract. The exact modern mapper binaries have not been parsed, so the buffer ABI remains unverified.
+
+References:
+- https://source.android.com/docs/core/graphics/implement-hwc
+- https://source.android.google.cn/docs/core/graphics/arch-bq-gralloc
