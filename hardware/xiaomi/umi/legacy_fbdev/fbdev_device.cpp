@@ -72,6 +72,7 @@ static int validate_framebuffer(FbdevContext* ctx) {
     if ((ctx->var.bits_per_pixel != 16 &&
          ctx->var.bits_per_pixel != 32) ||
         bytes_per_pixel == 0 ||
+        ctx->fix.line_length % bytes_per_pixel != 0 ||
         ctx->var.xres_virtual < ctx->var.xres ||
         ctx->var.yres_virtual < ctx->var.yres ||
         ctx->var.xoffset > ctx->var.xres_virtual - ctx->var.xres ||
@@ -206,7 +207,16 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
     ctx->mapping = NULL;
     ctx->gralloc = reinterpret_cast<gralloc_module_t*>(
             const_cast<hw_module_t*>(module));
-    pthread_mutex_init(&ctx->post_lock, NULL);
+    const int mutex_result = pthread_mutex_init(&ctx->post_lock, NULL);
+    if (mutex_result != 0) {
+        close(fd);
+        free(ctx);
+        return -mutex_result;
+    }
+    if (!ctx->gralloc->lock || !ctx->gralloc->unlock) {
+        fbdev_close(&ctx->device.common);
+        return -EINVAL;
+    }
 
     int result = ioctl(fd, FBIOGET_FSCREENINFO, &ctx->fix) < 0
             ? -errno : 0;
