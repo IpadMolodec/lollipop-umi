@@ -1,7 +1,7 @@
 diff --git a/arch/arm64/configs/vendor/kona-perf_defconfig b/arch/arm64/configs/vendor/kona-perf_defconfig
 --- a/arch/arm64/configs/vendor/kona-perf_defconfig
 +++ b/arch/arm64/configs/vendor/kona-perf_defconfig
-@@ -445,6 +445,7 @@ CONFIG_VIDEO_V4L2_VIDEOBUF2_CORE=y
+@@ -445,5 +445,6 @@ CONFIG_VIDEO_V4L2_VIDEOBUF2_CORE=y
  CONFIG_I2C_RTC6226_QCA=y
  CONFIG_DRM=y
 +CONFIG_DRM_FBDEV_EMULATION=y
