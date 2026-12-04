@@ -307,19 +307,16 @@ jobs:
           CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
           GCC_INCLUDE=$("$CXX" -print-file-name=include)
           GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
-          GCC_CXX_INCLUDE=/tmp/armv7-toolchain/include/c++/4.8
-          GCC_CXX_TARGET_INCLUDE=/tmp/armv7-toolchain/include/c++/4.8/arm-linux-androideabi
-          GCC_CXX_BACKWARD_INCLUDE=/tmp/armv7-toolchain/include/c++/4.8/backward
-          test -f "$GCC_CXX_INCLUDE/new"
-          test -f "$GCC_CXX_TARGET_INCLUDE/bits/c++config.h"
           SRC=/tmp/frameworks-native/opengl/libagl
           INCLUDES="-I$SRC -I/tmp/frameworks-native/opengl/include -I/tmp/frameworks-native/include -I/tmp/frameworks-native/include/ui -I/tmp/frameworks-native/include/gui -I/tmp/frameworks-native/include/nativebase -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/nativebase/include -I/tmp/frameworks-native/libs/arect/include -I/tmp/system-core/include -I/tmp/system-core/include/pixelflinger -I/tmp/libhardware/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/private -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
-          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES -nostdinc"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES"
+          echo "=== compiler C++ include search path ==="
+          printf '' | "$CXX" -v -E -x c++ - 2>&1 | sed -n '/#include <...> search starts here:/,/End of search list./p'
           compile_one() {
             src="$1"
             test -f "$SRC/$src"
             echo "=== compiling $src ==="
-            if ! "$CXX" $FLAGS -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" -isystem "$GCC_CXX_INCLUDE" -isystem "$GCC_CXX_TARGET_INCLUDE" -isystem "$GCC_CXX_BACKWARD_INCLUDE" $INCLUDES -x c++ -c "$SRC/$src" -o "/tmp/libagl-$src.o" >"/tmp/libagl-$src.log" 2>&1; then
+            if ! "$CXX" $FLAGS -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" $INCLUDES -x c++ -c "$SRC/$src" -o "/tmp/libagl-$src.o" >"/tmp/libagl-$src.log" 2>&1; then
               cat "/tmp/libagl-$src.log"
               return 1
             fi
