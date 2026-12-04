@@ -4,7 +4,7 @@ Date: 2026-12-04
 
 Scope: source-level comparison between the Xiaomi SM8250 (kona) Linux 4.19.312 kernel tree and the Android 5.0-era userspace interfaces. No kernel has been built and no hardware test has been performed.
 
-## 1. Binder IPC: a concrete protocol-version risk
+## 1. Binder IPC: protocol-version compatibility assessment
 
 ### Current Xiaomi kernel
 
@@ -26,13 +26,13 @@ Confirmed:
 
 The Binder userspace library checks the value returned by `BINDER_VERSION` against its compiled-in `BINDER_CURRENT_PROTOCOL_VERSION`. The inspected AOSP libbinder implementation closes the driver if the values differ. This is not a harmless warning.
 
-The older Binder UAPI used protocol 7. The newer SM8250 kernel uses protocol 8 for its normal 64-bit Binder interface. Therefore an unmodified Lollipop userspace is a serious compatibility risk: it may reject `/dev/binder` during initialization, preventing core framework IPC from starting.
+The protocol-7 ABI is the legacy 32-bit-only mode. The normal mixed-width ABI uses protocol 8, introduced by upstream Binder changes in February 2014, before Android 5.0 was released. This makes protocol 8 plausible for Lollipop's ARM64 userspace; the kernel's v8 value is not, by itself, evidence of a mismatch. The exact `android-5.0.0_r1` imported header is still needed to close this question.
 
-The exact `android-5.0.0_r1` header still needs a direct tag-level comparison before calling this a proven failure. The evidence is strong enough to treat Binder protocol alignment as a blocking pre-build task, not something to discover after a boot attempt.
+The exact `android-5.0.0_r1` header still needs a direct tag-level comparison before calling this a proven failure. Treat the exact header/layout comparison as a pre-build verification gate. At present, there is no confirmed protocol-version blocker, but there is also no complete ABI sign-off.
 
 ### Candidate engineering path
 
-Do not simply remove the version check. The correct path is to compare the complete Lollipop Binder UAPI structures and ioctl definitions with the 4.19 kernel UAPI, then update the userspace Binder headers and protocol expectation as one consistent change. On ARM64, the pointer/size fields must remain wide enough for the target ABI. A compatibility patch must preserve the kernel's expected layouts and be validated with a small Binder client/server test before the Android framework is attempted.
+Do not remove the version check or change protocol constants speculatively. Compare the complete Lollipop Binder UAPI structures and ioctl definitions with the 4.19 kernel UAPI first. On ARM64, pointer/size fields must remain wide enough for the target ABI. Only patch a demonstrated mismatch, then validate with a small Binder client/server test before attempting the Android framework.
 
 Do not enable the 32-bit legacy Binder mode as a shortcut on an ARM64 userspace build. That mode is intended for a fully compatible 32-bit Binder wire ABI and is not interchangeable with normal ARM64 operation.
 
@@ -69,7 +69,7 @@ The kernel's Binder Kconfig defaults the device list to `binder,hwbinder,vndbind
 | Area | Source finding | Assessment |
 |---|---|---|
 | Binder enabled | Yes | Good baseline |
-| Binder protocol | Kernel reports v8 in normal ARM64 mode; old Binder UAPI used v7 | High-priority compatibility blocker until reconciled |
+| Binder protocol | Kernel reports v8 in normal ARM64 mode; upstream v8 ABI predates Lollipop | No confirmed version blocker; exact tag/layout check remains open |
 | 32-bit compatibility | `CONFIG_COMPAT=y`; separate from Binder protocol selection | Not a fix by itself |
 | Ashmem | Enabled | Positive, ABI still to test |
 | ION | Enabled | Positive, heap/API compatibility unverified |
@@ -81,8 +81,8 @@ The kernel's Binder Kconfig defaults the device list to `binder,hwbinder,vndbind
 ## 6. Required gates before an Android userspace boot
 
 1. Compare exact Android 5.0 Binder UAPI headers against the kernel's current UAPI.
-2. Choose one consistent Binder wire protocol and update userspace headers/library if required.
-3. Build and run a minimal Binder IPC test against the intended kernel interface.
+2. Confirm the protocol constant, typedef widths, ioctl numbers, command enums and structure layouts.
+3. Patch only any demonstrated incompatibility, then build and run a minimal Binder IPC test against the intended kernel interface.
 4. Produce the final merged kernel config and verify `CONFIG_SYNC_FILE`, `CONFIG_SW_SYNC`, `CONFIG_DEBUG_FS`, `CONFIG_ASHMEM`, `CONFIG_ION`, and Binder options.
 5. Check the actual device nodes and permissions from the diagnostic ramdisk.
 6. Only then proceed to display/gralloc bring-up.
@@ -98,4 +98,4 @@ Source:
 - AOSP libbinder implementation showing the strict version check: https://android.googlesource.com/platform/frameworks/base/+/9284dec737da58a92b3aa916a357e700d291a68a/libs/binder/ProcessState.cpp
 - Kernel UAPI defining protocol 8 for normal 64-bit Binder and protocol 7 under `BINDER_IPC_32BIT`: https://android.googlesource.com/kernel/msm/+/00b3ef62c0c960605ec906ab7f3151d79daf0ae5/include/uapi/linux/android/binder.h
 
-The exact Android 5.0.0_r1 source tag could not be retrieved through the available source viewer during this pass. Therefore the Lollipop-side protocol constant and full ioctl-structure layout are still marked for direct tag-level verification. Do not treat the historical v7 value as a fully verified Android 5.0.0_r1 fact until that source is obtained.
+The exact Android 5.0.0_r1 source tag could not be retrieved through the available source viewer during this pass. The February 2014 upstream change series establishes that protocol 8 existed before Lollipop, but does not substitute for inspecting the exact imported tag. Therefore the Lollipop-side constant and full ioctl/structure layout remain open. Do not assume either a v7 mismatch or complete v8 compatibility without that comparison.
