@@ -24,6 +24,8 @@ namespace {
 struct Mapping {
     void* address;
     size_t size;
+    unsigned int lock_count;
+    bool write_locked;
 };
 
 pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -60,7 +62,7 @@ static int map_handle_locked(const native_handle_t* h) {
                          h->data[0], 0);
     if (address == MAP_FAILED) return -errno;
 
-    Mapping mapping = { address, size };
+    Mapping mapping = { address, size, 0, false };
     try {
         g_mappings.insert(std::make_pair(h, mapping));
     } catch (const std::bad_alloc&) {
@@ -93,6 +95,10 @@ static int gralloc_unregister(const gralloc_module_t*, buffer_handle_t handle) {
         pthread_mutex_unlock(&g_lock);
         return -EINVAL;
     }
+    if (it->second.lock_count != 0) {
+        pthread_mutex_unlock(&g_lock);
+        return -EBUSY;
+    }
     unmap_handle_locked(handle);
     pthread_mutex_unlock(&g_lock);
     return 0;
@@ -115,18 +121,37 @@ static int gralloc_lock(const gralloc_module_t*, buffer_handle_t handle,
         left > bw - width || top > bh - height) return -EINVAL;
 
     pthread_mutex_lock(&g_lock);
-    const int result = map_handle_locked(handle);
+    int result = map_handle_locked(handle);
     if (result == 0) {
-        std::map<const native_handle_t*, Mapping>::const_iterator it =
+        std::map<const native_handle_t*, Mapping>::iterator it =
                 g_mappings.find(handle);
-        *vaddr = it->second.address;
+        const bool write_access = (usage & GRALLOC_USAGE_SW_WRITE_MASK) ||
+                                  (usage & (GRALLOC_USAGE_HW_RENDER | GRALLOC_USAGE_HW_FB));
+        if (it->second.lock_count != 0 &&
+            (write_access || it->second.write_locked)) {
+            result = -EBUSY;
+        } else {
+            ++it->second.lock_count;
+            it->second.write_locked = write_access;
+            *vaddr = it->second.address;
+        }
     }
     pthread_mutex_unlock(&g_lock);
     return result;
 }
 
 static int gralloc_unlock(const gralloc_module_t*, buffer_handle_t handle) {
-    return umi_gralloc_handle_valid(handle) ? 0 : -EINVAL;
+    if (!umi_gralloc_handle_valid(handle)) return -EINVAL;
+    pthread_mutex_lock(&g_lock);
+    std::map<const native_handle_t*, Mapping>::iterator it = g_mappings.find(handle);
+    if (it == g_mappings.end() || it->second.lock_count == 0) {
+        pthread_mutex_unlock(&g_lock);
+        return -EINVAL;
+    }
+    --it->second.lock_count;
+    if (it->second.lock_count == 0) it->second.write_locked = false;
+    pthread_mutex_unlock(&g_lock);
+    return 0;
 }
 
 static int alloc_close(hw_device_t* device) {
@@ -183,6 +208,11 @@ static int alloc_buffer(alloc_device_t*, int width, int height, int format,
 static int free_buffer(alloc_device_t*, buffer_handle_t handle) {
     if (!umi_gralloc_handle_valid(handle)) return -EINVAL;
     pthread_mutex_lock(&g_lock);
+    std::map<const native_handle_t*, Mapping>::iterator it = g_mappings.find(handle);
+    if (it != g_mappings.end() && it->second.lock_count != 0) {
+        pthread_mutex_unlock(&g_lock);
+        return -EBUSY;
+    }
     unmap_handle_locked(handle);
     pthread_mutex_unlock(&g_lock);
 
