@@ -1,0 +1,128 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: lollipop-umi <noreply@example.invalid>
+Date: Fri, 4 Dec 2026 19:05:00 +0500
+Subject: [PATCH] SystemUI: use a CPU Canvas wallpaper for UMI first boot
+
+Android 5.0's default image wallpaper component is SystemUI ImageWallpaper,
+which creates an OpenGL ES 2.0 context directly. That path is incompatible
+with the UMI first-boot software GLES 1.x renderer.
+
+Provide a minimal WallpaperService that paints a solid background through
+SurfaceHolder.lockCanvas(), and select it as the default image wallpaper.
+Keep the original ImageWallpaper component available for later hardware
+graphics work; it is simply no longer the default on this product.
+
+---
+ packages/SystemUI/AndroidManifest.xml                 |  9 +++++++++
+ packages/SystemUI/res/values/umi_software_wallpaper.xml |  4 ++++
+ packages/SystemUI/res/xml/umi_software_wallpaper.xml    |  3 +++
+ packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java | 49 +++++++++++++++++++++++++
+ core/res/res/values/config.xml                         |  2 +-
+ 5 files changed, 66 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
+index 0000000..0000000 100644
+--- a/packages/SystemUI/AndroidManifest.xml
++++ b/packages/SystemUI/AndroidManifest.xml
+@@ -149,3 +149,12 @@
+         <service android:name=".ImageWallpaper"
+                 android:permission="android.permission.BIND_WALLPAPER"
+                 android:exported="true" />
++
++        <service android:name=".SoftwareWallpaper"
++                android:label="@string/software_wallpaper_name"
++                android:permission="android.permission.BIND_WALLPAPER"
++                android:exported="true">
++            <intent-filter>
++                <action android:name="android.service.wallpaper.WallpaperService" />
++            </intent-filter>
++            <meta-data android:name="android.service.wallpaper"
++                    android:resource="@xml/umi_software_wallpaper" />
++        </service>
+diff --git a/packages/SystemUI/res/values/umi_software_wallpaper.xml b/packages/SystemUI/res/values/umi_software_wallpaper.xml
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/packages/SystemUI/res/values/umi_software_wallpaper.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string name="software_wallpaper_name">Software wallpaper</string>
++    <string name="software_wallpaper_description">Software-rendered background</string>
++</resources>
+diff --git a/packages/SystemUI/res/xml/umi_software_wallpaper.xml b/packages/SystemUI/res/xml/umi_software_wallpaper.xml
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/packages/SystemUI/res/xml/umi_software_wallpaper.xml
+@@ -0,0 +1,3 @@
++<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
++        android:description="@string/software_wallpaper_description" />
++
+diff --git a/packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java b/packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/SoftwareWallpaper.java
+@@ -0,0 +1,49 @@
++package com.android.systemui;
++
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.service.wallpaper.WallpaperService;
++import android.view.SurfaceHolder;
++
++/**
++ * Minimal first-boot wallpaper that does not require EGL or a GPU.
++ *
++ * The UMI software display path uses libagl GLES 1.x. The stock
++ * ImageWallpaper service requests GLES 2.0 directly, so use a simple
++ * Canvas-backed surface until a full hardware graphics stack is ready.
++ */
++public class SoftwareWallpaper extends WallpaperService {
++    @Override
++    public Engine onCreateEngine() {
++        return new Engine() {
++            private void drawBackground(SurfaceHolder holder) {
++                Canvas canvas = null;
++                try {
++                    canvas = holder.lockCanvas();
++                    if (canvas != null) {
++                        canvas.drawColor(Color.BLACK);
++                    }
++                } finally {
++                    if (canvas != null) {
++                        holder.unlockCanvasAndPost(canvas);
++                    }
++                }
++            }
++
++            @Override
++            public void onSurfaceChanged(SurfaceHolder holder, int format,
++                    int width, int height) {
++                super.onSurfaceChanged(holder, format, width, height);
++                drawBackground(holder);
++            }
++
++            @Override
++            public void onSurfaceRedrawNeeded(SurfaceHolder holder) {
++                drawBackground(holder);
++            }
++
++            @Override
++            public void onVisibilityChanged(boolean visible) {
++                if (visible) {
++                    drawBackground(getSurfaceHolder());
++                }
++            }
++        };
++    }
++}
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 0000000..0000000 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -849,1 +849,1 @@
+-    <string name="image_wallpaper_component" translatable="false">com.android.systemui/com.android.systemui.ImageWallpaper</string>
++    <string name="image_wallpaper_component" translatable="false">com.android.systemui/com.android.systemui.SoftwareWallpaper</string>
+-- 
+2.34.1
