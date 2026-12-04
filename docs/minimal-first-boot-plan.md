@@ -153,3 +153,39 @@ Exact sources:
 - https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core.mk
 - https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_base.mk
 - https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_minimal.mk
+
+
+## Framework dependency audit: the actual route to Launcher2
+
+The exact AOSP `android-5.0.0_r1` sources were checked in `frameworks/base` (product package list, `SystemServer.java`, and `ActivityManagerService.java`). This gives a more concrete minimum boot chain than a package-name guess.
+
+### Confirmed ordering and hard dependencies
+
+1. **servicemanager and Binder** must be usable before the framework's Binder services can register and communicate. Binder ABI compatibility remains an unresolved gate.
+2. **SurfaceFlinger / a working default display** must be available before framework package initialization. In `SystemServer.startBootstrapServices()`, Android 5.0 starts ActivityManager and PowerManager, then DisplayManager, waits for `PHASE_WAIT_FOR_DEFAULT_DISPLAY`, and only then starts PackageManager. This makes display initialization an early boot blocker, not a cosmetic task that can be postponed until after Launcher.
+3. **PackageManagerService** scans installed system packages and resolves activities. The home activity cannot be selected if package scanning/resources are broken.
+4. **ActivityManagerService + WindowManagerService + InputManagerService + DisplayManagerService** form the core activity/window/display path. The exact device-specific implementation still needs to be brought up; these services are not safely removable from a normal Lollipop framework boot.
+5. After system services are ready, **ActivityManager resolves the HOME intent**. The inspected `startHomeActivityLocked()` obtains the home intent, resolves its ActivityInfo through PackageManager, and asks the stack supervisor to start that activity.
+6. The product chain includes **Launcher2** through `core.mk`. Thus the intended home app is present in the stock AOSP 5.0 product dependency list.
+
+### SystemUI is important, but not the same as the launcher
+
+- `SystemUI` is added by `generic_no_telephony.mk`.
+- Its Android.mk builds it as a privileged package, statically links `Keyguard`, and references `telephony-common`.
+- In `SystemServer`, SystemUI is started in the callback after ActivityManager's `systemReady()`. The call is wrapped in its own try/catch and reports a failure rather than rethrowing it from that callback.
+- Therefore SystemUI supplies the status/navigation/keyguard experience, but the source does not make successful SystemUI startup the same acceptance criterion as resolving and launching the HOME activity. For the first milestone, prioritize the core display/framework path and Launcher2; do not make a working status bar a prerequisite for declaring that the launcher can be displayed. Still retain the stock SystemUI package initially to avoid unnecessary product divergence.
+
+### What this means for trimming the first image
+
+Do not try to remove SystemServer services by deleting package names from `PRODUCT_PACKAGES`: many services are compiled into `services.jar` / `libandroid_servers`, and SystemServer starts a broad fixed set of them. A true minimal framework requires controlled source/build changes and boot-phase testing, not just a smaller package list.
+
+The first practical engineering target should be a stock-like AOSP 5.0 framework with a minimal device-specific display implementation. The biggest early gate is now explicit: provide a default display early enough for DisplayManager and PackageManager to initialize. Only after that should package trimming be considered.
+
+This remains source-level analysis. No framework image has been built, no service has been disabled, and no Mi 10 boot has been attempted.
+
+Exact source references:
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core.mk
+- https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/generic_no_telephony.mk
+- https://github.com/aosp-mirror/platform_frameworks_base/blob/android-5.0.0_r1/services/java/com/android/server/SystemServer.java
+- https://github.com/aosp-mirror/platform_frameworks_base/blob/android-5.0.0_r1/services/core/java/com/android/server/am/ActivityManagerService.java
+- https://github.com/aosp-mirror/platform_frameworks_base/blob/android-5.0.0_r1/packages/SystemUI/Android.mk
