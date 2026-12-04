@@ -1,0 +1,90 @@
+# Binder, synchronization and kernel/userspace compatibility audit
+
+Date: 2026-12-04
+
+Scope: source-level comparison between the Xiaomi SM8250 (kona) Linux 4.19.312 kernel tree and the Android 5.0-era userspace interfaces. No kernel has been built and no hardware test has been performed.
+
+## 1. Binder IPC: a concrete protocol-version risk
+
+### Current Xiaomi kernel
+
+Inspected source:
+- `include/uapi/linux/android/binder.h`
+- `drivers/android/binder.c`
+- `drivers/android/Kconfig`
+- `arch/arm64/configs/vendor/kona_defconfig`
+- `AndroidKernel.mk`
+
+Confirmed:
+- `CONFIG_ANDROID_BINDER_IPC=y` is enabled in the selected vendor defconfig.
+- The kernel UAPI defines `BINDER_CURRENT_PROTOCOL_VERSION 8` unless `BINDER_IPC_32BIT` is selected.
+- `BINDER_IPC_32BIT` is the legacy 32-bit wire-protocol mode; it is not the same thing as the ARM64 kernel's `CONFIG_COMPAT` support.
+- The Xiaomi kernel's `AndroidKernel.mk` only forces `CONFIG_ANDROID_BINDER_IPC_32BIT=y` when `KERNEL_ARCH=arm64` and `TARGET_ARCH=arm`. An ARM64 userspace target does not take this override.
+- The device defconfig has `CONFIG_COMPAT=y`, but does not set `CONFIG_ANDROID_BINDER_IPC_32BIT`.
+
+### Why Lollipop may reject this driver
+
+The Binder userspace library checks the value returned by `BINDER_VERSION` against its compiled-in `BINDER_CURRENT_PROTOCOL_VERSION`. The inspected AOSP libbinder implementation closes the driver if the values differ. This is not a harmless warning.
+
+The older Binder UAPI used protocol 7. The newer SM8250 kernel uses protocol 8 for its normal 64-bit Binder interface. Therefore an unmodified Lollipop userspace is a serious compatibility risk: it may reject `/dev/binder` during initialization, preventing core framework IPC from starting.
+
+The exact `android-5.0.0_r1` header still needs a direct tag-level comparison before calling this a proven failure. The evidence is strong enough to treat Binder protocol alignment as a blocking pre-build task, not something to discover after a boot attempt.
+
+### Candidate engineering path
+
+Do not simply remove the version check. The correct path is to compare the complete Lollipop Binder UAPI structures and ioctl definitions with the 4.19 kernel UAPI, then update the userspace Binder headers and protocol expectation as one consistent change. On ARM64, the pointer/size fields must remain wide enough for the target ABI. A compatibility patch must preserve the kernel's expected layouts and be validated with a small Binder client/server test before the Android framework is attempted.
+
+Do not enable the 32-bit legacy Binder mode as a shortcut on an ARM64 userspace build. That mode is intended for a fully compatible 32-bit Binder wire ABI and is not interchangeable with normal ARM64 operation.
+
+## 2. Ashmem and ION
+
+The selected vendor defconfig explicitly enables:
+- `CONFIG_ASHMEM=y`
+- `CONFIG_ION=y`
+
+These are useful building blocks for an older Android userspace. They do not prove that the exact Lollipop userspace libraries and Qualcomm display blobs agree on allocator ioctls, heap names, cache maintenance, mapping behavior, or buffer lifetime. Those remain separate ABI checks.
+
+## 3. Sync files, KGSL fences and software sync
+
+### What is present
+
+- The kernel tree contains the dma-buf `sync_file` implementation and UAPI.
+- Qualcomm KGSL has `kgsl_sync.c`, and its build is conditional on `CONFIG_SYNC_FILE`.
+- The Kona display config fragment `techpack/display/config/konadisp.conf` explicitly sets `CONFIG_SYNC_FILE=y`.
+- The kernel Kconfig defines `CONFIG_SW_SYNC` as a separate optional feature. It depends on both `CONFIG_SYNC_FILE` and `CONFIG_DEBUG_FS`, defaults to disabled, and the dma-buf Makefile only compiles `sw_sync.o` when it is enabled.
+- The inspected `kona_defconfig` and `konadisp.conf` do not explicitly enable `CONFIG_SW_SYNC`.
+
+### Implication
+
+Hardware sync_file/KGSL fence support is present in the intended display build configuration. The optional software-sync timeline is a separate question and is not explicitly enabled by the inspected config fragments. If Lollipop's legacy libsync or a HAL path needs the software timeline device, it may need `CONFIG_SW_SYNC=y` and the corresponding device-node/permissions setup.
+
+The final merged kernel `.config` is authoritative. Config fragments alone do not prove the final value after the full build system processes every fragment and override.
+
+## 4. Binder devices and service separation
+
+The kernel's Binder Kconfig defaults the device list to `binder,hwbinder,vndbinder`. Lollipop's original framework primarily expects the legacy Binder service path; modern vendor services may expect separate HIDL Binder contexts. The device-node setup and service model therefore need a deliberate plan. The existence of BinderFS is not itself proof that the legacy `/dev/binder` path is created correctly.
+
+## 5. Compatibility assessment
+
+| Area | Source finding | Assessment |
+|---|---|---|
+| Binder enabled | Yes | Good baseline |
+| Binder protocol | Kernel reports v8 in normal ARM64 mode; old Binder UAPI used v7 | High-priority compatibility blocker until reconciled |
+| 32-bit compatibility | `CONFIG_COMPAT=y`; separate from Binder protocol selection | Not a fix by itself |
+| Ashmem | Enabled | Positive, ABI still to test |
+| ION | Enabled | Positive, heap/API compatibility unverified |
+| sync_file | Explicitly enabled in Kona display config | Positive |
+| KGSL sync fences | Source present and conditional on sync_file | Positive |
+| SW_SYNC | Source exists, config option defaults off; not explicit in inspected fragments | Must inspect final config and possibly enable |
+| Graphics HAL | Modern display stack differs substantially from Lollipop HWC/gralloc | High risk |
+
+## 6. Required gates before an Android userspace boot
+
+1. Compare exact Android 5.0 Binder UAPI headers against the kernel's current UAPI.
+2. Choose one consistent Binder wire protocol and update userspace headers/library if required.
+3. Build and run a minimal Binder IPC test against the intended kernel interface.
+4. Produce the final merged kernel config and verify `CONFIG_SYNC_FILE`, `CONFIG_SW_SYNC`, `CONFIG_DEBUG_FS`, `CONFIG_ASHMEM`, `CONFIG_ION`, and Binder options.
+5. Check the actual device nodes and permissions from the diagnostic ramdisk.
+6. Only then proceed to display/gralloc bring-up.
+
+No image has been built, no Binder test has run on hardware, and no partition has been modified.
