@@ -39,6 +39,19 @@ jobs:
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/system/core \
             /tmp/system-core
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/frameworks/native \
+            /tmp/frameworks-native
+
+      - name: Audit exact Lollipop SurfaceFlinger buffer usage
+        run: |
+          test -f /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
+          grep -n -A28 -B5 "getEffectiveUsage" \
+            /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
+          grep -n -A14 -B4 "reloadTexture" \
+            /tmp/frameworks-native/services/surfaceflinger/Layer.cpp | head -80
+          grep -n "LOCAL_MODULE := libcutils" /tmp/system-core/libcutils/Android.mk
+          grep -n "native_handle.c\|ashmem-dev.c" /tmp/system-core/libcutils/Android.mk
 
       - name: Validate framebuffer geometry with sanitizers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
