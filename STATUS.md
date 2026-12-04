@@ -189,3 +189,14 @@ No image has been built, no temporary boot has been attempted, and no partition 
 - **Software renderer selection patch validated (2026-12-04):** added `patches/frameworks-native/0001-umi-select-libagl-software-renderer.patch`. It opts into the stock Lollipop `libGLES_android.so` software renderer through `ro.umi.software_renderer=1`, while leaving all other devices unchanged by default. CI [#30](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348147511) and [#31](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348189893) both passed the exact-tag patch-application check, framebuffer/gralloc tests, Android 5.0 header checks, and ARM64 object compilation. The product property is intentionally not enabled yet; libagl buffer compatibility remains unproven.
 
 - **libagl/gralloc contract test passed (2026-12-04):** exact Lollipop `libagl` window surfaces allocate with `SW_READ_OFTEN | SW_WRITE_OFTEN`, lock with the same combined flags, and use SW-read-only for preserved-buffer copies. Added a regression test for that exact combination. CI [#32](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348662456) and [#33](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47348691830) passed. This proves only the EGL window-buffer contract. SurfaceFlinger still requests `HW_COMPOSER`, and app producers may request GPU usages that our CPU allocator intentionally rejects. GLES 1.x / HWUI software compatibility remains to be checked. Overall progress remains 24%.
+
+
+## 2026-12-04 software display integration update
+
+- Added exact Lollipop EGL/native-buffer findings: libagl supports EGL native-buffer images and software-read texture import; SurfaceFlinger can select GLES10RenderEngine for the GLES 1.0 version string.
+- Added three exact-tag frameworks/native patches: opt-in EGL loader, omit HWC usage on software layers, and use CPU read/write flags for the framebuffer target while preserving HW_FB.
+- Added Launcher2 manifest patch to disable HWUI/GLES2 for the first software-rendered boot.
+- Added regression test for `HW_FB | SW_READ_OFTEN | SW_WRITE_OFTEN` allocation and lock compatibility.
+- CI [#48](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47350972749) passed all patch application checks, existing host/sanitizer tests, exact Android 5.0 HAL header checks, and ARM64 HAL object compilation.
+- Explicit `PRODUCT_PACKAGES += Launcher2` was added to `aosp_umi.mk`; CI validation of the product inclusion and SystemUI software-rendering path is still running.
+- No target shared libraries, complete AOSP image, boot image, or device boot have been produced. Overall engineering progress is now **25%**; first boot remains 0%.
