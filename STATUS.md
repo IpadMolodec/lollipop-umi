@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## Overall progress
 
@@ -259,3 +259,11 @@ Current overall estimate remains **28%**. The first-device boot milestone remain
 - The FindMyROM Mi 10 Global firmware index now independently confirms that the exact Global V12.0.1.0.QJBMIXM Android 10 release has a `boot.img` extraction entry, marked "Extracted on demand"; its page-2 entry identifies the 2020-07-09 Fastboot ROM and the matching partition-image download link.
 - The partition link resolves to a verification endpoint rather than a directly retrievable image in the current research environment. The actual `boot.img` bytes, header, page size, DTB placement and ramdisk are therefore still unverified. Do not treat the listing as possession of the image.
 - The 4.5 GB Fastboot archive remains intentionally undownloaded. Continue preferring a direct extracted-image route.
+
+
+## Framebuffer HAL object-lifetime correction (2026-12-05)
+
+- Review against the Android framebuffer HAL ABI found that `framebuffer_device_t` exposes its geometry/format/timing fields as `const`. The previous implementation wrote those fields through `const_cast`, which is undefined behavior for an object whose members are actually const.
+- Reworked construction so the const fields are initialized in the aggregate's placement-new initializer. The enclosing `FbdevContext` now has a valid C++ allocation/deallocation lifetime (`new (std::nothrow)` / `delete`) instead of being allocated with `calloc` and freed as raw storage.
+- The change is committed as [`a5309a6`](https://github.com/IpadMolodec/lollipop-umi/commit/a5309a63975280a456c679f6f6de69aaa8855741). GitHub Actions run [#95](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47418439828) is currently validating the change against the exact Android 5.0 headers and both target ABIs; do not mark it verified until the run completes successfully.
+- This is a source correctness fix, not evidence that the framebuffer path works on the Mi 10. The real panel format, fbdev-emulation behavior, and runtime posting path remain untested on hardware.
