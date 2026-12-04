@@ -11,7 +11,7 @@ These percentages measure completed engineering work inside each workstream, not
 | Workstream | Progress | Main remaining blocker |
 |---|---:|---|
 | Target/device research | 85% | Exact stock boot image and several binary interfaces |
-| Device tree scaffold | 10% | BoardConfig, kernel, partitions and vendor rules are not validated |
+| Device tree scaffold | 15% | BoardConfig, kernel, partitions and vendor rules are not validated |
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 45% | Exact Lollipop headers/layout comparison and patch validation |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
@@ -28,6 +28,14 @@ These percentages measure completed engineering work inside each workstream, not
 **Estimated project progress: 20%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
+
+## Latest verified implementation change
+
+- Product inheritance audited against AOSP `android-5.0.0_r1`.
+- Added `core_64_bit.mk` before `full_base.mk` so the later `core_minimal.mk` inheritance does not leave the target on `zygote32`.
+- This is a product-configuration correction only; no build or device boot has been tested.
+
+See `docs/product-config-audit.md`.
 
 ## Milestones
 
