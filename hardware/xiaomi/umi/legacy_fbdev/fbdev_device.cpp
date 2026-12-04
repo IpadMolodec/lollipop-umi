@@ -1,8 +1,8 @@
 #include "fbdev_blit.h"
 #include "gralloc_handle.h"
 
-#include <hardware/fb.h>
 #include <hardware/gralloc.h>
+#include <hardware/fb.h>
 #include <hardware/hardware.h>
 #include <system/graphics.h>
 
