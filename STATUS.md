@@ -15,7 +15,7 @@ These percentages measure completed engineering work inside each workstream, not
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 50% | Exact Lollipop headers/layout comparison and patch validation |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 35% | CPU blitter tests pass and ashmem gralloc source exists; compile, fbdev HAL, EGL/GLES and fences remain |
+| Graphics / display | 40% | fbdev HAL source now exists; AOSP compile, EGL/GLES, HWC and fences remain |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
 | Build environment | 20% | Trusty/OpenJDK 7 container baseline and host checker added; container and exact AOSP build remain untested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
@@ -166,4 +166,4 @@ No image has been built, no temporary boot has been attempted, and no partition 
 
 
 - External same-device panel research was expanded: colorgarden/umi-mainline documents a tested CSOT j2_mp_42_02_0b Mi 10 and identifies its panel through the device's own msm_drm.dsi_display0 command line; misaka-link/umi-linux separately warns that Samsung-panel Mi 10 units require a different DTS. These are reference-device findings only. Our target's panel remains unidentified until its own live/stock FDT is available. No panel override or target DTB has been generated.
-- Exact AOSP android-5.0.0_r1 hardware/fb.h was inspected. The current gralloc.umi source only implements the gpu0 allocator; it does not implement the required fb0 framebuffer_device_t route or post(). The existing pixel blitter is only a conversion primitive. The next concrete graphics implementation is a separate framebuffer-device HAL that validates fbdev geometry/bitfields and posts GRALLOC_USAGE_HW_FB buffers. No code has been added for that HAL yet; no compile or device test.
+- Exact AOSP android-5.0.0_r1 hardware/fb.h was inspected. The current gralloc.umi source only implements the gpu0 allocator; it does not implement the required fb0 framebuffer_device_t route or post(). The existing pixel blitter is only a conversion primitive. Added `fbdev_device.cpp` and connected `fb0` dispatch in `gralloc.cpp`. The prototype reads framebuffer metadata without changing mode, validates geometry/bitfields/memory bounds, maps the framebuffer, and synchronously posts matching RGBA8888 or RGB565 `GRALLOC_USAGE_HW_FB` buffers. It is not in `PRODUCT_PACKAGES`; no AOSP compile, SurfaceFlinger integration, or device test has been performed. See `hardware/xiaomi/umi/README.md`.
