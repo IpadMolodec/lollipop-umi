@@ -90,6 +90,8 @@ jobs:
           echo "=== SurfaceFlinger module architecture ==="
           grep -n -E "LOCAL_MODULE|LOCAL_MULTILIB|LOCAL_32_BIT_ONLY|LOCAL_SRC_FILES_arm64" \
             /tmp/frameworks-native/services/surfaceflinger/Android.mk || true
+          echo "=== pixelflinger complete Android.mk architecture declarations ==="
+          sed -n '1,105p' /tmp/system-core/libpixelflinger/Android.mk
           echo "=== pixelflinger module architecture and dependency ==="
           grep -R -n -A18 -B5 -E "LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libpixelflinger" \
             /tmp/system-core /tmp/frameworks-native 2>/dev/null | head -120 || true
