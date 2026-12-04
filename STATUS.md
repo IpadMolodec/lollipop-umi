@@ -18,7 +18,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Kernel baseline and selected defconfig review | 80% | Source review underway |
 | Android 5.0 build environment research | 100% | Requirements identified; environment not created |
 | Kernel/userspace compatibility | 45% | Binder protocol mismatch risk identified; sync_file enabled in display config; SW_SYNC final config unresolved |
-| Graphics HAL compatibility | 25% | Adreno EGL/GLES and modern QTI display components identified by manifest; binary ABI remains unknown |
+| Graphics HAL compatibility | 30% | Modern composer/HWC boundary mapped; legacy HWC and binary ABI remain unresolved |
 | Boot image and partition compatibility | 30% | Current common build settings identified; exact stock image metadata still unknown |
 | Graphics, camera, audio, radio and sensor HAL plan | 15% | Vendor manifest inventoried; Lollipop interface gaps mapped; binaries unverified |
 | Reproducible generic AOSP 5.0 build | 0% | Not started |
@@ -34,7 +34,8 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - The device tree targets Xiaomi Mi 10 `umi` / Qualcomm SM8250 (`kona`).
 - The inspected kernel source identifies Linux 4.19.312.
 - The selected Qualcomm kernel defconfig enables Android Binder IPC, Ashmem, ION, KGSL and SELinux.
-- The kernel UAPI reports Binder protocol v8 in normal ARM64 mode; old Binder userspace used protocol v7, and libbinder rejects a version mismatch. Exact Lollipop UAPI comparison and a consistent compatibility patch are now explicit blockers. `CONFIG_COMPAT=y` does not select the legacy Binder protocol.\n- `CONFIG_SYNC_FILE=y` is enabled by the Kona display config fragment and KGSL fence code uses it. `CONFIG_SW_SYNC` is separate, defaults off, and is not explicitly enabled in the inspected Kona fragment; verify the final merged config. See [Binder and sync audit](docs/binder-sync-compatibility.md).
+- The kernel UAPI reports Binder protocol v8 in normal ARM64 mode; old Binder userspace used protocol v7, and libbinder rejects a version mismatch. Exact Lollipop UAPI comparison and a consistent compatibility patch are now explicit blockers. `CONFIG_COMPAT=y` does not select the legacy Binder protocol.
+- `CONFIG_SYNC_FILE=y` is enabled by the Kona display config fragment and KGSL fence code uses it. `CONFIG_SW_SYNC` is separate, defaults off, and is not explicitly enabled in the inspected Kona fragment; verify the final merged config. See [Binder and sync audit](docs/binder-sync-compatibility.md).
 - AOSP's archived build guidance for Android 5.x lists Ubuntu 12.04 and OpenJDK 7; AOSP also documents a Trusty Docker build environment for branches from Lollipop onward. A pinned container/VM is the preferred plan, but host architecture compatibility is not yet verified. See [build environment audit](docs/build-environment.md).
 
 ## Current blockers / unknowns
@@ -46,11 +47,13 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 
 ## Next actions
 
-1. Compare exact Android 5.0 Binder UAPI headers and resolve protocol v7/v8 compatibility.\n2. Verify the final merged kernel config for sync_file and SW_SYNC.
+1. Compare exact Android 5.0 Binder UAPI headers and resolve protocol v7/v8 compatibility.
+2. Verify the final merged kernel config for sync_file and SW_SYNC.
 3. Inspect exact stock boot image metadata from a known Mi 10 firmware build.
 4. Inspect the exact graphics binaries and their dependencies if a legally usable stock firmware image is available.
 5. Prepare and validate an isolated generic AOSP 5.0 build environment.
-6. Inspect the legacy HAL plan and choose a minimal boot configuration.\n7. Only after these checks, consider a non-destructive boot prototype.
+6. Inspect the legacy HAL plan and choose a minimal boot configuration.
+7. Only after these checks, consider a non-destructive boot prototype.
 
 ## Non-flashing test requirement
 
