@@ -179,3 +179,24 @@ The follow-up trace confirms that the selected Kona build path has an actual ker
 The exact `drivers/gpu/drm/Kconfig` in the inspected kernel defines `DRM_FBDEV_EMULATION` with `default n`. The Kona fragment does not set it, and the target `kona-perf_defconfig` does not already contain it. Therefore the proposed explicit defconfig line is justified: without it, the conditional object and the call site are compiled out.
 
 **Remaining distinction:** this proves the kernel has a code path intended to register fbdev when the option is enabled. It does not prove that the target panel binds successfully, that `drm_fb_helper_initial_config()` succeeds on this hardware, or that Android init exposes the resulting node at the path expected by Lollipop. The exact final `.config`, build, boot log and device node are still unverified.
+
+
+## Xiaomi Mi 10 panel-selection audit
+
+The Kona display DTS includes both Xiaomi J2 panel families:
+
+- CSOT/Huaxing: `dsi_j2_mp_42_02_0b_dsc_cmd` and related `42_02_0b` variants.
+- Samsung: `dsi_j2_38_0c_0a_dsc_cmd` and related `38_0c_0a` variants.
+
+The panel definitions are real and include 1080x2340 command-mode DSC timings. The CSOT MP definition includes 60/90 Hz timing entries and DSC 1.1 parameters (540x12 slices, two slices per packet, 8bpc, 8bpp). The Samsung J2 definition is a separate profile; its DSC slice height and DSI command sequence differ, so the two profiles must not be interchanged.
+
+Important selection behavior from `techpack/display/msm/dsi/dsi_display.c`:
+
+- If the boot display parameter `msm_drm.dsi_display0` is set, the driver parses the panel node name before the colon and finds that node below the MDP node. The source comment explicitly says the name must match the UEFI name index.
+- If that boot parameter is absent, the driver falls back to the device-tree `qcom,dsi-default-panel` phandle.
+- In the generic `kona-sde-display.dtsi`, the primary display default points to `dsi_sw43404_amoled_cmd`, not either of the Xiaomi J2 panels.
+- Both J2 families appear in the `msm_notifier` panel list, but that list is not the primary display default and does not by itself select a panel.
+
+Therefore the source tree contains candidate panel descriptions, but the exact target panel and the UEFI-provided panel selection are not established from source alone. Before building a target DTB, we must inspect the stock Mi 10 DTB/DTBO and boot command line (or equivalent vendor boot configuration) and identify the actual panel node. Do not force the CSOT profile just because a mainline reference device used it.
+
+This audit is source inspection only. No DTB was built and no panel was tested on the phone.
