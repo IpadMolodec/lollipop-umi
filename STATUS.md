@@ -15,7 +15,7 @@ These percentages measure completed engineering work inside each workstream, not
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 50% | Exact Lollipop headers/layout comparison and patch validation |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 20% | No Lollipop-compatible allocator + panel presentation path |
+| Graphics / display | 20% | Stock Adreno blobs fail Lollipop's ELF hash requirement and EGL subdriver depends on HIDL mapper; legacy display path still missing |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
 | Build environment | 15% | Isolated legacy toolchain not created or tested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
