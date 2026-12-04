@@ -4,12 +4,12 @@ Date: 2026-12-04
 
 ## Result of this investigation
 
-The target kernel tree already contains the downstream Qualcomm MDSS DSI implementation:
+The target kernel tree contains two Qualcomm display implementations:
 
-- `drivers/video/fbdev/msm/mdss_dsi_panel.c`
-- `drivers/video/fbdev/msm/mdss_dsi_cmd.h`
+- Legacy framebuffer/MDSS: `drivers/video/fbdev/msm/mdss_dsi_panel.c`
+- Newer DRM/SDE/DSI: `techpack/display/msm/dsi/dsi_panel.c`
 
-This is a better first target than porting a modern mainline DRM panel driver into the Android 4.19 kernel. The downstream parser already understands the Qualcomm DSI command stream and its DSC parser can calculate/send a PPS. The first display task is therefore a **device-tree and kernel-config integration audit**, not a new panel driver from zero.
+The Kona display config fragment `techpack/display/config/konadisp.conf` explicitly enables `CONFIG_DRM_MSM`, `CONFIG_DRM_MSM_SDE` and `CONFIG_DRM_MSM_DSI`. The old framebuffer MDSS source exists, but its presence alone does not prove that it is enabled or suitable for SM8250. Current evidence points first to the **DRM/SDE/DSI path**, subject to confirmation in the final merged `.config`. Android 5.0 still needs a compatible userspace presentation path, likely via a verified fbdev interface or a separately implemented adapter.
 
 Kernel source inspected:
 https://github.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/tree/f3d39dae3253e7f8bb623eb83a146088f3174148/drivers/video/fbdev/msm
@@ -27,9 +27,11 @@ In `mdss_dsi_cmd.h`, `struct dsi_ctrl_hdr` is packed and contains:
 - wait in milliseconds
 - 16-bit payload length
 
-The parser in `mdss_dsi_panel.c` reads `qcom,mdss-dsi-on-command`, advances by the packed header size and payload length, and rejects a malformed trailing fragment. It does not use `last` as the end-of-list marker.
+The legacy parser in `mdss_dsi_panel.c` reads `qcom,mdss-dsi-on-command`, advances by the packed header size and payload length, and rejects a malformed trailing fragment. It does not use `last` as the end-of-list marker.
 
-This matches the command-stream format documented by the same-device Mi 10 mainline bring-up reference. That reference reports a 652-byte, 59-packet CSOT panel init sequence. The sequence contains ordinary DCS writes; it does not contain a DSC PPS packet.
+The newer `techpack/display/msm/dsi/dsi_panel.c` also parses Qualcomm `qcom,mdss-dsi-*` command properties through `dsi_panel_parse_cmd_sets_sub()` and reserves a PPS command set for dynamic generation. It parses DSC settings from `qcom,compression-mode = "dsc"` and the `qcom,mdss-dsc-*` properties. This is the more relevant parser if the Kona DRM config is the selected build path.
+
+This command-stream format is also documented by the same-device Mi 10 mainline bring-up reference. That reference reports a 652-byte, 59-packet CSOT panel init sequence. The sequence contains ordinary DCS writes; it does not contain a DSC PPS packet.
 
 ### DSC
 
@@ -93,16 +95,13 @@ Reference:
 https://github.com/colorgarden/umi-mainline
 https://github.com/colorgarden/umi-mainline/blob/0037f5f22e49146472a8032d56d679219d58b2de/docs/DISPLAY.md
 
-## Important distinction: two display implementations in the kernel tree
+## Which display implementation should be selected
 
-The inspected kernel tree contains both:
+The Kona config fragment explicitly enables the DRM/SDE/DSI stack. The `kona-perf_defconfig` inspected by itself does not contain explicit `FB_MSM` or `DRM_MSM` selections, so the final merged configuration must be checked rather than inferred from the defconfig alone.
 
-1. Older Qualcomm framebuffer/MDSS code under `drivers/video/fbdev/msm/`.
-2. A newer display stack under `techpack/display/msm/dsi/`.
+The old `drivers/video/fbdev/msm/` path is not automatically the right choice merely because it exposes a framebuffer API. Its Kconfig and platform support must be validated for SM8250 before enabling it. The newer `techpack/display/msm/dsi/` path is the leading kernel candidate because it is selected by the Kona display fragment and contains a DSI panel parser plus DSC support.
 
-The target product must use one coherent path. The current Android 5.0 device scaffold does not yet select, build or validate either path. Do not mix the newer HIDL-era userspace composer with the old framebuffer kernel path and assume they are compatible.
-
-For the first Lollipop experiment, the legacy framebuffer path is the candidate because Android 5.0 expects legacy gralloc/framebuffer interfaces. This remains a source-level design decision, not a proven build result.
+The userspace boundary is separate: Android 5.0 expects legacy gralloc/framebuffer/HWC interfaces, not the modern Composer HIDL service. We must verify whether the selected DRM path exposes a usable `/dev/graphics/fb0`/fbdev emulation device. If not, a small DRM-to-legacy userspace adapter or another explicit presentation path is required. Do not assume it exists.
 
 ## Concrete next implementation steps
 
@@ -140,3 +139,9 @@ For the first Lollipop experiment, the legacy framebuffer path is the candidate 
 - Whether Android 5.0 can use the resulting framebuffer through the current gralloc prototype.
 
 No kernel or ROM image has been built or booted as part of this investigation.
+
+## Updated stack-selection finding
+
+The inspected `techpack/display/config/konadisp.conf` sets `CONFIG_DRM_MSM=y`, `CONFIG_DRM_MSM_SDE=y`, `CONFIG_DRM_MSM_DSI=y` and `CONFIG_SYNC_FILE=y`. The Kona defconfig alone does not state either `FB_MSM` or `DRM_MSM`; the build's fragment merge determines the final result. The next kernel-side check is to reproduce the exact fragment merge and inspect the resulting `.config`, including `CONFIG_DRM_FBDEV_EMULATION` and any `FB_MSM_MDSS` selections. Until then, DRM/SDE is the leading candidate, not a confirmed active driver.
+
+The newer DSI parser is not interchangeable with the older fbdev MDSS parser, even though many Qualcomm DT property names overlap. Keep their kernel configuration, panel parsing and userspace presentation assumptions separate.
