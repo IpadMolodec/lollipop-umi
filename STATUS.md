@@ -14,14 +14,14 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 |---|---:|---|
 | Private repository and project structure | 100% | Complete |
 | Initial hardware/source inventory | 100% | Complete |
-| Device tree and common board configuration review | 100% | Initial review complete |
+| Device tree and common board configuration review | 100% | Initial review complete; first Lollipop product scaffold committed |
 | Kernel baseline and selected defconfig review | 80% | Source review underway |
 | Android 5.0 build environment research | 100% | Requirements identified; environment not created |
 | Kernel/userspace compatibility | 45% | Binder protocol mismatch risk identified; sync_file enabled in display config; SW_SYNC final config unresolved |
 | Graphics HAL compatibility | 30% | Modern composer/HWC boundary mapped; legacy HWC and binary ABI remain unresolved |
 | Boot image and partition compatibility | 30% | Current common build settings identified; exact stock image metadata still unknown |
 | Graphics, camera, audio, radio and sensor HAL plan | 15% | Vendor manifest inventoried; Lollipop interface gaps mapped; binaries unverified |
-| Reproducible generic AOSP 5.0 build | 0% | Not started |
+| Reproducible generic AOSP 5.0 build | 0% | Not started; product/device skeleton now exists |
 | Mi 10 boot prototype | 0% | Not started |
 | Hardware validation | 0% | Not started |
 
@@ -32,6 +32,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - The current LineageOS SM8250 common board configuration sets a 4096-byte kernel page size, includes DTB in boot.img, and selects boot header v2 for non-Virtual-A/B or v3 for Virtual-A/B. These are modern build settings, not yet verified stock-firmware metadata. See [boot image compatibility audit](docs/boot-image-compatibility.md).
 - Xiaomi's Mi 10 FAQ confirms Android 10 as the original software generation, and the firmware index lists early Android 10 Global packages from March/May/July 2020. AOSP specifies header v2 for Android 10 devices, so v2 is the leading expectation for the original stock boot image; the actual image bytes remain unparsed. Later firmware must be checked separately. See [boot image compatibility audit](docs/boot-image-compatibility.md).
 - The device tree targets Xiaomi Mi 10 `umi` / Qualcomm SM8250 (`kona`).
+- Initial Lollipop device-tree source files have now been added under `device/xiaomi/umi/`: `AndroidProducts.mk`, `aosp_umi.mk`, and a deliberately incomplete ARM64 `BoardConfig.mk`. The product currently inherits AOSP `full_base.mk` and includes `Launcher3`; it is a source scaffold only, not a buildable or bootable target. No unverified boot, partition, kernel, or vendor settings were filled in.
 - The inspected kernel source identifies Linux 4.19.312.
 - The selected Qualcomm kernel defconfig enables Android Binder IPC, Ashmem, ION, KGSL and SELinux.
 - The kernel UAPI reports Binder protocol v8 in normal ARM64 mode; old Binder userspace used protocol v7, and libbinder rejects a version mismatch. Exact Lollipop UAPI comparison and a consistent compatibility patch are now explicit blockers. `CONFIG_COMPAT=y` does not select the legacy Binder protocol.
@@ -58,12 +59,13 @@ The staged bring-up plan is documented in [minimal first-boot plan](docs/minimal
 ## Next actions
 
 1. Retrieve and parse the extracted stock boot.img from V12.0.1.0.QJBMIXM; do not download the full 4.5 GB archive unless the extracted image route proves unusable.
-2. Obtain and compare exact Android 5.0 Binder UAPI headers and ProcessState.cpp against the SM8250 kernel interface; resolve protocol/layout compatibility consistently.
-3. Verify the final merged kernel config for Binder, Ashmem, ION, sync_file, SW_SYNC, and required device nodes.
-4. Establish an isolated, reproducible AOSP 5.0 ARM64 build environment and produce a generic baseline.
-5. Investigate the minimum panel + buffer allocation + legacy gralloc/HWC route needed for SurfaceFlinger; treat software rendering as a candidate, not an assumed shortcut.
-6. Build the minimum framework chain through servicemanager, SurfaceFlinger, Zygote, system_server, ActivityManager, and Launcher.
-7. Only after the image and ramdisk are reviewed, consider a temporary-boot test. No partition writes.
+2. Turn the initial `device/xiaomi/umi` scaffold into a valid Lollipop target using verified board facts; first establish that the generic ARM64 product and Launcher3 build correctly.
+3. Obtain and compare exact Android 5.0 Binder UAPI headers and ProcessState.cpp against the SM8250 kernel interface; resolve protocol/layout compatibility consistently.
+4. Verify the final merged kernel config for Binder, Ashmem, ION, sync_file, SW_SYNC, and required device nodes.
+5. Establish an isolated, reproducible AOSP 5.0 ARM64 build environment and produce a generic baseline.
+6. Investigate the minimum panel + buffer allocation + legacy gralloc/HWC route needed for SurfaceFlinger; treat software rendering as a candidate, not an assumed shortcut.
+7. Build the minimum framework chain through servicemanager, SurfaceFlinger, Zygote, system_server, ActivityManager, and Launcher.
+8. Only after the image and ramdisk are reviewed, consider a temporary-boot test. No partition writes.
 
 ## Non-flashing test requirement
 
