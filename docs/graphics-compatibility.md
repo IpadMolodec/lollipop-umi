@@ -225,3 +225,5 @@ Reference material:
 Added `hardware/xiaomi/umi/tools/fbdev_probe.cpp` with an Android 5.0 `Android.mk` rule. The utility opens `/dev/graphics/fb0` or `/dev/fb0` read-only and reports kernel-provided resolution, virtual resolution, line length, framebuffer memory size, bpp and RGB/transparency bitfields. It performs no framebuffer writes and changes no display state.
 
 This is the first concrete code artifact for the proposed path, but it is a diagnostic tool, not a gralloc or HWC implementation. It has not been compiled or run on the device. The adapter design and missing contracts are mapped in `docs/graphics-hal-dependency-map.md`.
+
+A Lollipop-era `HWComposer.cpp` reference confirms that when no usable HWC 1.1+ device exists, SurfaceFlinger requires the framebuffer HAL and aborts if it cannot open `gralloc`/`fb0`. `FramebufferSurface` requests `HW_FB`, `HW_RENDER` and `HW_COMPOSER` usage together. This makes the allocator compatibility requirement explicit: a diagnostic probe or a framebuffer copy routine alone cannot boot the display stack.
