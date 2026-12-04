@@ -37,6 +37,8 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - The kernel UAPI reports Binder protocol v8 in normal ARM64 mode; old Binder userspace used protocol v7, and libbinder rejects a version mismatch. Exact Lollipop UAPI comparison and a consistent compatibility patch are now explicit blockers. `CONFIG_COMPAT=y` does not select the legacy Binder protocol.
 - `CONFIG_SYNC_FILE=y` is enabled by the Kona display config fragment and KGSL fence code uses it. `CONFIG_SW_SYNC` is separate, defaults off, and is not explicitly enabled in the inspected Kona fragment; verify the final merged config. See [Binder and sync audit](docs/binder-sync-compatibility.md).
 - AOSP's archived build guidance for Android 5.x lists Ubuntu 12.04 and OpenJDK 7; AOSP also documents a Trusty Docker build environment for branches from Lollipop onward. A pinned container/VM is the preferred plan, but host architecture compatibility is not yet verified. See [build environment audit](docs/build-environment.md).
+- The public Mi 10 vendor manifest lists camera.qcom/CHI, Kona audio HAL and QTI audio extensions, QTI sensors, QCRIL/QMI radio services, GNSS, Bluetooth and display HIDL services. These names show the scale of the later vendor stack, not Lollipop compatibility. See [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md).
+- AOSP's camera documentation confirms Android 5.0 introduced Camera API2 and Camera HAL3.2 while retaining Camera API1 and HAL1.0 compatibility. The Mi 10 camera binaries have not been ABI-inspected. The current QTI composer service is HIDL-era and cannot directly replace Lollipop's legacy HWC module.
 
 ## Current blockers / unknowns
 
@@ -52,7 +54,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 3. Inspect exact stock boot image metadata from a known Mi 10 firmware build.
 4. Inspect the exact graphics binaries and their dependencies if a legally usable stock firmware image is available.
 5. Prepare and validate an isolated generic AOSP 5.0 build environment.
-6. Inspect the legacy HAL plan and choose a minimal boot configuration.
+6. Design a minimal Lollipop HAL set, deferring camera, radio, fingerprint and advanced vendor services.
 7. Only after these checks, consider a non-destructive boot prototype.
 
 ## Non-flashing test requirement
