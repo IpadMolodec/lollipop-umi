@@ -31,6 +31,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 
 ## Latest verified implementation change
 
+- Exact AOSP `android-5.0.0_r1` `core/product.mk` and `core/product_config.mk` were inspected. The current `AndroidProducts.mk` path-only entry resolves to `aosp_umi`; `PRODUCT_NAME := aosp_umi` and `PRODUCT_BRAND := Xiaomi` satisfy the relevant product identity checks. This is source-level validation only; `lunch aosp_umi-eng` has not been executed. See [product configuration audit](docs/product-config-audit.md).
 - Product inheritance audited against AOSP `android-5.0.0_r1`.
 - `core_64_bit.mk` is inherited before `full_base.mk` so the generic core chain does not reset `ro.zygote` to `zygote32`.
 - Removed the explicit `Launcher3` request; Lollipop 5.0's inherited `core.mk` already includes `Launcher2`.
