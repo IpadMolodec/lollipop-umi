@@ -4,6 +4,11 @@
 # Hardware, boot image, kernel, partition, and vendor settings must be added
 # only after they have been verified against the target firmware and kernel.
 
+# Enable the 64-bit primary / 32-bit secondary zygote before inheriting
+# full_base.mk, whose generic_no_telephony -> core_minimal chain defaults
+# ro.zygote back to zygote32. Android 5.0's core_64_bit.mk documents that
+# this inheritance must precede the core_minimal chain.
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 
 PRODUCT_NAME := aosp_umi
