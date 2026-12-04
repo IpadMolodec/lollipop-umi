@@ -74,7 +74,7 @@ These are useful hardware and boot-layout clues, but several of these frameworks
 
 ## Build environment constraint
 
-AOSP's archived build documentation lists Ubuntu 12.04 for Android 5.x and OpenJDK 7 for Lollipop. That is a legacy environment, not the current default Android build environment.
+AOSP's archived build documentation lists Ubuntu 12.044 for Android 5.x and OpenJDK 7 for Lollipop. That is a legacy environment, not the current default Android build environment.
 
 Source: https://source.android.com/docs/setup/start/older-versions
 
