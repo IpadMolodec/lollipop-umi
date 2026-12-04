@@ -28,6 +28,26 @@ static int range_fits(size_t size, size_t stride, uint32_t height,
     return (size_t)(height - 1u) * stride + row_bytes <= size;
 }
 
+extern "C" int umi_fbdev_copy_rgb565(
+        const uint8_t* src, size_t src_size,
+        uint32_t width, uint32_t height, size_t src_stride_bytes,
+        uint8_t* dst, size_t dst_size, size_t dst_stride_bytes) {
+    if (!src || !dst || width == 0 || height == 0 ||
+        (size_t)width > SIZE_MAX / 2u)
+        return -1;
+
+    const size_t row_bytes = (size_t)width * 2u;
+    if (!range_fits(src_size, src_stride_bytes, height, row_bytes) ||
+        !range_fits(dst_size, dst_stride_bytes, height, row_bytes))
+        return -1;
+
+    for (uint32_t y = 0; y < height; ++y) {
+        memcpy(dst + (size_t)y * dst_stride_bytes,
+               src + (size_t)y * src_stride_bytes, row_bytes);
+    }
+    return 0;
+}
+
 extern "C" int umi_fbdev_blit_rgba8888(
         const uint8_t* src, size_t src_size,
         uint32_t src_width, uint32_t src_height, size_t src_stride_bytes,
