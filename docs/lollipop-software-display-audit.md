@@ -37,7 +37,7 @@ The current GitHub Actions checks prove host tests, exact-header compilation, AR
 
 ## Patch validation
 
-The opt-in EGL-loader patch was checked with `git apply --check` and applied cleanly against the exact AOSP `android-5.0.0_r1` frameworks/native checkout in CI #30 and #31. The patch preserves default behavior unless `ro.umi.software_renderer=1` is set. The product property remains disabled until the software renderer and gralloc/native-window contract are validated.
+The opt-in EGL-loader patch was checked with `git apply --check` and applied cleanly against the exact AOSP `android-5.0.0_r1` frameworks/native checkout in CI #30 and #31. The patch preserves default behavior unless `ro.umi.software_renderer=1` is set. The product now opts into the software-renderer property; this is product wiring only and does not prove that the renderer has been built or loaded on-device.
 
 
 ## libagl window-buffer contract validation
@@ -86,7 +86,7 @@ GitHub Actions [#48](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47
 
 - These patches were apply-checked, not compiled as part of a complete AOSP system build.
 - The ARM64 framebuffer/gralloc checks still produce object files, not a final target `gralloc.umi.so` or `libGLES_android.so`.
-- The product property `ro.umi.software_renderer=1` is not enabled yet.
+- The product property `ro.umi.software_renderer=1` is now present in `aosp_umi.mk`; runtime selection remains unverified.
 - SystemUI's hardware-acceleration requirements and the exact product package chain are under audit.
 - No complete system image, boot image or phone boot exists. The first device test remains temporary `fastboot boot` only.
 
