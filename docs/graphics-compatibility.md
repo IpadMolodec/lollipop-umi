@@ -1,21 +1,13 @@
 # Graphics compatibility audit: Android 5.0 vs Xiaomi Mi 10
 
 Date: 2026-12-04  
-Scope: comparison of the current Mi 10 device/common product configuration with the Android graphics interfaces documented by AOSP. Source-level research only; no binaries have been built or run.
+Scope: source-level comparison of the current Mi 10 device/vendor configuration with Android 5.0 graphics interfaces. No binaries have been built or run.
 
 ## Executive finding
 
-The graphics stack is a major porting boundary, not a matter of copying the modern vendor files into an Android 5.0 image.
+The graphics stack is a major porting boundary, not a matter of copying modern vendor files into an Android 5.0 image.
 
-The current SM8250 common product explicitly packages:
-- `vendor.qti.hardware.display.allocator-service`
-- `vendor.qti.hardware.display.composer-service`
-- `android.hardware.graphics.mapper@3.0-impl-qti-display`
-- `android.hardware.graphics.mapper@4.0-impl-qti-display`
-
-These are part of a modern Qualcomm display stack. The current product also inherits modern Qualcomm common configuration and a modern LineageOS base.
-
-Android's graphics documentation describes the basic pipeline as BufferQueue/gralloc, SurfaceFlinger, Hardware Composer, and EGL/OpenGL ES. The modern composer service and mapper interfaces are not the same integration surface as the legacy HAL expected by Android 5.0. The Lollipop framework would need a compatible legacy-facing implementation or a substantial adaptation layer. The modern HIDL composer service cannot simply be assumed to load as a Lollipop HWC module.
+The current SM8250 product packages modern Qualcomm display allocator/composer services and mapper 3.0/4.0 implementations. A separate Mi 10 vendor makefile also exposes the proprietary Adreno EGL/GLES libraries and QTI composer service. This gives us a more concrete blob inventory, but not a proven Lollipop-compatible stack.
 
 ## Confirmed from Mi 10 source trees
 
@@ -30,9 +22,29 @@ Repository: https://github.com/xiaomi-sm8250-devs/android_device_xiaomi_umi
 ### SM8250 common product
 Repository: https://github.com/LineageOS/android_device_xiaomi_sm8250-common
 
-In `kona.mk`, the product packages the QTI display allocator and composer services and QTI mapper implementations 3.0 and 4.0. This is direct evidence that the currently maintained device configuration expects a newer display HAL stack.
+The common product packages:
+- `vendor.qti.hardware.display.allocator-service`
+- `vendor.qti.hardware.display.composer-service`
+- `android.hardware.graphics.mapper@3.0-impl-qti-display`
+- `android.hardware.graphics.mapper@4.0-impl-qti-display`
 
-The common board config also enables Qualcomm hardware support, targets platform `kona`, and includes modern partition, AVB, and VINTF configuration. Those details reinforce that the source tree is not a drop-in Lollipop device tree.
+These are part of a modern Qualcomm display stack. The current product configuration is not a legacy Android 5.0 graphics configuration.
+
+### Proprietary Mi 10 graphics inventory
+A publicly indexed Mi 10 vendor makefile was inspected:
+https://github.com/markakash/vendor_xiaomi_umi/blob/rippa-vendor/umi-vendor.mk
+
+It lists the following proprietary components for both 32-bit and 64-bit vendor library locations where applicable:
+
+- EGL: `libEGL_adreno.so`, `eglSubDriverAndroid.so`
+- OpenGL ES: `libGLESv1_CM_adreno.so`, `libGLESv2_adreno.so`
+- Qualcomm tools/runtime support: `libq3dtools_adreno.so`, `libq3dtools_esx.so`, `libadreno_utils.so`, `libgsl.so`
+- Vulkan: `vulkan.adreno.so`
+- Display service: `vendor.qti.hardware.display.composer-service`
+- Display interface library: `vendor.qti.hardware.display.composer@3.0.so`
+- Xiaomi display-feature service and related libraries.
+
+Important limitation: this is a file-copy manifest, not the binary files themselves. It does not provide ELF dependency tables, exported symbols, Bionic compatibility, or proof that these blobs work with Android 5.0. It also does not by itself establish the exact gralloc/mapper implementation or prove that a legacy HWC module is available.
 
 ## Android graphics concepts relevant to this port
 
@@ -50,9 +62,10 @@ A working GPU driver alone is not enough. The framework, gralloc, EGL/GLES drive
 
 | Component | Current Mi 10 stack evidence | Lollipop requirement / concern | Assessment |
 |---|---|---|---|
-| Composer | QTI composer service in modern common product | Legacy HWC module interface expected by old framework | Major adaptation required |
-| Gralloc / mapper | QTI mapper 3.0 and 4.0 implementations | Legacy gralloc HAL contract | Major adaptation required |
-| EGL / GLES | Exact blob and ABI details not yet inventoried | Must load against Lollipop userspace and its EGL/SurfaceFlinger expectations | Unknown, high risk |
+| Composer | QTI composer service and composer@3.0 | Legacy HWC module interface expected by old framework | Major adaptation required |
+| Gralloc / mapper | Modern QTI mapper 3.0/4.0 in common product | Legacy gralloc HAL contract | Major adaptation required |
+| EGL / GLES | Adreno proprietary libraries identified by filename | Must load against Lollipop linker, Bionic and framework expectations | Unknown, high risk |
+| Vulkan | Adreno Vulkan library listed | Not required for Lollipop's basic graphics path | Not a bring-up priority |
 | Buffer handles | Modern QTI allocator and mapper | Handle layout and usage flags must match all consumers | Unknown, high risk |
 | Fences | Kernel has dma-fence/sync_file and KGSL fence source | Lollipop userspace fence behavior must match | Partial kernel support, userspace unknown |
 | Panel/display | Device calibration XML and modern display services | Panel init, modes, brightness, vsync and display controls | Unknown, high risk |
@@ -62,20 +75,22 @@ A working GPU driver alone is not enough. The framework, gralloc, EGL/GLES drive
 **Proven**
 - The current device configuration uses modern QTI display allocator/composer services.
 - It packages QTI mapper implementations at versions 3.0 and 4.0.
-- The display stack is integrated into the modern product configuration, not supplied as one isolated library.
+- A public Mi 10 vendor makefile lists Adreno EGL/GLES/Vulkan libraries and a QTI composer service/interface library.
+- The graphics stack is integrated into the modern product configuration, not supplied as one isolated library.
 
 **Not proven**
 - Whether any stock Xiaomi userspace graphics binaries can run on Android 5.0.
 - Whether a compatible Adreno 650 EGL/GLES driver exists for Lollipop's userspace ABI.
 - Whether the legacy HWC and gralloc interfaces can be implemented by adapting existing open source components.
+- Exact ELF dependencies, exported symbols, required Android linker symbols, and Bionic assumptions of the proprietary blobs.
 - Whether the current kernel's fence and buffer interfaces match what a Lollipop graphics stack needs.
 
 ## Recommended implementation strategy
 
 Do not start by copying modern vendor display libraries into the Lollipop system.
 
-1. Inventory the exact graphics-related proprietary blobs from the stock Mi 10 firmware: EGL, GLES, gralloc/mapper, composer, display, allocator, and dependent libraries.
-2. Record ELF architecture, dependencies, exported symbols, and Android/Bionic assumptions for each blob.
+1. Obtain the exact stock Mi 10 graphics binaries and record their source firmware/build.
+2. Inspect ELF architecture, dependencies, exported symbols, and Android/Bionic assumptions for each blob.
 3. Compare those dependencies with the Android 5.0 linker, libc, libhardware, SurfaceFlinger, and graphics HAL APIs.
 4. Determine whether the legacy HWC/gralloc side can be implemented as a thin adapter around compatible lower-level components.
 5. Keep a software-rendering boot path as a diagnostic fallback only; it would not demonstrate Adreno acceleration.
@@ -88,9 +103,10 @@ Do not start by copying modern vendor display libraries into the Lollipop system
 - AOSP BufferQueue and Gralloc: https://source.android.google.cn/docs/core/graphics/arch-bq-gralloc
 - Mi 10 device tree: https://github.com/xiaomi-sm8250-devs/android_device_xiaomi_umi
 - SM8250 common device tree: https://github.com/LineageOS/android_device_xiaomi_sm8250-common
+- Mi 10 proprietary vendor makefile: https://github.com/markakash/vendor_xiaomi_umi/blob/rippa-vendor/umi-vendor.mk
 
 ## Current conclusion
 
-Graphics compatibility is **not solved**. The modern QTI composer/mapper services create a clear HAL-generation mismatch with the old Android framework. This does not prove a port is impossible, but it means the project needs a legacy graphics implementation or a carefully designed compatibility layer, plus a verified Adreno 650 userspace driver path.
+Graphics compatibility is **not solved**. The Adreno EGL/GLES filenames and modern QTI composer/mapper components are now identified at manifest level, but their binary ABI compatibility with Android 5.0 remains unknown. The project still needs a legacy graphics implementation or a carefully designed compatibility layer, plus a verified Adreno 650 userspace driver path.
 
 No image has been built and no device partition has been modified.
