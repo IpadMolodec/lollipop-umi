@@ -100,6 +100,30 @@ jobs:
           echo "=== Fetch exact Android 5.0 framework base sources ==="
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/frameworks/base /tmp/frameworks-base
+          echo "=== Android 5.0 HWUI GLES context requirements ==="
+          sed -n '70,175p' /tmp/frameworks-base/libs/hwui/renderthread/EglManager.cpp
+          grep -R -n -E "setRequested|isEnabled|HardwareRenderer\.isAvailable|hardwareAccelerated" \
+            /tmp/frameworks-base/core/java/android/view /tmp/frameworks-base/core/java/android/app | head -180 || true
+          echo "=== Android 5.0 app hardware-acceleration manifest handling ==="
+          grep -R -n -E "hardwareAccelerated|FLAG_HARDWARE_ACCELERATED" \
+            /tmp/frameworks-base/core/java/android /tmp/frameworks-base/services 2>/dev/null | head -180 || true
+          echo "=== Exact Android 5.0 launcher app repositories ==="
+          for app in Launcher2 Launcher3; do
+            url="https://android.googlesource.com/platform/packages/apps/$app"
+            if git ls-remote --exit-code "$url" refs/heads/android-5.0.0_r1 >/dev/null 2>&1; then
+              echo "$app exists at android-5.0.0_r1"
+              git clone --depth 1 --branch android-5.0.0_r1 "$url" "/tmp/$app"
+              find "/tmp/$app" -maxdepth 3 -type f | head -50
+              grep -R -n -E "hardwareAccelerated|setLayerType|GLSurfaceView|OpenGL" "/tmp/$app" 2>/dev/null | head -100 || true
+            else
+              echo "$app does not have android-5.0.0_r1 branch"
+            fi
+          done
+          echo "=== Product's actual launcher package selection ==="
+          grep -R -n -E "Launcher2|Launcher3|PRODUCT_PACKAGES.*Launcher" \
+            /tmp/frameworks-base /tmp/frameworks-native 2>/dev/null | head -120 || true
+          echo "=== SurfaceFlinger RenderEngine GLES version selection ==="
+          sed -n '80,210p' /tmp/frameworks-native/services/surfaceflinger/RenderEngine/RenderEngine.cpp
           echo "=== Android 5.0 HWUI software-rendering switches ==="
           grep -R -n -i -E "hwui.*disable|disable.*hwui|debug\.hwui|ro\.hwui" \
             /tmp/frameworks-base/libs/hwui /tmp/frameworks-base/core 2>/dev/null | head -180 || true
