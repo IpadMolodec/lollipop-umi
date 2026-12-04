@@ -69,3 +69,24 @@ Important: `fastboot boot` avoids writing the supplied boot image to the boot pa
 We now know the modern SM8250 common build's boot image settings, including page size and DTB handling. We do **not** yet know the exact stock image metadata or have a validated boot image for the device. Therefore, no command should be run on the phone yet.
 
 No image has been built, no temporary boot has been attempted, and no partition has been modified.
+
+
+## Original Mi 10 launch generation: stronger header-version inference
+
+Xiaomi's Mi 10 India FAQ states that Mi 10 runs MIUI 11 based on Android 10:
+- https://www.mi.com/in/mi-10/faq/
+
+The firmware index independently lists early Global Mi 10 packages as Android 10:
+- V11.0.2.0.QJBMIXM, dated 2020-03-28
+- V11.0.5.0.QJBMIXM, dated 2020-05-25
+- V12.0.1.0.QJBMIXM, dated 2020-07-09
+- https://findmyrom.com/devices/umi?page=2&region=Global&variant=all
+
+AOSP's boot-image documentation says Android 10 devices must use boot header version 2:
+- https://source.android.com/docs/core/architecture/bootloader/boot-image-header
+
+**Inference:** the original Android 10 Mi 10 boot image should be expected to use header v2. This is a much stronger target than guessing v0 or v1. However, the actual bytes of an original stock `boot.img` have not yet been obtained and parsed, so the exact stock header, page size, ramdisk size, DTB placement and command line remain unverified.
+
+The archive exposes separate extracted-image entries for the Android 10 releases, but its verification/download endpoint was inaccessible to the research interface. This is an access limitation, not evidence that the image is missing.
+
+Do not generalize this original-launch inference to later Android 11/12/13 firmware. Later firmware can use a changed boot-image arrangement, and the current LineageOS board configuration itself has a v2/v3 branch depending on the selected partition scheme.
