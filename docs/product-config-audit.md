@@ -19,7 +19,7 @@ Source baseline: AOSP tag `android-5.0.0_r1`
 ## Still unverified
 
 - No full Android 5.0 product parse/build has been run.
-- The exact `Launcher3` module definition and its dependencies at the selected AOSP tag still need validation.
+- Android 5.0.0_r1 `core.mk` already adds `Launcher2` to `PRODUCT_PACKAGES`; the device product no longer explicitly requests `Launcher3`, whose exact module presence at this tag was not verified.
 - The `core_64_bit.mk` configuration permits 64-bit apps but its own comment says app JNI is still built 32-bit-only for now. Vendor HAL/service ABI requirements remain a separate compatibility task.
 - This change does not make the device tree bootable and does not validate the kernel, boot image, Binder, or display path.
 
@@ -31,3 +31,8 @@ Source baseline: AOSP tag `android-5.0.0_r1`
 - AOSP `core_minimal.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_minimal.mk
 - AOSP `core_64_bit.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/core_64_bit.mk
 - AOSP `aosp_arm64.mk`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/aosp_arm64.mk
+
+
+## Launcher selection correction
+
+The Lollipop 5.0.0_r1 `core.mk` explicitly includes `Launcher2`. The device product therefore relies on that inherited package rather than explicitly requesting `Launcher3`. This avoids a possible missing-module build error and keeps the first boot target aligned with the actual Lollipop product definition.
