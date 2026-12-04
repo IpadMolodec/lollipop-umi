@@ -16,6 +16,20 @@ Source baseline: AOSP tag `android-5.0.0_r1`
 
 `device/xiaomi/umi/aosp_umi.mk` now inherits `core_64_bit.mk` before `full_base.mk`. Without this, the generic Lollipop product chain would select the 32-bit-only zygote by default, an unsuitable baseline for the Mi 10's ARM64 target.
 
+## Legacy lunch-menu registration
+
+The exact AOSP `android-5.0.0_r1` `build/envsetup.sh` was inspected. At the end of the script it searches `device` and `vendor` (maximum depth 4) for files named `vendorsetup.sh` and sources them. The legacy `add_lunch_combo` function is therefore the correct registration mechanism for this tag; the newer `COMMON_LUNCH_CHOICES` mechanism must not be substituted.
+
+Added `device/xiaomi/umi/vendorsetup.sh`:
+
+```sh
+add_lunch_combo aosp_umi-eng
+```
+
+The file was committed and fetched back from GitHub. This verifies registration with the legacy lunch menu at source level, but does not yet verify that `lunch aosp_umi-eng` can parse the complete product.
+
+AOSP source: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/envsetup.sh
+
 ## Still unverified
 
 - No full Android 5.0 product parse/build has been run.
