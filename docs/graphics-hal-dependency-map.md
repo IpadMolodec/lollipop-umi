@@ -53,3 +53,9 @@ Same-device kernel display reference:
 - https://github.com/colorgarden/umi-mainline
 - https://github.com/colorgarden/umi-mainline/blob/main/docs/DISPLAY.md
 - https://github.com/colorgarden/umi-mainline/blob/main/docs/TESTLOG.md
+
+## CPU framebuffer conversion core
+
+Added `hardware/xiaomi/umi/legacy_fbdev/fbdev_blit.cpp` and its header. This is a standalone pixel-conversion primitive, not yet wired to a gralloc/framebuffer HAL. It accepts RGBA8888 source pixels and converts to 16-bit or 32-bit fbdev layouts described by the kernel's channel bitfields. It checks dimensions, strides, buffer lengths, unsupported bitfields and overlapping channels before writing. Row padding is preserved.
+
+Added `tests/fbdev_blit_test.cpp` and Android build targets. The host test was compiled locally with `g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined` and passed the RGBA-to-XRGB8888, RGBA-to-RGB565, row-padding, short-buffer and overlapping-channel cases. This validates only the conversion helper; it does not validate Android's build integration or device framebuffer behavior.
