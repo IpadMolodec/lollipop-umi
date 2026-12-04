@@ -97,6 +97,19 @@ jobs:
           sed -n '480,575p' /tmp/frameworks-native/opengl/libagl/egl.cpp
           echo "=== libagl supported EGL config pixel formats ==="
           grep -n -A35 -B8 "HAL_PIXEL_FORMAT_RGBA_8888\|HAL_PIXEL_FORMAT_RGB_565" /tmp/frameworks-native/opengl/libagl/egl.cpp | head -180
+          echo "=== Fetch exact Android 5.0 framework base sources ==="
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/frameworks/base /tmp/frameworks-base
+          echo "=== Android 5.0 HWUI software-rendering switches ==="
+          grep -R -n -i -E "hwui.*disable|disable.*hwui|debug\.hwui|ro\.hwui" \
+            /tmp/frameworks-base/libs/hwui /tmp/frameworks-base/core 2>/dev/null | head -180 || true
+          echo "=== Android 5.0 HWUI GLES requirements ==="
+          grep -R -n -E "EGL_OPENGL_ES2_BIT|GLES20|OpenGL ES 2|EGL_CONTEXT_CLIENT_VERSION" \
+            /tmp/frameworks-base/libs/hwui | head -120
+          echo "=== Launcher2 rendering and hardware acceleration declarations ==="
+          find /tmp/frameworks-base/packages/apps/Launcher2 -maxdepth 3 -type f -print | sort | head -100
+          grep -R -n -E "hardwareAccelerated|setLayerType|GLSurfaceView|OpenGL|TextureView" \
+            /tmp/frameworks-base/packages/apps/Launcher2 2>/dev/null | head -160 || true
           echo "=== libagl native-buffer and gralloc contract ==="
           grep -R -n -E "GRALLOC_USAGE|EGL_NATIVE_BUFFER_ANDROID|eglCreateWindowSurface|lock\(" /tmp/frameworks-native/opengl/libagl | head -180
           echo "=== libagl EGL/GLES entrypoint and renderer version ==="
