@@ -60,6 +60,26 @@ For the CSOT J2 MP panel documented by the mainline reference, the recorded valu
 
 These are reference values for one CSOT panel variant, **not yet confirmed as the panel fitted to every Mi 10**.
 
+## Qualcomm Device Tree properties expected by the 4.19 parser
+
+The source-level scan of `mdss_dsi_panel.c` found these parser-facing properties. This list is a mapping checklist, not a finished DTS node:
+
+| Purpose | 4.19 Qualcomm property |
+|---|---|
+| Panel mode / pixel depth | `qcom,mdss-dsi-panel-type`, `qcom,mdss-dsi-bpp` |
+| Resolution and timings | `qcom,mdss-dsi-panel-width`, `qcom,mdss-dsi-panel-height`, `qcom,mdss-dsi-h-front-porch`, `qcom,mdss-dsi-h-back-porch`, `qcom,mdss-dsi-h-pulse-width`, `qcom,mdss-dsi-v-front-porch`, `qcom,mdss-dsi-v-back-porch`, `qcom,mdss-dsi-v-pulse-width` |
+| Pixel clock / refresh | `qcom,mdss-dsi-panel-framerate`, `qcom,mdss-dsi-panel-clockrate` |
+| DSI lanes / traffic | `qcom,mdss-dsi-lane-0-state` through `qcom,mdss-dsi-lane-3-state`, `qcom,mdss-dsi-traffic-mode` |
+| Panel init / shutdown | `qcom,mdss-dsi-on-command`, `qcom,mdss-dsi-on-command-state`, `qcom,mdss-dsi-off-command`, `qcom,mdss-dsi-off-command-state` |
+| DSC | `qcom,mdss-dsc-version`, `qcom,mdss-dsc-slice-height`, `qcom,mdss-dsc-slice-width`, `qcom,mdss-dsc-slice-per-pkt`, `qcom,mdss-dsc-bit-per-component`, `qcom,mdss-dsc-bit-per-pixel`, `qcom,mdss-dsc-block-prediction-enable` |
+| DCS brightness | `qcom,mdss-dsi-bl-pmic-control-type`, `qcom,mdss-dsi-bl-min-level`, `qcom,mdss-dsi-bl-max-level` |
+| Physical size | `qcom,mdss-pan-physical-width-dimension`, `qcom,mdss-pan-physical-height-dimension` |
+| TE / memory-write commands | `qcom,mdss-dsi-te-check-enable`, `qcom,mdss-dsi-te-dcs-command`, `qcom,mdss-dsi-wr-mem-start`, `qcom,mdss-dsi-wr-mem-continue` |
+
+The parser also reads panel reset sequencing, PHY timing bytes, clock pre/post values, and other host settings. Their exact values and whether they are mandatory must be taken from the target phone's matching stock DTB and checked against the selected 4.19 code path. Do not populate them from the CSOT reference alone.
+
+The 4.19 parser has explicit DSC constraints: the panel width must divide evenly by the slice width; for a single DSC encoder it allows at most two slices across the interface; `slice-per-pkt` must be either one or the total number of slices. For the documented CSOT reference, 1080 / 540 = 2 and `slice-per-pkt = 2` satisfy those arithmetic checks. This is not a runtime proof that the full panel configuration works.
+
 ## Panel-variant uncertainty
 
 The same-device reference documents at least two panel families:
