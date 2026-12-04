@@ -265,7 +265,7 @@ static hw_module_methods_t g_methods = { open_device };
 }  // namespace
 
 extern "C" {
-gralloc_module_t HAL_MODULE_INFO_SYM = {};
+gralloc_module_t HAL_MODULE_INFO_SYM;
 }
 
 __attribute__((constructor))
