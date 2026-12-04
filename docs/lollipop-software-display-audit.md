@@ -89,3 +89,15 @@ GitHub Actions [#48](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47
 - The product property `ro.umi.software_renderer=1` is not enabled yet.
 - SystemUI's hardware-acceleration requirements and the exact product package chain are under audit.
 - No complete system image, boot image or phone boot exists. The first device test remains temporary `fastboot boot` only.
+
+
+## Launcher2 and SystemUI first-boot configuration
+
+- Verified the exact Android 5.0.0_r1 Launcher2 module declares `LOCAL_PACKAGE_NAME := Launcher2`. The UMI product now includes it explicitly with `PRODUCT_PACKAGES += Launcher2`.
+- Launcher2 manifest hardware acceleration is disabled by the first-boot patch, allowing the app's normal View tree to use software Canvas.
+- SystemUI's Android 5.0 manifest enabled hardware acceleration at the application level and on two activities. Patch `patches/frameworks-base/0001-disable-systemui-hwui-for-software-first-boot.patch` changes all three declarations to `false`.
+- GitHub Actions [#49](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47351320202) verified the Launcher2 package module name and explicit product inclusion. CI [#51](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47351740819) successfully applied the SystemUI patch and passed the full existing host/sanitizer tests, Android 5.0 HAL header checks, and ARM64 HAL object compilation.
+
+### Remaining SystemUI wallpaper question
+
+The separate `SystemUI/ImageWallpaper.java` service explicitly requests an EGL context client version 2. Disabling manifest HWUI does not change this direct GLES2 path. CI #52 is checking whether Android 5.0's default wallpaper configuration starts this service during first boot. If it does, the minimal software boot needs a safe fallback (for example, no live wallpaper) or a CPU Canvas wallpaper engine. Do not treat wallpaper rendering as solved yet.
