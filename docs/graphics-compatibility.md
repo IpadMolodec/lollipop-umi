@@ -123,3 +123,56 @@ AOSP also describes Gralloc as a distinct buffer allocation/handle contract. The
 References:
 - https://source.android.com/docs/core/graphics/implement-hwc
 - https://source.android.google.cn/docs/core/graphics/arch-bq-gralloc
+
+
+## Static ELF audit of actual Mi 10 vendor binaries
+
+Date: 2026-12-04
+
+The previous audit had only a vendor file manifest. This section adds a static inspection of actual ELF files from the public `AndroidBlobs/vendor_xiaomi_umi` repository, branch `qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys`. This is a Xiaomi Mi 10 Android 10 vendor snapshot. It is not the same firmware package as the candidate Global V12.0.1.0.QJBMIXM image, so regional/build differences remain possible.
+
+### Files inspected
+
+| File | ELF class / machine | File size | SHA-1 blob ID |
+|---|---|---:|---|
+| [64-bit libEGL_adreno.so](https://github.com/AndroidBlobs/vendor_xiaomi_umi/blob/qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys/proprietary/vendor/lib64/egl/libEGL_adreno.so) | ELF64 / AArch64 | 43,912 B | `727352b4e9ac3faa84d69de7e916b10ea42c2a44` |
+| [64-bit libGLESv2_adreno.so](https://github.com/AndroidBlobs/vendor_xiaomi_umi/blob/qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys/proprietary/vendor/lib64/egl/libGLESv2_adreno.so) | ELF64 / AArch64 | 4,161,992 B | `8599aee1e6d0204c55e1f778d2c4f41e88bb828c` |
+| [32-bit libEGL_adreno.so](https://github.com/AndroidBlobs/vendor_xiaomi_umi/blob/qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys/proprietary/vendor/lib/egl/libEGL_adreno.so) | ELF32 / ARM | 38,896 B | Retrieved from same branch |
+| [32-bit libGLESv2_adreno.so](https://github.com/AndroidBlobs/vendor_xiaomi_umi/blob/qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys/proprietary/vendor/lib/egl/libGLESv2_adreno.so) | ELF32 / ARM | 3,027,172 B | Retrieved from same branch |
+| [64-bit eglSubDriverAndroid.so](https://github.com/AndroidBlobs/vendor_xiaomi_umi/blob/qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys/proprietary/vendor/lib64/egl/eglSubDriverAndroid.so) | ELF64 / AArch64 | 75,280 B | `5295551b23b94c08e9b11d97b441070d719f40e1` |
+| [64-bit libgsl.so](https://github.com/AndroidBlobs/vendor_xiaomi_umi/blob/qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys/proprietary/vendor/lib64/libgsl.so) | ELF64 / AArch64 | 1,370,776 B | `c7612f519ecb4078406a8a43eced4385d18a03a5` |
+| [64-bit libllvm-glnext.so](https://github.com/AndroidBlobs/vendor_xiaomi_umi/blob/qssi-user-10-QKQ1.191117.002-V11.0.5.0.QJBCNXM-release-keys/proprietary/vendor/lib64/libllvm-glnext.so) | ELF64 / AArch64 | 15,748,672 B | `fe89ac28a7922b457caeb97b76d1da4f7da086ab` |
+
+### Confirmed Android 5.0 dynamic-linker blocker
+
+All five 64-bit files inspected (`libEGL_adreno.so`, `libGLESv2_adreno.so`, `eglSubDriverAndroid.so`, `libgsl.so`, and `libllvm-glnext.so`) contain `DT_GNU_HASH` and do **not** contain the older SysV `DT_HASH` entry.
+
+The exact AOSP Android 5.0.0_r1 linker source only handles `DT_HASH` in its dynamic-tag switch and later rejects an object when `nbucket == 0`, with the explicit error that the library may have been built using `--hash-style=gnu`. See [AOSP android-5.0.0_r1 linker.cpp, DT_HASH handling](https://github.com/aosp-mirror/platform_bionic/blob/android-5.0.0_r1/linker/linker.cpp#L1713) and [the mandatory hash-table check](https://github.com/aosp-mirror/platform_bionic/blob/android-5.0.0_r1/linker/linker.cpp#L1893).
+
+This is a concrete static incompatibility: the unmodified Android 10 Adreno binaries cannot pass the stock Android 5.0 dynamic linker's required hash-table check. This conclusion is about the inspected vendor snapshot and the stock Lollipop linker; it does not prove that the binaries are unusable after a deliberate linker/ELF compatibility change.
+
+### Confirmed newer graphics-framework dependencies
+
+The inspected 64-bit `eglSubDriverAndroid.so` has direct dependencies on:
+
+- `vendor.qti.hardware.display.mapper@2.0.so`
+- `android.hardware.graphics.mapper@2.0.so`
+- `vendor.qti.hardware.display.mapper@3.0.so`
+- `android.hardware.graphics.mapper@3.0.so`
+- `vendor.qti.hardware.display.mapperextensions@1.1.so`
+- `libhidlbase.so`
+
+This ties the subdriver to the newer HIDL mapper stack. Android 5.0 predates HIDL, so these dependencies are not satisfied by a stock Lollipop userspace. A compatibility design would have to replace or bridge this mapper interaction; merely adding the missing hash table would not solve the complete graphics stack.
+
+The 64-bit EGL library also needs `libadreno_utils.so`, `libgsl.so`, and standard Android runtime libraries. The GLESv2 library additionally needs `libllvm-glnext.so`. The latter support libraries are present in the same vendor tree, but their ABI against Lollipop has not yet been proven.
+
+### What this changes
+
+- The question is no longer simply whether Adreno 650 blobs exist: actual 32-bit and 64-bit blobs are available in a public Android 10 Mi 10 vendor snapshot.
+- The unmodified 64-bit binaries have a verified ELF hash-format incompatibility with the stock Android 5.0 linker.
+- The EGL platform subdriver also has direct dependencies on HIDL-era mapper interfaces absent from Lollipop.
+- A practical first-desktop route may therefore require a small legacy gralloc/HWC implementation and either an ELF/linker compatibility solution or a different graphics userspace. The feasibility of adapting the proprietary driver remains open.
+
+### Limits of this audit
+
+This was static ELF parsing only. No library was loaded on a device or run against a Lollipop userspace. No symbol-by-symbol comparison against the Android 5.0 Bionic exports has been completed. The 32-bit binaries were confirmed as ARM ELF files, but their dynamic-tag compatibility has not yet been fully enumerated. The Android 10 Chinese vendor snapshot may differ from the candidate Global firmware. No binary was modified, no image was built, and no device partition was touched.
