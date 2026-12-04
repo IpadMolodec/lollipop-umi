@@ -11,7 +11,7 @@ Experimental research project exploring the feasibility of porting Android 5.0 L
 - [ ] Verify stock boot image and partition metadata
 - [ ] Determine whether a bootable Android 5.0 bring-up is technically feasible
 
-See [project status](STATUS.md), [the initial feasibility audit](docs/feasibility-audit.md), and [kernel compatibility audit](docs/kernel-compatibility.md).
+See [project status](STATUS.md), [the initial feasibility audit](docs/feasibility-audit.md), and [kernel compatibility audit](docs/kernel-compatibility.md), and [graphics compatibility audit](docs/graphics-compatibility.md).
 
 ## Safety
 
