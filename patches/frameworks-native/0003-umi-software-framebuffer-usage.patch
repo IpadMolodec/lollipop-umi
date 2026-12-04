@@ -8,16 +8,15 @@ UMI framebuffer HAL. In software-renderer mode it must request CPU
 read/write access plus HW_FB, not GPU render or hardware-composer usage.
 Leave the stock allocation flags unchanged outside the explicit UMI mode.
 ---
- services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp | 14 ++++++++++----
- 1 file changed, 10 insertions(+), 4 deletions(-)
+ services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
 
 diff --git a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
 index 0000000..0000000 100644
 --- a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
 +++ b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
-@@ -17,6 +17,7 @@
+@@ -17,0 +18,1 @@
 +#include <cutils/properties.h>
-+
 @@ -60,9 +61,15 @@ FramebufferSurface::FramebufferSurface(HWComposer& hwc, int disp,
      mName = "FramebufferSurface";
      mConsumer->setConsumerName(mName);
