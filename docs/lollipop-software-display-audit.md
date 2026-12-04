@@ -24,7 +24,7 @@ The current framebuffer/gralloc prototype is not yet a complete SurfaceFlinger g
 
 ## Next implementation order
 
-1. Add a device-scoped, explicit software-renderer selection path to the Lollipop EGL loader (or a safer supported configuration if source proves one exists).
+1. **Added:** `patches/frameworks-native/0001-umi-select-libagl-software-renderer.patch` adds a device-scoped `ro.umi.software_renderer=1` opt-in to the Lollipop EGL loader. GitHub Actions #30 and #31 successfully applied it to the exact `android-5.0.0_r1` source and checked the resulting loader code. The product property is not enabled yet.
 2. Build the exact AOSP software EGL/GLES module for ARM64 and inspect its exported symbols and undefined dependencies.
 3. Build a minimal native-window/gralloc compatibility test for the actual libagl usage contract.
 4. Integrate the SurfaceFlinger buffer-usage policy and framebuffer presentation path only after the preceding checks pass.
@@ -32,4 +32,9 @@ The current framebuffer/gralloc prototype is not yet a complete SurfaceFlinger g
 
 ## Validation boundary
 
-The current GitHub Actions checks prove host tests, exact-header compilation, and ARM64 object compilation of the framebuffer/gralloc prototype. They do not prove a linked Android shared library, a complete AOSP build, a boot image, or successful display on the phone.
+The current GitHub Actions checks prove host tests, exact-header compilation, ARM64 object compilation of the framebuffer/gralloc prototype, and clean application of the EGL-loader patch to the exact Lollipop source. They do not prove a linked Android shared library, a complete AOSP build, a boot image, or successful display on the phone.
+
+
+## Patch validation
+
+The opt-in EGL-loader patch was checked with `git apply --check` and applied cleanly against the exact AOSP `android-5.0.0_r1` frameworks/native checkout in CI #30 and #31. The patch preserves default behavior unless `ro.umi.software_renderer=1` is set. The product property remains disabled until the software renderer and gralloc/native-window contract are validated.
