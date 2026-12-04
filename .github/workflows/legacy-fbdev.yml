@@ -35,12 +35,15 @@ jobs:
           mkdir -p "$ROOT/arch/arm64/configs/vendor" "$ROOT/techpack/display/config" "$ROOT/techpack/display/msm" "$ROOT/drivers/gpu/drm"
           git -C "$ROOT" init -q
           curl -fsSL "$KERNEL/arch/arm64/configs/vendor/kona-perf_defconfig" -o "$ROOT/arch/arm64/configs/vendor/kona-perf_defconfig"
-          git -C "$ROOT" add arch/arm64/configs/vendor/kona-perf_defconfig
+          curl -fsSL "$KERNEL/arch/arm64/configs/vendor/kona_defconfig" -o "$ROOT/arch/arm64/configs/vendor/kona_defconfig"
+          git -C "$ROOT" add arch/arm64/configs/vendor/kona-perf_defconfig arch/arm64/configs/vendor/kona_defconfig
           git -C "$ROOT" apply --check "$GITHUB_WORKSPACE/patches/kernel/0001-enable-drm-fbdev-emulation.patch"
           git -C "$ROOT" apply "$GITHUB_WORKSPACE/patches/kernel/0001-enable-drm-fbdev-emulation.patch"
           git -C "$ROOT" diff --check
           git -C "$ROOT" diff -- arch/arm64/configs/vendor/kona-perf_defconfig | grep -q '+CONFIG_DRM_FBDEV_EMULATION=y'
+          git -C "$ROOT" diff -- arch/arm64/configs/vendor/kona_defconfig | grep -q '+CONFIG_DRM_FBDEV_EMULATION=y'
           grep -q 'CONFIG_DRM_FBDEV_EMULATION=y' "$ROOT/arch/arm64/configs/vendor/kona-perf_defconfig"
+          grep -q 'CONFIG_DRM_FBDEV_EMULATION=y' "$ROOT/arch/arm64/configs/vendor/kona_defconfig"
           curl -fsSL "$KERNEL/techpack/display/config/konadisp.conf" -o "$ROOT/techpack/display/config/konadisp.conf"
           curl -fsSL "$KERNEL/techpack/display/Makefile" -o "$ROOT/techpack/display/Makefile"
           curl -fsSL "$KERNEL/drivers/gpu/drm/Kconfig" -o "$ROOT/drivers/gpu/drm/Kconfig"
