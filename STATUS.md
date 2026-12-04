@@ -20,7 +20,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Kernel/userspace compatibility | 45% | Binder protocol mismatch risk identified; sync_file enabled in display config; SW_SYNC final config unresolved |
 | Graphics HAL compatibility | 25% | Adreno EGL/GLES and modern QTI display components identified by manifest; binary ABI remains unknown |
 | Boot image and partition compatibility | 30% | Current common build settings identified; exact stock image metadata still unknown |
-| Graphics, camera, audio, radio and sensor HAL plan | 5% | Main risks identified; compatibility not proven |
+| Graphics, camera, audio, radio and sensor HAL plan | 15% | Vendor manifest inventoried; Lollipop interface gaps mapped; binaries unverified |
 | Reproducible generic AOSP 5.0 build | 0% | Not started |
 | Mi 10 boot prototype | 0% | Not started |
 | Hardware validation | 0% | Not started |
@@ -28,7 +28,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 ## Latest confirmed findings
 
 - The modern SM8250 product packages QTI display allocator/composer services and mapper 3.0/4.0 implementations. These are not a drop-in replacement for the legacy graphics HAL expected by Android 5.0.
-- A public Mi 10 vendor makefile lists proprietary Adreno EGL/GLES libraries, Vulkan, QTI composer service/interface components, and Xiaomi display-feature libraries. This is a manifest-level inventory only; exact binaries, ELF dependencies, and Lollipop ABI compatibility remain unverified. See [graphics compatibility audit](docs/graphics-compatibility.md).
+- A public Mi 10 vendor makefile lists proprietary Adreno EGL/GLES libraries, Vulkan, QTI composer service/interface components, and Xiaomi display-feature libraries. This is a manifest-level inventory only; exact binaries, ELF dependencies, and Lollipop ABI compatibility remain unverified. See [graphics compatibility audit](docs/graphics-compatibility.md) and [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md).
 - The current LineageOS SM8250 common board configuration sets a 4096-byte kernel page size, includes DTB in boot.img, and selects boot header v2 for non-Virtual-A/B or v3 for Virtual-A/B. These are modern build settings, not yet verified stock-firmware metadata. See [boot image compatibility audit](docs/boot-image-compatibility.md).
 - Xiaomi's Mi 10 FAQ confirms Android 10 as the original software generation, and the firmware index lists early Android 10 Global packages from March/May/July 2020. AOSP specifies header v2 for Android 10 devices, so v2 is the leading expectation for the original stock boot image; the actual image bytes remain unparsed. Later firmware must be checked separately. See [boot image compatibility audit](docs/boot-image-compatibility.md).
 - The device tree targets Xiaomi Mi 10 `umi` / Qualcomm SM8250 (`kona`).
@@ -50,7 +50,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 3. Inspect exact stock boot image metadata from a known Mi 10 firmware build.
 4. Inspect the exact graphics binaries and their dependencies if a legally usable stock firmware image is available.
 5. Prepare and validate an isolated generic AOSP 5.0 build environment.
-6. Only after these checks, consider a non-destructive boot prototype.
+6. Inspect the legacy HAL plan and choose a minimal boot configuration.\n7. Only after these checks, consider a non-destructive boot prototype.
 
 ## Non-flashing test requirement
 
