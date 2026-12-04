@@ -13,7 +13,7 @@ These percentages measure completed engineering work inside each workstream, not
 | Target/device research | 85% | Exact stock boot image and several binary interfaces |
 | Device tree scaffold | 15% | BoardConfig, kernel, partitions and vendor rules are not validated |
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
-| Binder compatibility | 45% | Exact Lollipop headers/layout comparison and patch validation |
+| Binder compatibility | 50% | Exact Lollipop headers/layout comparison and patch validation |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
 | Graphics / display | 20% | No Lollipop-compatible allocator + panel presentation path |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
@@ -32,10 +32,12 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 ## Latest verified implementation change
 
 - Product inheritance audited against AOSP `android-5.0.0_r1`.
+- Removed the explicit `Launcher3` request; Lollipop 5.0's inherited `core.mk` already includes `Launcher2`.
+- Confirmed the Mi 10 kernel's normal Binder UAPI is protocol v8, with v7 reserved for the legacy 32-bit-only mode. Exact tag header comparison remains open.
 - Added `core_64_bit.mk` before `full_base.mk` so the later `core_minimal.mk` inheritance does not leave the target on `zygote32`.
 - This is a product-configuration correction only; no build or device boot has been tested.
 
-See `docs/product-config-audit.md`.
+See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 
 ## Milestones
 
