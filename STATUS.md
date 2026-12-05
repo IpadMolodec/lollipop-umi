@@ -301,3 +301,28 @@ Current overall estimate remains **28%**. The first-device boot milestone remain
 - Removed the unsupported copybit source/macro addition from the standalone GLES smoke. The smoke is explicitly limited to the source files present in the pinned frameworks/native checkout; it must not be described as the complete default Android 5.0 libGLES_android configuration. The AOSP Android.mk's optional Copybit path remains an integration item to resolve against the exact source tree.
 - The correction is committed as `bfc3c056b750c8826e5e4101447a1b0596a2d741`. CI #112 (run 47506839732) was queued at the time of this update.
 - Consolidation policy: use the existing single workflow as the main validation gate; do not add one-off workflows for individual symbols or repeat checks unless a real regression requires them. No overall progress increase is justified by this harness correction.
+
+
+## GLES dependency closure from CI #112 artifacts (2026-12-05)
+
+CI #112 completed successfully on both ARMv7 and ARM64. Its artifacts were downloaded and their dynamic undefined-symbol tables inspected directly. The remaining imports are now grouped by their Android 5.0 provider libraries:
+
+- `libpixelflinger`: `ggl*`, `gglGetPixelFormatTable`, `gglInit`, `gglUninit`, and the `android::ggl_*context` entry points.
+- `libutils`: `VectorImpl` and `SortedVectorImpl`.
+- `libui`: `android::Fence` constructor, destructor, and wait.
+- `libETC1`: `etc1_decode_image`, `etc1_get_encoded_data_size`.
+- `libhardware`: `hw_get_module`.
+- `liblog`: `__android_log_assert`, `__android_log_print`.
+- `libcutils`: `android_atomic_inc`, `android_atomic_dec`.
+- Bionic libc/libm/pthread: allocation, memory/string, math, and pthread symbols.
+- Android C++ runtime/compiler support: allocation operators, `__cxa_pure_virtual`, and ARMv7 division helper.
+
+The two ABI import lists are not identical: ARM64 has `ceilf`, `floorf`, and additional libm imports; ARMv7 has `__aeabi_idiv`. This is a dependency inventory, not evidence that these libraries have already been built or linked.
+
+CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-shape checks pass for both ABIs. The next engineering milestone is to build/link the actual AOSP dependency libraries and replace the `-nostdlib` smoke link with a real shared-library link. Overall progress remains 28%; no boot image or device boot exists.
+
+## CI audit consolidation
+
+- Commit `ee52e3c766f03b7c357d18b3fe11b25d43fd9901` reduces the Lollipop display integration audit from 190 lines to 56 by removing repeated source dumps and duplicate inventory scans while retaining source-patch application and product integration assertions.
+- Commit `ea4fa809a2aec04459b0f307d2b01f1991649783` corrects the audit's Make variable matcher to accept the exact AOSP `LOCAL_MODULE:=` spelling.
+- CI #113 and #114 are the validation runs for this cleanup; their final conclusions are pending at the time of this note.
