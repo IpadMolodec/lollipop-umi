@@ -54,6 +54,29 @@ include $(BUILD_SYSTEM)/node_fns.mk
 include $(BUILD_SYSTEM)/product.mk
 include $(BUILD_SYSTEM)/device.mk
 
+# product_config.mk defines this identifier validator before it calls
+# check-all-products. Keep the exact r1 helper here because the harness
+# imports product.mk/node_fns.mk directly, without running the full build.
+_ici_digits := 0 1 2 3 4 5 6 7 8 9
+_ici_alphaunderscore := \\
+    a b c d e f g h i j k l m n o p q r s t u v w x y z \\
+    A B C D E F G H I J K L M N O P Q R S T U V W X Y Z _
+define is-c-identifier
+$(strip \\
+  $(if $(1), \\
+    $(if $(filter $(addsuffix %,$(_ici_digits)),$(1)), \\
+     , \\
+      $(eval w := $(1)) \\
+      $(foreach c,$(_ici_digits) $(_ici_alphaunderscore), \\
+        $(eval w := $(subst $(c),,$(w))) \\
+       ) \\
+      $(if $(w),,TRUE) \\
+      $(eval w :=) \\
+     ) \\
+   ) \\
+ )
+endef
+
 # Use AOSP r1's own AndroidProducts.mk discovery and import functions.
 all_product_configs := $(get-all-product-makefiles)
 
