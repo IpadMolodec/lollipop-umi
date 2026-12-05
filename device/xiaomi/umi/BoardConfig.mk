@@ -8,6 +8,13 @@
 # generic_arm64 board. Keep CPU tuning generic until the exact compiler
 # support and Kryo 585 tuning flags are validated.
 
+# AOSP r1's ARM64 and secondary ARM combo makefiles both append flags
+# through a shared, unprefixed arch_variant_cflags variable. Freeze the
+# primary flag list before combo selection so the later ARMv7 include cannot
+# leak -march=armv7-a/-mfpu=neon into AArch64 compilation. Preserve any
+# flags already supplied by the build environment or product.
+TARGET_GLOBAL_CFLAGS := $(TARGET_GLOBAL_CFLAGS)
+
 TARGET_ARCH := arm64
 TARGET_ARCH_VARIANT := armv8-a
 TARGET_CPU_VARIANT := generic
