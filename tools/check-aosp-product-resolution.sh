@@ -121,11 +121,11 @@ TARGET_DEVICE := $(resolved_device)
 # Mirror the board-config discovery and inclusion logic from AOSP r1
 # core/envsetup.mk (lines 146-166). This checks the actual device tree path
 # and parses the project's BoardConfig.mk with GNU make.
-board_config_mk := \\
-    $(strip $(wildcard \\
-        $(SRC_TARGET_DIR)/board/$(TARGET_DEVICE)/BoardConfig.mk \\
-        $(shell test -d device && find device -maxdepth 4 -path '*/$(TARGET_DEVICE)/BoardConfig.mk') \\
-        $(shell test -d vendor && find vendor -maxdepth 4 -path '*/$(TARGET_DEVICE)/BoardConfig.mk') \\
+board_config_mk := \
+    $(strip $(wildcard \
+        $(SRC_TARGET_DIR)/board/$(TARGET_DEVICE)/BoardConfig.mk \
+        $(shell test -d device && find device -maxdepth 4 -path '*/$(TARGET_DEVICE)/BoardConfig.mk') \
+        $(shell test -d vendor && find vendor -maxdepth 4 -path '*/$(TARGET_DEVICE)/BoardConfig.mk') \
     ))
 ifeq ($(board_config_mk),)
 $(error AOSP r1 board discovery cannot find BoardConfig.mk for $(TARGET_DEVICE))
