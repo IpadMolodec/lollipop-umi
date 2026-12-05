@@ -112,3 +112,34 @@ Exact AOSP sources:
 The product package audit now follows the exact AOSP `android-5.0.0_r1` inheritance path from `full_base.mk` through `base.mk` to `embedded.mk`. The CI check verifies the inheritance edges and checks package names as literal whitespace-delimited tokens, avoiding regular-expression interpretation of `libstdc++`.
 
 The inherited product provides the common runtime and graphics packages checked by the workflow. The UMI product explicitly requests the additional backtrace/unwind runtime modules: `libbacktrace`, `libunwind`, `libunwind-ptrace`, and `libgccdemangle`. CI #245 passed this source-level audit. This does not substitute for running the complete AOSP product resolver: `lunch aosp_umi-eng` and a full product build remain unverified.
+
+## Real AOSP r1 product import and validation
+
+CI [run #5](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47563788317) passed on `a562e88ea014d7bfa10bdba446e2f95cd2de5253`.
+
+The dedicated harness uses the exact AOSP `android-5.0.0_r1` build repository (revision `4a9dff64eedca6108a35d68dcf5daab1749604be`) and executes its own product-discovery and graph-import functions:
+
+- `get-all-product-makefiles` discovers the UMI `AndroidProducts.mk` entry.
+- The product-selection block from `core/product_config.mk` resolves the `aosp_umi` key to `device/xiaomi/umi/aosp_umi.mk`.
+- AOSP `import-products` imports the product and its inherited product graph.
+- AOSP `check-all-products` validates the imported product metadata.
+- AOSP `resolve-short-product-name` confirms the selected product key and `PRODUCT_NAME` agree.
+
+Resolved values from the passing run:
+
+| Field | Resolved value |
+|---|---|
+| Product makefile | `device/xiaomi/umi/aosp_umi.mk` |
+| `PRODUCT_NAME` | `aosp_umi` |
+| `PRODUCT_BRAND` | `Xiaomi` |
+| `PRODUCT_DEVICE` | `umi` |
+| `PRODUCT_MODEL` | `Mi 10` |
+| Product package entries | 337 |
+| `Launcher2` in resolved package set | yes |
+
+The harness creates a temporary `build/target` symlink to the cloned AOSP build tree because the exact r1 `locales_full.mk` contains a legacy relative include of `build/target/product/languages_full.mk`. The symlink is removed on exit.
+
+**Scope boundary:** this validates the real AOSP product discovery/import/consistency functions and the inherited product graph. It does not execute the full `core/product_config.mk` under the complete Android build environment, run `lunch aosp_umi-eng`, parse every device BoardConfig dependency, prove all 337 packages have buildable providers, build a system/boot image, or demonstrate device boot.
+
+Harness: `tools/check-aosp-product-resolution.sh`
+Workflow: `.github/workflows/aosp-product-resolution.yml`
