@@ -165,3 +165,15 @@ A follow-up in CI [run #8](https://github.com/IpadMolodec/lollipop-umi/actions/r
 
 This proves the selected architecture variant names are accepted by the AOSP r1 combo tree. It does not execute the full `combo/select.mk` toolchain setup or establish that the compiler prebuilts and every board dependency are present in a complete source checkout.
 
+
+## Exact AOSP r1 ARM toolchain manifest check
+
+CI [run #9](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564149911) passed a comparison between the build-system-selected compiler versions and the projects listed in the exact `android-5.0.0_r1` manifest:
+
+| ABI | AOSP build-system GCC | Manifest project |
+|---|---:|---|
+| ARM64 primary | 4.9 | `prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9` |
+| ARMv7 secondary | 4.8 | `prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8` |
+
+The exact r1 `TARGET_linux-arm64.mk` and `TARGET_linux-arm.mk` select these versions, and the matching prebuilt projects are present in `platform/manifest`'s `default.xml`. This validates manifest selection, not the actual download, execution, or successful use of the toolchain binaries.
+
