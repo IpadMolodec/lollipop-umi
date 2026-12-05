@@ -953,6 +953,27 @@ jobs:
           }
           relink_cutils armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
           relink_cutils arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+          relink_sync() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            test -s "/tmp/libsync-$ABI.o"
+            test -s "$OUT/liblog.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libsync.so \
+              "/tmp/libsync-$ABI.o" -L"$OUT" -Wl,--no-as-needed -llog \
+              -o "/tmp/libsync.$ABI.so"
+            readelf -h "/tmp/libsync.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libsync.$ABI.so" | grep -q 'SONAME.*libsync.so'
+            readelf -d "/tmp/libsync.$ABI.so" | grep -q 'NEEDED.*liblog.so'
+            for symbol in sync_wait sync_merge sync_fence_info sync_pt_info sync_fence_info_free sw_sync_timeline_create sw_sync_timeline_inc sw_sync_fence_create; do
+              nm -D --defined-only "/tmp/libsync.$ABI.so" | grep -q " $symbol$"
+            done
+            nm -D --undefined-only "/tmp/libsync.$ABI.so" > "/tmp/libsync-$ABI-undefined.txt"
+            echo "Relinked Android 5.0 libsync with declared shared liblog dependency for $ABI"
+          }
+          relink_sync armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          relink_sync arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
 
       - name: Upload dependency-corrected Android 5.0 libcutils ELFs
         uses: actions/upload-artifact@v4
@@ -963,6 +984,18 @@ jobs:
             /tmp/umi-platform-libs/arm64/libcutils.so
             /tmp/libcutils-armv7-undefined.txt
             /tmp/libcutils-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android 5.0 libsync shared-log dependency ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libsync-aosp-r1-liblog-dependency-armv7-arm64
+          path: |
+            /tmp/libsync.armv7.so
+            /tmp/libsync.arm64.so
+            /tmp/libsync-armv7-undefined.txt
+            /tmp/libsync-arm64-undefined.txt
           if-no-files-found: error
           retention-days: 14
 
