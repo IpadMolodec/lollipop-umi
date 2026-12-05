@@ -1,11 +1,20 @@
 # Project status
 
+## Latest platform-library milestone (2026-12-05)
+
+- CI [#47550174551](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47550174551) completed successfully with all 64 steps passing.
+- Built/linked Android 5.0.0_r1 platform libraries for ARMv7 and ARM64, including `libbacktrace.so`, `libutils.so`, and `libui.so`, plus supporting graphics/runtime components.
+- Cross-compiled and linked the framebuffer `gralloc.umi.so` link-smoke ELFs for both ABIs against a minimal purpose-built `libcutils.so` provider. This validates target ELF shape and selected imports, not the complete runtime dependency closure.
+- Separately compiled the framebuffer HAL sources against Android 5.0 headers and linked a host-side smoke object with libcutils stubs. This is not a target runtime test.
+- Added [the detailed CI report](docs/ci-2026-12-05-platform-library-integration.md), including exact limits of the evidence.
+- Still not done: complete AOSP source sync/build, `lunch aosp_umi-eng`, stock boot image retrieval/parsing, boot image assembly, and phone boot. No partitions were modified.
+
 ## Source-integration hardening (2026-12-05)
 
 - Reviewed the newly added source-preparation path against the exact patch set. Found that the SurfaceFlinger framebuffer-usage patch contains zero-context hunks; the first script version used ordinary `git apply`, while the existing CI audit correctly requires `--unidiff-zero`.
 - Updated `prepare-source.sh` to use `--unidiff-zero` for that patch and preflight all seven patches before copying the device/hardware overlays or modifying AOSP source. This prevents a predictable patch mismatch from leaving a half-prepared checkout.
 - Added CI coverage for script syntax, explicit zero-context handling, and overwrite protection. The first CI attempt failed only because one assertion incorrectly expected a multi-line shell command to appear on one line; corrected that assertion in commit `6f8d694`.
-- Corrected workflow run is queued as [#47550174551](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47550174551). Its result has not yet been confirmed.
+- Corrected workflow [#47550174551](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47550174551) completed successfully: all 64 steps passed, including source-integration validation and the framebuffer patch checks.
 - No AOSP tree was synced or built in this environment, and no device image or phone-side test exists. No partitions were modified.
 
 ## Source integration milestone (2026-12-05)
