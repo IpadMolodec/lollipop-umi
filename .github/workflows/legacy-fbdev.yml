@@ -281,7 +281,28 @@ jobs:
           grep -q 'ETC1/etc1.cpp' /tmp/aosp-r1-libETC1-module.txt
           grep -q 'BUILD_SHARED_LIBRARY' /tmp/aosp-r1-libETC1-module.txt
           grep -n -B24 -A12 -E 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libui' "$UI_MK" | tee /tmp/aosp-r1-libui-module-context.txt
+          git -C "$NATIVE" rev-parse HEAD | tee /tmp/aosp-r1-frameworks-native-commit.txt
+          {
+            echo "=== frameworks/native exact checkout ==="
+            cat /tmp/aosp-r1-frameworks-native-commit.txt
+            echo "=== libETC1 device module ==="
+            cat /tmp/aosp-r1-libETC1-module.txt
+            echo "=== libui module context ==="
+            cat /tmp/aosp-r1-libui-module-context.txt
+          } > /tmp/aosp-r1-gles-module-audit.txt
           echo "Exact Android 5.0.0_r1 makefiles confirm device libETC1 is a shared module and expose the libui module's actual source/dependency declarations."
+
+      - name: Upload exact AOSP r1 GLES module audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: aosp-r1-gles-module-audit
+          path: |
+            /tmp/aosp-r1-gles-module-audit.txt
+            /tmp/aosp-r1-frameworks-native-commit.txt
+            /tmp/aosp-r1-libETC1-module.txt
+            /tmp/aosp-r1-libui-module-context.txt
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
         run: |
