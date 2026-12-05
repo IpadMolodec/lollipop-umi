@@ -1501,7 +1501,7 @@ jobs:
             aarch64/Gis_signal_frame.c aarch64/Gregs.c aarch64/Gresume.c aarch64/Gstep.c"""
           }
           for arch, extra in additions.items():
-              pattern = rf"(libunwind_la_SOURCES_{arch} = .*?{arch}/L(?:ex_tables|step)\\.c)"
+              pattern = rf"(libunwind_la_SOURCES_{arch} = .*?{arch}/L(?:ex_tables|step)\.c)"
               match = re.search(pattern, data, re.S)
               if not match:
                   raise SystemExit(f"cannot locate libunwind_la_SOURCES_{arch}")
