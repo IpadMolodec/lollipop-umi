@@ -1,3 +1,12 @@
+## Latest continuation (2026-12-06)
+
+- CI [#243](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47560321319) passed all 63 numbered workflow steps on commit `25d84906a47a9dc9e266fb52120fc64b06941995`.
+- For both ARMv7 and ARM64, the run linked Android 5.0 `libbacktrace.so`, `libutils.so`, and `libui.so`, alongside `libunwind`, `libunwind-ptrace`, STLport, and the Bionic C++ ABI provider.
+- The scoped C++/unwind provider audit passed for `libbacktrace` and `libutils`; the Android C++ imports in `libui` were also matched to its declared direct providers. This does not establish complete system-wide runtime closure.
+- The workflow uses API 21 `libc.so`/`libm.so` link-time stubs to model dependencies. They are not runtime libraries and are not intended for the device image.
+- Added [the CI report and boot-image research notes](docs/ci-2026-12-06-platform-library-link-milestone.md). Independent UMI references disagree on or describe different boot-image packaging arrangements, so header version, offsets, and DTB placement remain unverified until the exact stock `boot.img` is available.
+- Still not done: full AOSP source-tree product parse/build, `lunch aosp_umi-eng`, boot-image assembly, and actual phone boot. First boot remains **0%**. No phone partitions were modified.
+
 # Project status
 
 ## Multilib framebuffer HAL path correction (2026-12-05)
