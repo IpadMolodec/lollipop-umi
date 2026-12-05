@@ -1,5 +1,13 @@
 # Project status
 
+## Source-integration hardening (2026-12-05)
+
+- Reviewed the newly added source-preparation path against the exact patch set. Found that the SurfaceFlinger framebuffer-usage patch contains zero-context hunks; the first script version used ordinary `git apply`, while the existing CI audit correctly requires `--unidiff-zero`.
+- Updated `prepare-source.sh` to use `--unidiff-zero` for that patch and preflight all seven patches before copying the device/hardware overlays or modifying AOSP source. This prevents a predictable patch mismatch from leaving a half-prepared checkout.
+- Added CI coverage for script syntax, explicit zero-context handling, and overwrite protection. The first CI attempt failed only because one assertion incorrectly expected a multi-line shell command to appear on one line; corrected that assertion in commit `6f8d694`.
+- Corrected workflow run is queued as [#47550174551](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47550174551). Its result has not yet been confirmed.
+- No AOSP tree was synced or built in this environment, and no device image or phone-side test exists. No partitions were modified.
+
 ## Source integration milestone (2026-12-05)
 
 - Added `build/legacy/prepare-source.sh` to connect the existing UMI device tree, framebuffer/Binder support code, and first-boot patches to a clean AOSP `android-5.0.0_r1` checkout.
