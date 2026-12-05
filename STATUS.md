@@ -539,3 +539,12 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Re-linked `libhardware.so` for ARMv7 and ARM64 with the corrected AOSP 5.0 provider dependencies. Direct `DT_NEEDED` entries are `libcutils.so`, `liblog.so`, and `libdl.so`; both outputs have the expected `libhardware.so` SONAME.
 - Downloaded and inspected artifact `libhardware-aosp-r1-corrected-provider-dependencies-armv7-arm64` (ID `15932149429`). Remaining imports are the expected logging, property, libc and libdl APIs; they are not yet proven against the complete target runtime export set.
 - This closes the corrected direct-link step, not runtime HAL operation or the complete library dependency graph. Overall estimate remains **32%**; first desktop remains 0%.
+
+
+## First-boot product package cleanup (2026-12-05)
+
+- Removed `umi-fbdev-smoke` and `umi-binder-device-probe` from the default `aosp_umi` product package list. Both remain available as explicitly buildable diagnostics in their Android.mk files; neither belongs in the normal first-boot image.
+- Kept the actual display path package, `gralloc.umi`, and the software graphics dependencies in the product.
+- Documented the package boundary in `docs/product-config-audit.md`.
+- CI run [#217](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47551338364) was triggered by the product change and is still running. Its first source-integration validation step has passed; the remaining existing HAL/platform workflow steps are pending or running. This run does not parse the complete AOSP product or create a ROM.
+- No new boot/build milestone is claimed. No boot image exists, no device boot has occurred, and no partitions have been modified.
