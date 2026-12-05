@@ -415,7 +415,7 @@ jobs:
           # it log/uio.h takes its desktop fallback and redefines iovec.
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           INCLUDES="-I/tmp/bionic/libstdc++/include -I$SRC -I/tmp/frameworks-native/opengl/include -I/tmp/frameworks-native/include -I/tmp/frameworks-native/include/ui -I/tmp/frameworks-native/include/gui -I/tmp/frameworks-native/include/nativebase -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/nativebase/include -I/tmp/frameworks-native/libs/arect/include -I/tmp/system-core/include -I/tmp/system-core/include/pixelflinger -I/tmp/libhardware/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/private -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
-          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv7-a -mfpu=neon -mfloat-abi=softfp -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES  -fstrict-aliasing"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv7-a -mfpu=neon -mfloat-abi=softfp -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES -DLIBAGL_USE_GRALLOC_COPYBITS -fstrict-aliasing"
           echo "=== compiler C++ include search path ==="
           printf '' | "$CXX" -v -E -x c++ - 2>&1 | sed -n '/#include <...> search starts here:/,/End of search list./p'
           compile_one() {
@@ -444,7 +444,7 @@ jobs:
             file "/tmp/libagl-$src.o"
             readelf -h "/tmp/libagl-$src.o" | grep -E "Class:|Machine:"
           }
-          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp copybit.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
             compile_one "$src"
           done
           for src in fixed_asm.S iterators.S; do
@@ -465,7 +465,7 @@ jobs:
           test -f /tmp/bionic/libstdc++/include/new
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
           INCLUDES="-I/tmp/bionic/libstdc++/include -I$SRC -I/tmp/frameworks-native/opengl/include -I/tmp/frameworks-native/include -I/tmp/frameworks-native/include/ui -I/tmp/frameworks-native/include/gui -I/tmp/frameworks-native/include/nativebase -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/nativebase/include -I/tmp/frameworks-native/libs/arect/include -I/tmp/system-core/include -I/tmp/system-core/include/pixelflinger -I/tmp/libhardware/include -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/private -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
-          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv8-a -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES "
+          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv8-a -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES -DLIBAGL_USE_GRALLOC_COPYBITS"
           compile_one() {
             src="$1"
             source="$src"
@@ -486,7 +486,7 @@ jobs:
             file "/tmp/libagl-arm64-$src.o"
             readelf -h "/tmp/libagl-arm64-$src.o" | grep -E "Class:|Machine:"
           }
-          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp copybit.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
             compile_one "$src"
           done
 
@@ -496,14 +496,17 @@ jobs:
           ARMV7=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
           ARM64=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
           ARMV7_OBJECTS=""
-          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp copybit.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
             ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-$src.o"
           done
+          # Android 5.0.0_r1 enables LIBAGL_USE_GRALLOC_COPYBITS by default.
+          ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-copybit.cpp.o"
           ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-fixed_asm.S.o /tmp/libagl-iterators.S.o"
           ARM64_OBJECTS=""
-          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp copybit.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
             ARM64_OBJECTS="$ARM64_OBJECTS /tmp/libagl-arm64-$src.o"
           done
+          ARM64_OBJECTS="$ARM64_OBJECTS /tmp/libagl-arm64-copybit.cpp.o"
           # Keep the exported ABI narrow: egl.cpp is compiled with default
           # visibility so the public EGL entry points survive -fvisibility=hidden
           # used by the rest of libagl; all non-EGL symbols stay local.
