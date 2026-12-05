@@ -1553,16 +1553,38 @@ jobs:
             GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
             SYS_INCLUDES="-I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
             BUILD_DIR="/tmp/libunwind-build-$ABI"
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include -I$CRT_DIR $ARCH_FLAGS"
             mkdir -p "$BUILD_DIR" "/tmp/umi-platform-libs/$ABI"
+            CRTBEGIN="$BUILD_DIR/crtbegin_so.o"
+            CRTEND="$BUILD_DIR/crtend_so.o"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$CRTBEGIN"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$CRTEND"
+            test -s "$CRTBEGIN" && test -s "$CRTEND"
+            # libtool's generated link command drops LDFLAGS for this legacy
+            # libunwind release and falls back to the host CRT/libc search.
+            # Wrap only shared-link invocations so target Bionic CRT objects
+            # are used and GCC does not inject unavailable crtbegin/libc.
+            WRAPPER="$BUILD_DIR/android-cc"
+            cat > "$WRAPPER" <<EOF
+#!/bin/sh
+REAL_CC="$CC"
+CRTBEGIN="$CRTBEGIN"
+CRTEND="$CRTEND"
+for arg do
+  if [ "$arg" = "-shared" ]; then
+    exec "$REAL_CC" -nostdlib "$CRTBEGIN" "$@" "$CRTEND"
+  fi
+done
+exec "$REAL_CC" "$@"
+EOF
+            chmod +x "$WRAPPER"
             (
               cd "$BUILD_DIR"
-              # This is a cross build against Bionic headers without a complete
-              # Bionic sysroot. Autoconf's executable-link probe is therefore
-              # not meaningful; the actual target shared objects are linked
-              # below by libtool with the target compiler.
+              # Cross-build against Bionic headers without a complete sysroot.
               ac_cv_prog_cc_works=yes ac_cv_prog_cc_cross=yes \
               "$UNWIND/configure" --host="$HOST" --enable-shared --disable-static --disable-coredump \
-                CC="$CC" \
+                CC="$WRAPPER" \
                 CFLAGS="-O2 -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ $SYS_INCLUDES" \
                 CPPFLAGS="-I$UNWIND/include -I$UNWIND/include/tdep-$([ "$ABI" = armv7 ] && echo arm || echo aarch64) $SYS_INCLUDES" \
                 LDFLAGS="-nostdlib -shared"
