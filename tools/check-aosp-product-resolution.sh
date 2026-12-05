@@ -311,3 +311,46 @@ MAKE
 
 echo "Running the Android 5.0.0_r1 product discovery/import/validation functions..."
 make --no-print-directory -f "$tmpdir/Makefile" AOSP_BUILD_DIR="$AOSP_BUILD_DIR" --no-builtin-rules
+
+# The previous makefile is a deliberately scoped audit. Now exercise the
+# actual Android 5.0.0_r1 config.mk entry point used by envsetup.sh's
+# get_build_var(), which includes the real envsetup.mk, product_config.mk,
+# BoardConfig discovery, host/target combo selection, and ABI-list logic.
+run_aosp_dumpvar() {
+  local variable="$1"
+  (
+    cd "$ROOT"
+    CALLED_FROM_SETUP=true \
+      BUILD_SYSTEM=build/core \
+      TARGET_PRODUCT=aosp_umi \
+      TARGET_BUILD_VARIANT=eng \
+      make --no-print-directory -f build/core/config.mk "dumpvar-$variable"
+  )
+}
+
+echo "Running exact AOSP r1 config.mk dumpvar entry point..."
+actual_device="$(run_aosp_dumpvar TARGET_DEVICE)"
+actual_arch="$(run_aosp_dumpvar TARGET_ARCH)"
+actual_2nd_arch="$(run_aosp_dumpvar TARGET_2ND_ARCH)"
+actual_abi_list="$(run_aosp_dumpvar TARGET_CPU_ABI_LIST)"
+actual_abi_list_32="$(run_aosp_dumpvar TARGET_CPU_ABI_LIST_32_BIT)"
+actual_abi_list_64="$(run_aosp_dumpvar TARGET_CPU_ABI_LIST_64_BIT)"
+actual_cc="$(run_aosp_dumpvar TARGET_CC)"
+actual_2nd_cc="$(run_aosp_dumpvar 2ND_TARGET_CC)"
+
+[[ "$actual_device" == "umi" ]] || { echo "config.mk TARGET_DEVICE mismatch: $actual_device" >&2; exit 1; }
+[[ "$actual_arch" == "arm64" ]] || { echo "config.mk TARGET_ARCH mismatch: $actual_arch" >&2; exit 1; }
+[[ "$actual_2nd_arch" == "arm" ]] || { echo "config.mk TARGET_2ND_ARCH mismatch: $actual_2nd_arch" >&2; exit 1; }
+[[ "$actual_abi_list" == "arm64-v8a,armeabi-v7a,armeabi" ]] || { echo "config.mk ABI list mismatch: $actual_abi_list" >&2; exit 1; }
+[[ "$actual_abi_list_32" == "armeabi-v7a,armeabi" ]] || { echo "config.mk 32-bit ABI list mismatch: $actual_abi_list_32" >&2; exit 1; }
+[[ "$actual_abi_list_64" == "arm64-v8a" ]] || { echo "config.mk 64-bit ABI list mismatch: $actual_abi_list_64" >&2; exit 1; }
+[[ "$actual_cc" == "prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc" ]] || { echo "config.mk ARM64 compiler mismatch: $actual_cc" >&2; exit 1; }
+[[ "$actual_2nd_cc" == "prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8/bin/arm-linux-androideabi-gcc" ]] || { echo "config.mk ARMv7 compiler mismatch: $actual_2nd_cc" >&2; exit 1; }
+
+printf 'AOSP_R1_CONFIG_MK=PASS\\n'
+printf 'CONFIG_MK_TARGET_DEVICE=%s\\n' "$actual_device"
+printf 'CONFIG_MK_TARGET_ARCH=%s\\n' "$actual_arch"
+printf 'CONFIG_MK_TARGET_2ND_ARCH=%s\\n' "$actual_2nd_arch"
+printf 'CONFIG_MK_TARGET_CPU_ABI_LIST=%s\\n' "$actual_abi_list"
+printf 'CONFIG_MK_TARGET_CC=%s\\n' "$actual_cc"
+printf 'CONFIG_MK_2ND_TARGET_CC=%s\\n' "$actual_2nd_cc"
