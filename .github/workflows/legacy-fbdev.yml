@@ -75,7 +75,14 @@ jobs:
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/libcore \
             /tmp/libcore
+          # The Android 5.0.0_r1 libcore checkout no longer carries this
+          # legacy native header. Restore the canonical AOSP libcore copy at
+          # its pinned historical revision so CallStack.cpp sees the API it
+          # was written against.
+          curl -fsSL "https://android.googlesource.com/platform/libcore/+/9c3ab9da1444ba10f83a0f4855a17e660d732800/include/UniquePtr.h?format=TEXT" \
+            | base64 -d > /tmp/libcore/include/UniquePtr.h
           test -s /tmp/libcore/include/UniquePtr.h
+          grep -q "class UniquePtr" /tmp/libcore/include/UniquePtr.h
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/frameworks/native \
             /tmp/frameworks-native
