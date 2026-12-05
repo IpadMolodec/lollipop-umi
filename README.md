@@ -11,11 +11,16 @@ Experimental research project exploring the feasibility of porting Android 5.0 L
 - [x] Binder/sync interface and legacy build-environment audits documented
 - [x] Initial hardware HAL compatibility map documented
 - [x] Add read-only Mi 10 framebuffer probe and document the legacy gralloc/framebuffer HAL boundary
+- [x] Cross-build and link key Android 5.0 platform graphics/runtime libraries for ARMv7 and ARM64
+- [x] Validate the reproducible source integration script in CI
 - [ ] Complete kernel interfaces and legacy HAL compatibility review
 - [ ] Verify exact stock boot image and partition metadata
+- [ ] Run a complete `lunch aosp_umi-eng` and AOSP product build
 - [ ] Build a minimal ARM64 Android 5.0 system that reaches the Launcher on Mi 10
 
-The first milestone is the visible Lollipop home screen; camera, radio, fingerprint, Bluetooth, GNSS, and advanced hardware features are deferred. See the [minimal first-boot plan](docs/minimal-first-boot-plan.md) and [project status](STATUS.md), [the initial feasibility audit](docs/feasibility-audit.md), [kernel compatibility audit](docs/kernel-compatibility.md), [graphics compatibility audit](docs/graphics-compatibility.md), and [boot image compatibility audit](docs/boot-image-compatibility.md), [Binder/sync compatibility audit](docs/binder-sync-compatibility.md), and [build environment audit](docs/build-environment.md), [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md), and [graphics HAL dependency map](docs/graphics-hal-dependency-map.md), plus the [exact Lollipop software display audit](docs/lollipop-software-display-audit.md).
+The successful [platform-library CI milestone](docs/ci-2026-12-05-platform-library-integration.md) produced target-architecture library artifacts; it is not a complete Android system or bootable ROM.
+
+The first milestone is the visible Lollipop home screen; camera, radio, fingerprint, Bluetooth, GNSS, and advanced hardware features are deferred. See the [minimal first-boot plan](docs/minimal-first-boot-plan.md), [project status](STATUS.md), [initial feasibility audit](docs/feasibility-audit.md), [kernel compatibility audit](docs/kernel-compatibility.md), [graphics compatibility audit](docs/graphics-compatibility.md), [boot image compatibility audit](docs/boot-image-compatibility.md), [Binder/sync compatibility audit](docs/binder-sync-compatibility.md), [build environment audit](docs/build-environment.md), [hardware HAL compatibility audit](docs/hardware-hal-compatibility.md), [graphics HAL dependency map](docs/graphics-hal-dependency-map.md), and [exact Lollipop software display audit](docs/lollipop-software-display-audit.md).
 
 ## First-test constraint
 
