@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "Usage: $0 /path/to/platform/build(android-5.0.0_r1)" >&2
+  exit 2
+fi
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+AOSP_BUILD_DIR="$(cd "$1" && pwd)"
+
+for required in \
+  "$AOSP_BUILD_DIR/core/node_fns.mk" \
+  "$AOSP_BUILD_DIR/core/product.mk" \
+  "$AOSP_BUILD_DIR/core/device.mk" \
+  "$AOSP_BUILD_DIR/core/product_config.mk" \
+  "$AOSP_BUILD_DIR/target/product/AndroidProducts.mk" \
+  "$ROOT/device/xiaomi/umi/AndroidProducts.mk" \
+  "$ROOT/device/xiaomi/umi/aosp_umi.mk"; do
+  test -s "$required" || {
+    echo "Missing required product-resolution input: $required" >&2
+    exit 1
+  }
+done
+
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+
+cat > "$tmpdir/Makefile" <<'MAKE'
+empty :=
+space := $(empty) $(empty)
+
+AOSP_BUILD_DIR ?=
+SRC_TARGET_DIR := $(AOSP_BUILD_DIR)/target
+BUILD_SYSTEM := $(AOSP_BUILD_DIR)/core
+TARGET_PRODUCT := aosp_umi
+
+include $(BUILD_SYSTEM)/node_fns.mk
+include $(BUILD_SYSTEM)/product.mk
+include $(BUILD_SYSTEM)/device.mk
+
+# Use AOSP r1's own AndroidProducts.mk discovery and import functions.
+all_product_configs := $(get-all-product-makefiles)
+
+# This is the product-selection logic from AOSP r1 product_config.mk.
+current_product_makefile :=
+all_product_makefiles :=
+$(foreach f, $(all_product_configs),\
+    $(eval _cpm_words := $(subst :,$(space),$(f)))\
+    $(eval _cpm_word1 := $(word 1,$(_cpm_words)))\
+    $(eval _cpm_word2 := $(word 2,$(_cpm_words)))\
+    $(if $(_cpm_word2),\
+        $(eval all_product_makefiles += $(_cpm_word2))\
+        $(if $(filter $(TARGET_PRODUCT),$(_cpm_word1)),\
+            $(eval current_product_makefile += $(_cpm_word2)),),\
+        $(eval all_product_makefiles += $(f))\
+        $(if $(filter $(TARGET_PRODUCT),$(basename $(notdir $(f)))),\
+            $(eval current_product_makefile += $(f)),)))
+current_product_makefile := $(strip $(current_product_makefile))
+
+ifeq ($(current_product_makefile),)
+$(error AOSP r1 cannot locate product "$(TARGET_PRODUCT)")
+endif
+ifneq (1,$(words $(current_product_makefile)))
+$(error AOSP r1 product "$(TARGET_PRODUCT)" is ambiguous: $(current_product_makefile))
+endif
+
+$(call import-products,$(current_product_makefile))
+$(check-all-products)
+
+INTERNAL_PRODUCT := $(call resolve-short-product-name,$(TARGET_PRODUCT))
+ifneq ($(current_product_makefile),$(INTERNAL_PRODUCT))
+$(error PRODUCT_NAME mismatch: $(current_product_makefile) != $(INTERNAL_PRODUCT))
+endif
+
+resolved_name := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_NAME)
+resolved_brand := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_BRAND)
+resolved_device := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_DEVICE)
+resolved_model := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_MODEL)
+resolved_packages := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_PACKAGES)
+
+ifneq ($(resolved_name),aosp_umi)
+$(error Unexpected PRODUCT_NAME: "$(resolved_name)")
+endif
+ifneq ($(resolved_brand),Xiaomi)
+$(error Unexpected PRODUCT_BRAND: "$(resolved_brand)")
+endif
+ifneq ($(resolved_device),umi)
+$(error Unexpected PRODUCT_DEVICE: "$(resolved_device)")
+endif
+ifeq ($(filter Launcher2,$(resolved_packages)),)
+$(error Launcher2 is absent from the resolved product package set)
+endif
+
+$(info AOSP_R1_PRODUCT_RESOLUTION=PASS)
+$(info PRODUCT_MAKEFILE=$(current_product_makefile))
+$(info PRODUCT_NAME=$(resolved_name))
+$(info PRODUCT_BRAND=$(resolved_brand))
+$(info PRODUCT_DEVICE=$(resolved_device))
+$(info PRODUCT_MODEL=$(resolved_model))
+$(info PRODUCT_PACKAGES_COUNT=$(words $(resolved_packages)))
+$(info LAUNCHER2_IN_RESOLVED_PACKAGES=yes)
+MAKE
+
+echo "Running the Android 5.0.0_r1 product discovery/import/validation functions..."
+make --no-print-directory -f "$tmpdir/Makefile" AOSP_BUILD_DIR="$AOSP_BUILD_DIR" --no-builtin-rules
