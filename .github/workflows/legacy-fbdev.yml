@@ -777,6 +777,19 @@ jobs:
           }
           build_hardware_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           build_hardware_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+      - name: Upload Android 5 platform library target ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-5-platform-libs-armv7-arm64
+          path: |
+            /tmp/libsync.armv7.so
+            /tmp/libsync.arm64.so
+            /tmp/libhardware.armv7.so
+            /tmp/libhardware.arm64.so
+            /tmp/libhardware-armv7-undefined.txt
+            /tmp/libhardware-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
       - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
         run: |
           set -euxo pipefail
