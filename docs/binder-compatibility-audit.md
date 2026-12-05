@@ -74,3 +74,19 @@ Sources:
   https://github.com/aosp-mirror/platform_bionic/blob/android-5.0.0_r1/libc/kernel/uapi/linux/binder.h
 - Pinned Mi 10 kernel Binder header:
   https://github.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/blob/f3d39dae3253e7f8bb623eb83a146088f3174148/include/uapi/linux/android/binder.h
+
+## Runtime diagnostic prepared for the first temporary boot
+
+A minimal target-side utility, `umi-binder-device-probe`, has been added at
+`hardware/xiaomi/umi/tests/binder_device_probe.cpp` and included in the
+`aosp_umi` product. It performs only these operations:
+
+1. Opens `/dev/binder` read-only.
+2. Issues `BINDER_VERSION`.
+3. Compares the kernel-reported protocol with the Android 5.0 userspace header.
+4. Exits with a distinct status for open failure, ioctl failure, or protocol mismatch.
+
+It does not issue Binder transactions, register services, or change device state.
+The source is being cross-compiled for ARMv7 and ARM64 in CI #213. This is a
+prepared diagnostic executable, not a completed runtime test; the first
+execution must wait until a safe temporary boot environment exists.
