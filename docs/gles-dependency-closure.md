@@ -73,6 +73,30 @@ remaining external imports still include Android platform services and Bionic/C+
 symbols. No complete `libGLES_android.so`, AOSP system image, `boot.img`, or device boot
 has been produced.
 
+### Undefined-import triage from the #107 artifacts
+
+The combined ARMv7 and ARM64 objects were downloaded and their actual `nm --undefined-only`
+reports inspected. The remaining imports now identify the next closure work precisely:
+
+| Symbol family | Provider to build/link from Android 5.0 sources |
+|---|---|
+| `android::VectorImpl`, `android::SortedVectorImpl` | `libutils` |
+| `android::Fence` constructors/destructor/wait | `libui` |
+| `__android_log_assert`, `__android_log_print` | `liblog` |
+| `android_atomic_*`, `ashmem_create_region`, `android_memset16/32` | `libcutils` |
+| `hw_get_module` | `libhardware` |
+| `__sF`, allocation, pthread, math, file and time symbols | matching Bionic libc/libm/pthread runtime |
+| `__cxa_*`, `__dso_handle`, C++ new/delete | matching Android 5.0 C++ runtime/toolchain support |
+
+ARMv7 also reports `qemu_add_mapping`; this is not present in the ARM64 list and must be
+traced to its exact source/provider before being classified as resolved. Do not paper over it
+with a dummy definition.
+
+The next implementation block should prioritize genuine target `libutils` and `libui` closure,
+then `liblog`, `libcutils`, and `libhardware`. Bionic and the C++ runtime remain a separate
+final-link boundary. These imports are not errors in the relocatable-object milestone; they are
+expected unresolved external references at this stage.
+
 ## Exact AOSP r1 module audit (CI #116)
 
 - Workflow run [#116](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47508069767) completed successfully.
