@@ -461,3 +461,11 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Compared the target module declarations in AOSP `platform/system/core` tag `android-5.0.0_r1` for `liblog`, `libcutils`, `libsync`, `libutils`, and `libbacktrace`.
 - Recorded the actual target source lists and declared shared/static dependencies in [docs/libui-shared-elf-audit.md](docs/libui-shared-elf-audit.md). This confirms the current CI providers are deliberately partial: `liblog` is currently only its write provider; `libcutils` is a subset; `libsync` still needs its declared `liblog` dependency; and `libutils` requires its full device source set, STLPort configuration, and the backtrace/unwind subtree.
 - No source compilation or new runtime DSO is claimed by this source audit. The next implementation should build full target providers against these exact declarations rather than growing the current hand-selected object lists blindly. Overall remains 29%; first desktop remains 0%.
+
+
+## CI #183: corrected libhardware provider link (2026-12-05)
+
+- GitHub Actions [#183](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47520221793) completed successfully; all workflow steps passed.
+- Re-linked `libhardware.so` for ARMv7 and ARM64 with the corrected AOSP 5.0 provider dependencies. Direct `DT_NEEDED` entries are `libcutils.so`, `liblog.so`, and `libdl.so`; both outputs have the expected `libhardware.so` SONAME.
+- Downloaded and inspected artifact `libhardware-aosp-r1-corrected-provider-dependencies-armv7-arm64` (ID `15932149429`). Remaining imports are the expected logging, property, libc and libdl APIs; they are not yet proven against the complete target runtime export set.
+- This closes the corrected direct-link step, not runtime HAL operation or the complete library dependency graph. Overall estimate remains **32%**; first desktop remains 0%.
