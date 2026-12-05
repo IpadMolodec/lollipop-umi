@@ -451,6 +451,55 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Build exact Android 5.0 liblog write provider for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          build_liblog_abi() {
+            ABI="$1"
+            CC="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            INCLUDES="-I$CORE/include -I$CORE/liblog/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -DFAKE_LOG_DEVICE=0 -DHAVE_PTHREADS=1"
+            test -s "$CORE/liblog/Android.mk"
+            grep -q 'liblog_sources := logd_write.c' "$CORE/liblog/Android.mk"
+            echo "=== compiling exact AOSP r1 liblog/logd_write.c for $ABI ==="
+            "$CC" $FLAGS $INCLUDES -c "$CORE/liblog/logd_write.c" -o "/tmp/liblog-$ABI-logd_write.o"
+            readelf -h "/tmp/liblog-$ABI-logd_write.o" | grep -q "Machine:.*$ARCH"
+            nm --defined-only "/tmp/liblog-$ABI-logd_write.o" | tee "/tmp/liblog-$ABI-exports.txt"
+            nm --undefined-only "/tmp/liblog-$ABI-logd_write.o" | tee "/tmp/liblog-$ABI-imports.txt"
+            grep -q '__android_log_print' "/tmp/liblog-$ABI-exports.txt"
+            grep -q '__android_log_assert' "/tmp/liblog-$ABI-exports.txt"
+            grep -q '__android_log_write' "/tmp/liblog-$ABI-exports.txt"
+            file "/tmp/liblog-$ABI-logd_write.o"
+          }
+          build_liblog_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          build_liblog_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 liblog write provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: liblog-aosp-r1-write-provider-objects
+          path: |
+            /tmp/liblog-armv7-logd_write.o
+            /tmp/liblog-arm64-logd_write.o
+            /tmp/liblog-armv7-exports.txt
+            /tmp/liblog-arm64-exports.txt
+            /tmp/liblog-armv7-imports.txt
+            /tmp/liblog-arm64-imports.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
         run: |
           set -euxo pipefail
