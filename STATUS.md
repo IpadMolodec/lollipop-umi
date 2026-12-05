@@ -383,3 +383,12 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - The framebuffer/gralloc sanitizer checks, Binder UAPI comparison, HAL cross-compilation, and framebuffer smoke-client cross-compilation also passed.
 - Artifact set for this run includes libetc1-target-elf-smoke, libui-aosp-r1-target-objects, libutils-aosp-r1-vector-provider-objects, liblog-aosp-r1-write-provider-objects, libgles-android-target-elf-link-smoke, libpixelflinger-aosp-r1-target-objects, lollipop-umi-combined-software-graphics, and gralloc-umi-target-elf-link-smoke.
 - Still outstanding: a complete AOSP 5.0 build environment, full target dependency DSOs with resolved imports, kernel/device integration, boot image generation, and first fastboot boot. No boot image or device boot exists; no partition write has been performed. Overall progress remains 28%; first desktop remains 0%.
+
+
+## libui provider build checkpoint (2026-12-05)
+
+- The expanded CI run on commit `6dc995e265d57bd562add080e321a22a50e98315` reached the new Android 5.0 `libutils` provider step after 38 earlier steps had completed, but that step failed on its first ARMv7 source: `RefBase.cpp`.
+- Failure cause: the legacy `system/core/include/log/uio.h` fallback redeclared `struct iovec` after Bionic had already supplied it through `sys/uio.h`. This was a build-configuration mismatch, not a missing implementation or device-side failure.
+- Corrected the target compile flags to define `HAVE_SYS_UIO_H`, selecting the Bionic `sys/uio.h` interface that the Android target actually provides. The undefined-symbol report is also now demangled with `nm -C`.
+- Fix commit: `943cef82ec0518688c6baca1867791b236bb96c8`. A follow-up Actions run for this exact commit has not yet been confirmed, so the libutils/libui aggregate remains unverified.
+- No new `libui.so`, boot image, or device boot was produced. Overall engineering progress remains 28%; first desktop remains 0%.
