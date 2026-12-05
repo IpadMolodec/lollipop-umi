@@ -1760,11 +1760,11 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libbacktrace.so \
               "$CRTBEGIN" $OBJECTS \
               -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed \
-              -lunwind-ptrace -lunwind -lcutils -ldl -lgccdemangle -lstlport -lstdc++ \
+              -lunwind-ptrace -lunwind -lcutils -ldl -lgccdemangle -lstlport -lstdc++ -lc -lm \
               "$CRTEND" -o "$OUT"
             readelf -h "$OUT" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT" | grep -q 'SONAME.*libbacktrace.so'
-            for dep in libunwind-ptrace.so libunwind.so libcutils.so libdl.so libgccdemangle.so libstlport.so libstdc++.so; do
+            for dep in libunwind-ptrace.so libunwind.so libcutils.so libdl.so libgccdemangle.so libstlport.so libstdc++.so libc.so libm.so; do
               readelf -d "$OUT" | grep -q "NEEDED.*$dep"
             done
             nm -D --undefined-only "$OUT" > "/tmp/libbacktrace-$ABI-undefined.txt"
@@ -1832,12 +1832,12 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libutils.so \
               "/tmp/libutils-$ABI-crtbegin_so.o" $OBJECTS \
               -L"$OUT" -Wl,--no-as-needed \
-              -lbacktrace -lcutils -ldl -llog -lstlport -lstdc++ \
+              -lbacktrace -lcutils -ldl -llog -lstlport -lstdc++ -lc -lm \
               "/tmp/libutils-$ABI-crtend_so.o" \
               -o "$OUT/libutils.so"
             readelf -h "$OUT/libutils.so" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT/libutils.so" | grep -q 'SONAME.*libutils.so'
-            for dep in libbacktrace.so libcutils.so libdl.so liblog.so libstlport.so libstdc++.so; do
+            for dep in libbacktrace.so libcutils.so libdl.so liblog.so libstlport.so libstdc++.so libc.so libm.so; do
               readelf -d "$OUT/libutils.so" | grep -q "NEEDED.*$dep"
             done
             nm -D --defined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-exports.txt"
