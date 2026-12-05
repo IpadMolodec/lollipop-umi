@@ -1940,10 +1940,10 @@ jobs:
             UI_OBJECTS=""
             for obj in /tmp/libui-"$ABI"-*.o; do case "$obj" in "/tmp/libui-$ABI-aggregate.o"|"$CRTBEGIN"|"$CRTEND") continue ;; esac; UI_OBJECTS="$UI_OBJECTS $obj"; done
             test "$(echo "$UI_OBJECTS" | wc -w)" -ge 10
-            "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" "$CRTBEGIN" $UI_OBJECTS -Wl,--no-as-needed -lcutils -llog -lutils "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" "$CRTEND" -o "/tmp/libui.$ABI.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" "$CRTBEGIN" $UI_OBJECTS -Wl,--no-as-needed -lcutils -llog -lutils "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" -lstdc++ -lc -lm "$CRTEND" -o "/tmp/libui.$ABI.so"
             readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
             readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
-            for dependency in libcutils.so liblog.so libutils.so libhardware.so libsync.so; do readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"; done
+            for dependency in libcutils.so liblog.so libutils.so libhardware.so libsync.so libstdc++.so libc.so libm.so; do readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"; done
             nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
             # Undefined entries are normal for a DSO: the dynamic linker resolves them
             # from DT_NEEDED providers. Reject only Android C++ imports absent from
