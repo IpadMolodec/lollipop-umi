@@ -1483,6 +1483,62 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Cross-compile exact Android 5.0 libbacktrace sources for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          UNWIND=/tmp/libunwind
+          git ls-remote --exit-code https://android.googlesource.com/platform/external/libunwind refs/tags/android-5.0.0_r1
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/external/libunwind "$UNWIND"
+          test -s "$UNWIND/include/libunwind.h"
+          test -s "$UNWIND/include/libunwind-ptrace.h"
+          SOURCES="BacktraceImpl.cpp BacktraceMap.cpp BacktraceThread.cpp UnwindCurrent.cpp UnwindMap.cpp UnwindPtrace.cpp"
+          build_backtrace_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/libbacktrace/include -I$CORE/libbacktrace -I$CORE/libcutils/include -I$CORE/liblog/include -I$UNWIND/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            CXXFLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -include $CONFIG"
+            CFLAGS="-std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -include $CONFIG"
+            mkdir -p "/tmp/libbacktrace-$ABI"
+            for src in $SOURCES; do
+              obj="/tmp/libbacktrace-$ABI-${src%.cpp}.o"
+              echo "=== exact AOSP r1 libbacktrace/$src ($ABI) ==="
+              "$CXX" $CXXFLAGS $INCLUDES -c "$CORE/libbacktrace/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+            "$CC" $CFLAGS $INCLUDES -c "$CORE/libbacktrace/thread_utils.c" -o "/tmp/libbacktrace-$ABI-thread_utils.o"
+            readelf -h "/tmp/libbacktrace-$ABI-thread_utils.o" | grep -q "Machine:.*$ARCH"
+            test "$(find "/tmp" -maxdepth 1 -name "libbacktrace-$ABI-*.o" | wc -l)" -eq 7
+            file /tmp/libbacktrace-"$ABI"-*.o
+          }
+          build_backtrace_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          build_backtrace_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 libbacktrace target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbacktrace-aosp-r1-target-objects-armv7-arm64
+          path: |
+            /tmp/libbacktrace-armv7-*.o
+            /tmp/libbacktrace-arm64-*.o
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
