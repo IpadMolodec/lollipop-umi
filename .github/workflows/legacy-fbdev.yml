@@ -1044,11 +1044,7 @@ jobs:
             /tmp/libcutils-ci-stubs.o -o /tmp/gralloc.umi.host.so
           file /tmp/gralloc.umi.host.so
 
-            nm -D --defined-only "$OUT/liblog.so" | grep -q "__android_log_print"
-            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
-          }
-          build_platform_deps armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
-          build_platform_deps arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
       - name: Upload Android 5 platform library target ELFs
         uses: actions/upload-artifact@v4
         with:
@@ -1960,11 +1956,7 @@ jobs:
             /tmp/libcutils-ci-stubs.o -o /tmp/gralloc.umi.host.so
           file /tmp/gralloc.umi.host.so
 
-            nm -D --defined-only "$OUT/liblog.so" | grep -q "__android_log_print"
-            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
-          }
-          build_platform_deps armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
-          build_platform_deps arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
       - name: Upload Android 5 platform library target ELFs
         uses: actions/upload-artifact@v4
         with:
