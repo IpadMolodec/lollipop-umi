@@ -31,6 +31,17 @@ jobs:
           test -s /tmp/aosp-build/core/product.mk
           git -C /tmp/aosp-build rev-parse HEAD
 
+      - name: Verify the AOSP r1 ARM toolchains are in the pinned manifest
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/manifest /tmp/aosp-manifest
+          manifest=/tmp/aosp-manifest/default.xml
+          grep -F 'path="prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9"' "$manifest"
+          grep -F 'path="prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8"' "$manifest"
+          grep -F 'TARGET_GCC_VERSION := 4.9' /tmp/aosp-build/core/combo/TARGET_linux-arm64.mk
+          grep -F 'TARGET_GCC_VERSION := 4.8' /tmp/aosp-build/core/combo/TARGET_linux-arm.mk
+
       - name: Run the real AOSP r1 product resolver
         run: |
           set -euxo pipefail
