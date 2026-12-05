@@ -88,9 +88,14 @@ reports inspected. The remaining imports now identify the next closure work prec
 | `__sF`, allocation, pthread, math, file and time symbols | matching Bionic libc/libm/pthread runtime |
 | `__cxa_*`, `__dso_handle`, C++ new/delete | matching Android 5.0 C++ runtime/toolchain support |
 
-ARMv7 also reports `qemu_add_mapping`; this is not present in the ARM64 list and must be
-traced to its exact source/provider before being classified as resolved. Do not paper over it
-with a dummy definition.
+ARMv7 also reports `qemu_add_mapping`. Its provider is now traced to the exact Android
+5.0-era `hardware/libhardware_legacy/qemu_tracing/qemu_tracing.c` source, which is included
+by the `libhardware_legacy` module's makefile. This is the emulator's QEMU symbol-tracing
+hook, not a Mi 10 hardware interface. The AOSP non-tiny `libpixelflinger` build enables
+`WITH_LIB_HARDWARE` and declares `libhardware_legacy` as a shared dependency, so the
+reference is expected to be satisfied by that separate runtime library. It must not be
+stubbed or folded into the renderer. The ARM64 build uses its separate Arm64 assembler path,
+which explains why this ARM-only symbol does not appear there.
 
 The current implementation block now adds an exact AOSP r1 ARMv7/ARM64 compile of
 `libutils/SharedBuffer.cpp` and `libutils/VectorImpl.cpp`. These two translation units contain
