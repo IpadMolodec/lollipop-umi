@@ -1602,7 +1602,7 @@ jobs:
             readelf -h "$OUT/libstlport.so" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT/libstlport.so" | grep -q 'SONAME.*libstlport.so'
             nm -D --defined-only "$OUT/libstlport.so" > "$BUILD/exports.txt"
-            grep -q '__cxa' "$BUILD/exports.txt"
+            c++filt < "$BUILD/exports.txt" | grep -q 'std::'
             echo "Built exact AOSP r1 libstlport.so for $ABI"
           }
           link_backtrace_abi() {
