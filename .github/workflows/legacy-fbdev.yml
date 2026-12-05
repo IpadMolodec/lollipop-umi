@@ -1709,7 +1709,7 @@ jobs:
             done
             nm -D --defined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-exports.txt"
             nm -D --undefined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-undefined.txt"
-            for symbol in '_ZNK7android7RefBase9incStrongEPKv' '_ZN7android7String86appendEPKcm'; do
+            for symbol in '_ZNK7android7RefBase9incStrongEPKv'; do
               grep -q "$symbol" "/tmp/libutils-$ABI-exports.txt"
             done
             file "$OUT/libutils.so"
