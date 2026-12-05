@@ -1018,6 +1018,72 @@ jobs:
           readelf -h /tmp/fbdev-smoke.arm64.o | grep -q "Machine:.*AArch64"
           file /tmp/fbdev-smoke.armv7.o /tmp/fbdev-smoke.arm64.o
 
+      - name: Build Android 5.0 libutils providers and aggregate libui for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          build_ui_runtime_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/libutils/include -I$CORE/libbacktrace/include -I$CORE/libcutils/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DDEBUG_REFS=0"
+            PROVIDERS="RefBase SharedBuffer String8 String16 Threads Unicode Static CallStack VectorImpl"
+            for src in $PROVIDERS; do
+              test -s "$CORE/libutils/$src.cpp"
+              echo "=== exact AOSP r1 libutils/$src.cpp ($ABI) ==="
+              if ! "$CXX" $FLAGS $INCLUDES -c "$CORE/libutils/$src.cpp" -o "/tmp/libutils-$ABI-$src.o" >"/tmp/libutils-$ABI-$src.log" 2>&1; then
+                cat "/tmp/libutils-$ABI-$src.log"
+                return 1
+              fi
+              cat "/tmp/libutils-$ABI-$src.log"
+              readelf -h "/tmp/libutils-$ABI-$src.o" | grep -q "Machine:.*$ARCH"
+            done
+            UI_OBJECTS=$(printf '/tmp/libui-%s-%s.o ' "$ABI" Fence)
+            for obj in /tmp/libui-"$ABI"-*.o; do UI_OBJECTS="$UI_OBJECTS $obj"; done
+            RUNTIME_OBJECTS=""
+            for src in $PROVIDERS; do RUNTIME_OBJECTS="$RUNTIME_OBJECTS /tmp/libutils-$ABI-$src.o"; done
+            # Keep the aggregate relocatable: libcutils, liblog, libhardware, libsync,
+            # Bionic and backtrace imports are intentionally audited at the next link stage.
+            "$CXX" -nostdlib -Wl,-r $UI_OBJECTS $RUNTIME_OBJECTS -o "/tmp/libui-$ABI-aggregate.o"
+            readelf -h "/tmp/libui-$ABI-aggregate.o" | grep -q "Machine:.*$ARCH"
+            nm -C --defined-only "/tmp/libui-$ABI-aggregate.o" > "/tmp/libui-$ABI-aggregate-exports.txt"
+            nm -u "/tmp/libui-$ABI-aggregate.o" > "/tmp/libui-$ABI-aggregate-undefined.txt"
+            grep -q 'android::RefBase::incStrong' "/tmp/libui-$ABI-aggregate-exports.txt"
+            grep -q 'android::Mutex::lock' "/tmp/libui-$ABI-aggregate-exports.txt"
+            grep -q 'android::String8::append' "/tmp/libui-$ABI-aggregate-exports.txt"
+            if grep -q 'android::VectorImpl::finish_vector' "/tmp/libui-$ABI-aggregate-undefined.txt"; then
+              echo "VectorImpl provider was not resolved in $ABI aggregate"
+              exit 1
+            fi
+          }
+          build_ui_runtime_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_ui_runtime_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload aggregated libui and libutils provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libui-libutils-aggregate-armv7-arm64
+          path: |
+            /tmp/libui-armv7-aggregate.o
+            /tmp/libui-arm64-aggregate.o
+            /tmp/libui-armv7-aggregate-exports.txt
+            /tmp/libui-arm64-aggregate-exports.txt
+            /tmp/libui-armv7-aggregate-undefined.txt
+            /tmp/libui-arm64-aggregate-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
