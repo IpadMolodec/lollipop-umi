@@ -1685,6 +1685,50 @@ jobs:
             c++filt < "$BUILD/exports.txt" | grep -q 'std::'
             echo "Built exact AOSP r1 libstlport.so for $ABI"
           }
+          build_bionic_libstdcxx_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-O2 -Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            BUILD="/tmp/libstdcxx-build-$ABI"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            mkdir -p "$BUILD" "$OUT"
+            OBJECTS=""
+            for src in __cxa_guard __cxa_pure_virtual new libc_logging; do
+              obj="$BUILD/$src.o"
+              "$CXX" $FLAGS $INCLUDES -c "$BIONIC/libc/bionic/$src.cpp" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include $ARCH_FLAGS"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$BUILD/crtbegin_so.o"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$BUILD/crtend_so.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libstdc++.so \
+              "$BUILD/crtbegin_so.o" $OBJECTS "$BUILD/crtend_so.o" \
+              -o "$OUT/libstdc++.so"
+            readelf -h "$OUT/libstdc++.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/libstdc++.so" | grep -q 'SONAME.*libstdc++.so'
+            if [ "$ABI" = armv7 ]; then
+              NEW_SYMBOL="_Znwj"
+            else
+              NEW_SYMBOL="_Znwm"
+            fi
+            nm -D --defined-only "$OUT/libstdc++.so" | awk '{print $NF}' | grep -Fx "$NEW_SYMBOL"
+            nm -D --defined-only "$OUT/libstdc++.so" | awk '{print $NF}' | grep -Fx "_ZdlPv"
+            echo "Built exact Android 5.0 Bionic libstdc++ symbol provider for $ABI"
+          }
           link_backtrace_abi() {
             ABI="$1"
             CXX="$2"
@@ -1696,6 +1740,7 @@ jobs:
               ARCH_FLAGS="-march=armv8-a"
             fi
             build_stlport_abi "$ABI" "$CXX" "$CC" "$ARCH"
+            build_bionic_libstdcxx_abi "$ABI" "$CXX" "$CC" "$ARCH"
             GCC_INCLUDE="$("$CC" -print-file-name=include)"
             GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
             CRT_DIR="$BIONIC/libc/arch-common/bionic"
@@ -1714,11 +1759,11 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libbacktrace.so \
               "$CRTBEGIN" $OBJECTS \
               -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed \
-              -lunwind-ptrace -lunwind -lcutils -ldl -lgccdemangle -lstlport \
+              -lunwind-ptrace -lunwind -lcutils -ldl -lgccdemangle -lstlport -lstdc++ \
               "$CRTEND" -o "$OUT"
             readelf -h "$OUT" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT" | grep -q 'SONAME.*libbacktrace.so'
-            for dep in libunwind-ptrace.so libunwind.so libcutils.so libdl.so libgccdemangle.so libstlport.so; do
+            for dep in libunwind-ptrace.so libunwind.so libcutils.so libdl.so libgccdemangle.so libstlport.so libstdc++.so; do
               readelf -d "$OUT" | grep -q "NEEDED.*$dep"
             done
             nm -D --undefined-only "$OUT" > "/tmp/libbacktrace-$ABI-undefined.txt"
@@ -1774,6 +1819,7 @@ jobs:
             test -s "$OUT/liblog.so"
             test -s "$OUT/libdl.so"
             test -s "$OUT/libstlport.so"
+            test -s "$OUT/libstdc++.so"
             GCC_INCLUDE="$("$CC" -print-file-name=include)"
             GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
             CRT_DIR="$BIONIC/libc/arch-common/bionic"
@@ -1783,12 +1829,12 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libutils.so \
               "/tmp/libutils-$ABI-crtbegin_so.o" $OBJECTS \
               -L"$OUT" -Wl,--no-as-needed \
-              -lbacktrace -lcutils -ldl -llog -lstlport \
+              -lbacktrace -lcutils -ldl -llog -lstlport -lstdc++ \
               "/tmp/libutils-$ABI-crtend_so.o" \
               -o "$OUT/libutils.so"
             readelf -h "$OUT/libutils.so" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT/libutils.so" | grep -q 'SONAME.*libutils.so'
-            for dep in libbacktrace.so libcutils.so libdl.so liblog.so libstlport.so; do
+            for dep in libbacktrace.so libcutils.so libdl.so liblog.so libstlport.so libstdc++.so; do
               readelf -d "$OUT/libutils.so" | grep -q "NEEDED.*$dep"
             done
             nm -D --defined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-exports.txt"
@@ -1829,13 +1875,13 @@ jobs:
             UTILS_IMPORTS="/tmp/$ABI-libutils-cxx-imports.txt"
             UNRESOLVED="/tmp/$ABI-platform-unresolved-cxx-imports.txt"
             : > "$BACKTRACE_PROVIDERS"
-            for provider in libunwind-ptrace.so libunwind.so libstlport.so libgccdemangle.so libcutils.so; do
+            for provider in libunwind-ptrace.so libunwind.so libstlport.so libstdc++.so libgccdemangle.so libcutils.so; do
               test -s "$OUT/$provider"
               nm -D --defined-only "$OUT/$provider" | awk '{print $NF}' >> "$BACKTRACE_PROVIDERS"
             done
             sort -u "$BACKTRACE_PROVIDERS" -o "$BACKTRACE_PROVIDERS"
             : > "$UTILS_PROVIDERS"
-            for provider in libbacktrace.so libcutils.so liblog.so libstlport.so; do
+            for provider in libbacktrace.so libcutils.so liblog.so libstlport.so libstdc++.so; do
               test -s "$OUT/$provider"
               nm -D --defined-only "$OUT/$provider" | awk '{print $NF}' >> "$UTILS_PROVIDERS"
             done
