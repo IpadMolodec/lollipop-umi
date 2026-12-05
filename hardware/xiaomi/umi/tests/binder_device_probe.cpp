@@ -17,7 +17,8 @@ int main() {
         return 2;
     }
 
-    struct binder_version version = {};
+    struct binder_version version;
+    version.protocol_version = 0;
     if (ioctl(fd, BINDER_VERSION, &version) != 0) {
         const int error = errno;
         close(fd);
