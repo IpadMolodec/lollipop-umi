@@ -1762,7 +1762,25 @@ jobs:
             readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
             for dependency in libcutils.so liblog.so libutils.so libhardware.so libsync.so; do readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"; done
             nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
-            if nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::'; then echo "Unresolved internal Android C++ symbol remains in libui ($ABI)"; nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt; return 1; fi
+            # Undefined entries are normal for a DSO: the dynamic linker resolves them
+            # from DT_NEEDED providers. Reject only Android C++ imports absent from
+            # every direct provider, not imports that libutils/libcutils legitimately export.
+            PROVIDER_EXPORTS="/tmp/libui-$ABI-provider-exports.txt"
+            ANDROID_IMPORTS="/tmp/libui-$ABI-android-imports.txt"
+            ANDROID_UNRESOLVED="/tmp/libui-$ABI-android-unresolved.txt"
+            : > "$PROVIDER_EXPORTS"
+            for provider in "$OUT/libcutils.so" "$OUT/liblog.so" "$OUT/libutils.so" "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so"; do
+              nm -D --defined-only "$provider" | awk '{print $NF}' >> "$PROVIDER_EXPORTS"
+            done
+            sort -u "$PROVIDER_EXPORTS" -o "$PROVIDER_EXPORTS"
+            nm -D --undefined-only "/tmp/libui.$ABI.so" | awk '$NF ~ /^_ZN/ {print $NF}' | sort -u > "$ANDROID_IMPORTS"
+            comm -23 "$ANDROID_IMPORTS" "$PROVIDER_EXPORTS" > "$ANDROID_UNRESOLVED"
+            if [ -s "$ANDROID_UNRESOLVED" ]; then
+              echo "Android C++ imports have no direct DT_NEEDED provider in libui ($ABI)"
+              c++filt < "$ANDROID_UNRESOLVED"
+              return 1
+            fi
+            echo "All Android C++ imports are exported by declared libui providers ($ABI)"
             nm -D --undefined-only "/tmp/libui.$ABI.so" | tee "/tmp/libui-$ABI-dynamic-imports.txt"
             file "/tmp/libui.$ABI.so"
           }
