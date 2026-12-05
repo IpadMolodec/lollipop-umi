@@ -219,19 +219,26 @@ jobs:
             grep -q 'atomic.c.arm' /tmp/system-core/libcutils/Android.mk
             grep -q 'ashmem-dev.c' /tmp/system-core/libcutils/Android.mk
             grep -q 'native_handle.c' /tmp/system-core/libcutils/Android.mk
-            "$CC" $flags $includes -c /tmp/system-core/libcutils/atomic.c -o "/tmp/atomic-$abi.o"
+            objects=()
+            # Android.mk selects atomic.c.arm only for the 32-bit ARM target.
+            if [ "$abi" = armv7 ]; then
+              "$CC" $flags $includes -c /tmp/system-core/libcutils/atomic.c -o "/tmp/atomic-$abi.o"
+              objects+=("/tmp/atomic-$abi.o")
+            fi
             "$CC" $flags $includes -c /tmp/system-core/libcutils/ashmem-dev.c -o "/tmp/ashmem-$abi.o"
             "$CC" $flags $includes -c /tmp/system-core/libcutils/native_handle.c -o "/tmp/native_handle-$abi.o"
+            objects+=("/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o")
             "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
-              "/tmp/atomic-$abi.o" "/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o" \
-              -o "/tmp/umi-platform-libs/$abi/libcutils.so"
+              "${objects[@]}" -o "/tmp/umi-platform-libs/$abi/libcutils.so"
             test -s "/tmp/umi-platform-libs/$abi/libcutils.so"
             file "/tmp/umi-platform-libs/$abi/libcutils.so"
             readelf -h "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "Machine:"
             nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "ashmem_create_region"
             nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "native_handle_create"
-            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_inc"
-            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_dec"
+            if [ "$abi" = armv7 ]; then
+              nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_inc"
+              nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_dec"
+            fi
           }
           build_cutils_subset arm64 "$AARCH64_CC" "$AARCH64" arm64
           build_cutils_subset armv7 "$ARMV7_CC" "$ARMV7" arm
