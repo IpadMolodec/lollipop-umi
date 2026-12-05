@@ -1,5 +1,15 @@
 # Project status
 
+## Multilib framebuffer HAL path correction (2026-12-05)
+
+- Audited the exact AOSP `android-5.0.0_r1` `core/shared_library.mk` and `core/base_rules.mk`. Shared libraries default to both ABIs; the legacy build explicitly warns against `LOCAL_MODULE_PATH` in a multiarch build and provides `LOCAL_MODULE_RELATIVE_PATH` for the ABI-specific output directories.
+- Found and fixed a real device-tree defect: `gralloc.umi` had hard-coded `$(TARGET_OUT_SHARED_LIBRARIES)/hw`, which bypasses the primary/secondary architecture output roots and can put both ELF variants in the same directory.
+- Changed the HAL module to `LOCAL_MODULE_RELATIVE_PATH := hw`. This preserves both ABIs and lets AOSP place them under their matching `/system/lib/hw` and `/system/lib64/hw` paths.
+- Documented the evidence in [docs/product-config-audit.md](docs/product-config-audit.md).
+- CI [#219](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47552036922) is running the full existing targeted workflow against the HAL change. At the latest check, its sanitizer checks, source audits, both HAL object cross-compiles, and gralloc link-smoke step had passed; later platform-library steps were still running. This is not a full AOSP product build.
+- CI workflow assertion experiments briefly produced invalid workflow runs with no jobs. The workflow was restored to the previously verified configuration from commit `81231276`; restoration validation is running as CI #224. The experimental assertion changes are not retained.
+- No full AOSP product build, boot image, or phone boot is claimed. No partitions were modified.
+
 ## Current continuation (2026-12-05)
 
 - Corrected the stale product-package assertion in the GitHub Actions workflow: diagnostics are now explicitly forbidden from the first-boot product package list instead of being required by the CI audit.
