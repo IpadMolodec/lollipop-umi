@@ -100,3 +100,10 @@ Implement a separate framebuffer-device path in the same HAL module:
 7. only then connect the module's fb0 open route and add it to the product.
 
 Do not claim this is a working display path until the exact HAL compiles and a real fbdev post is verified. HWC, EGL/GLES and fence support remain separate blockers.
+
+
+## SurfaceFlinger framebuffer allocation usage compatibility
+
+The CPU ashmem allocator now accepts the exact legacy framebuffer usage family HW_FB | HW_RENDER | HW_COMPOSER (optionally combined with software read/write bits). This is a compatibility allowance for the Lollipop framebuffer-copy path: the allocator still does not provide GPU textures, protected buffers or standalone GPU allocations. HW_RENDER and HW_COMPOSER are rejected unless HW_FB is also present. The gralloc handle test covers the accepted combination and rejects texture/protected and standalone render/composer requests.
+
+This removes a known usage-mask mismatch, but does not prove that the complete SurfaceFlinger BufferQueue lifecycle or first display frame works on the phone.
