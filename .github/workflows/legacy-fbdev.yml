@@ -1401,88 +1401,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Link Android 5.0 libui shared-library shape for ARMv7 and ARM64
-        run: |
-          set -euxo pipefail
-          link_libui_abi() {
-            ABI="$1"
-            CXX="$2"
-            ARCH="$3"
-            CC="$4"
-            ARCH_FLAGS="$5"
-            OUT="/tmp/umi-platform-libs/$ABI"
-            PROVIDERS="RefBase SharedBuffer String8 String16 Threads Unicode Static VectorImpl"
-            UI_OBJECTS=""
-            for obj in /tmp/libui-"$ABI"-*.o; do
-              [ "$obj" = "/tmp/libui-$ABI-aggregate.o" ] && continue
-              UI_OBJECTS="$UI_OBJECTS $obj"
-            done
-            RUNTIME_OBJECTS=""
-            for src in $PROVIDERS; do
-              RUNTIME_OBJECTS="$RUNTIME_OBJECTS /tmp/libutils-$ABI-$src.o"
-            done
-            CC="$4"
-            ARCH_FLAGS="$5"
-            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
-            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-            CRT_DIR=/tmp/bionic/libc/arch-common/bionic
-            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I/tmp/bionic/libc/include -I$CRT_DIR $ARCH_FLAGS"
-            CRTBEGIN="/tmp/libui-$ABI-crtbegin_so.o"
-            CRTEND="/tmp/libui-$ABI-crtend_so.o"
-            # The Android 5.0 GCC prebuilts do not ship Bionic's CRT objects.
-            # Build the exact platform CRT sources from the already checked-out
-            # android-5.0.0_r1 Bionic tree instead of asking GCC for nonexistent
-            # crtbegin_so.o/crtend_so.o files.
-            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$CRTBEGIN"
-            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$CRTEND"
-            test -s "$CRTBEGIN"
-            test -s "$CRTEND"
-            nm "$CRTBEGIN" | grep -q '__dso_handle'
-            readelf -h "$CRTBEGIN" | grep -q "Machine:.*$ARCH"
-            readelf -h "$CRTEND" | grep -q "Machine:.*$ARCH"
-            test -s "$OUT/libcutils.so"
-            test -s "$OUT/liblog.so"
-            test -s "/tmp/libhardware.$ABI.so"
-            test -s "/tmp/libsync.$ABI.so"
-            # Link original PIC translation units directly. The ARM32 ld -r
-            # aggregate retains R_ARM_REL32 section relocations, which GNU ld
-            # cannot convert into dynamic relocations in a shared object.
-            # Bionic's exact Android 5.0 CRT supplies __dso_handle and the
-            # dlclose destructor/atexit registration for the shared object.
-            "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" \
-              "$CRTBEGIN" $UI_OBJECTS $RUNTIME_OBJECTS \
-              -Wl,--no-as-needed -lcutils -llog \
-              "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" \
-              "$CRTEND" -o "/tmp/libui.$ABI.so"
-            readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
-            readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
-            for dependency in libcutils.so liblog.so libhardware.so libsync.so; do
-              readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"
-            done
-            nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
-            if nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::'; then
-              echo "Unresolved internal Android C++ symbol remains in libui ($ABI)"
-              nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt
-              return 1
-            fi
-            nm -D --undefined-only "/tmp/libui.$ABI.so" | tee "/tmp/libui-$ABI-dynamic-imports.txt"
-            file "/tmp/libui.$ABI.so"
-          }
-          link_libui_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc "-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb-interwork"
-          link_libui_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc "-march=armv8-a"
-
-      - name: Upload Android 5.0 libui shared-library shape
-        uses: actions/upload-artifact@v4
-        with:
-          name: libui-aosp-r1-shared-elf-armv7-arm64
-          path: |
-            /tmp/libui.armv7.so
-            /tmp/libui.arm64.so
-            /tmp/libui-armv7-dynamic-imports.txt
-            /tmp/libui-arm64-dynamic-imports.txt
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Cross-compile exact Android 5.0 libbacktrace sources for ARMv7 and ARM64
         run: |
           set -euxo pipefail
@@ -1791,7 +1709,7 @@ jobs:
             done
             nm -D --defined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-exports.txt"
             nm -D --undefined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-undefined.txt"
-            for symbol in '_ZN7android7RefBase8incStrong' '_ZN7android7String86append'; do
+            for symbol in '_ZNK7android7RefBase9incStrongEPKv' '_ZN7android7String86appendEPKcm'; do
               grep -q "$symbol" "/tmp/libutils-$ABI-exports.txt"
             done
             file "$OUT/libutils.so"
@@ -1812,6 +1730,54 @@ jobs:
             /tmp/libutils-arm64-exports.txt
             /tmp/libutils-armv7-undefined.txt
             /tmp/libutils-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Link exact Android 5.0 libui against linked platform providers for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          link_libui_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            CC="$4"
+            ARCH_FLAGS="$5"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            CRT_DIR=/tmp/bionic/libc/arch-common/bionic
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I/tmp/bionic/libc/include -I$CRT_DIR $ARCH_FLAGS"
+            CRTBEGIN="/tmp/libui-$ABI-crtbegin_so.o"
+            CRTEND="/tmp/libui-$ABI-crtend_so.o"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$CRTBEGIN"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$CRTEND"
+            for provider in libcutils.so liblog.so libutils.so; do test -s "$OUT/$provider"; done
+            test -s "/tmp/libhardware.$ABI.so"
+            test -s "/tmp/libsync.$ABI.so"
+            UI_OBJECTS=""
+            for obj in /tmp/libui-"$ABI"-*.o; do [ "$obj" = "/tmp/libui-$ABI-aggregate.o" ] && continue; UI_OBJECTS="$UI_OBJECTS $obj"; done
+            test "$(echo "$UI_OBJECTS" | wc -w)" -ge 10
+            "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" "$CRTBEGIN" $UI_OBJECTS -Wl,--no-as-needed -lcutils -llog -lutils "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" "$CRTEND" -o "/tmp/libui.$ABI.so"
+            readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
+            for dependency in libcutils.so liblog.so libutils.so libhardware.so libsync.so; do readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"; done
+            nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
+            if nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::'; then echo "Unresolved internal Android C++ symbol remains in libui ($ABI)"; nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt; return 1; fi
+            nm -D --undefined-only "/tmp/libui.$ABI.so" | tee "/tmp/libui-$ABI-dynamic-imports.txt"
+            file "/tmp/libui.$ABI.so"
+          }
+          link_libui_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc "-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb-interwork"
+          link_libui_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc "-march=armv8-a"
+
+      - name: Upload Android 5.0 libui shared ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libui-aosp-r1-shared-elf-armv7-arm64
+          path: |
+            /tmp/libui.armv7.so
+            /tmp/libui.arm64.so
+            /tmp/libui-armv7-dynamic-imports.txt
+            /tmp/libui-arm64-dynamic-imports.txt
           if-no-files-found: error
           retention-days: 14
 
