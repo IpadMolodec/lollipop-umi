@@ -194,6 +194,31 @@ jobs:
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
 
+      - name: Verify first-boot package names exist in exact AOSP r1 source
+        run: |
+          set -euxo pipefail
+          has_android_module() {
+            local wanted="$1"
+            shift
+            grep -R -h -E '^[[:space:]]*LOCAL_(MODULE|PACKAGE_NAME)[[:space:]]*:?=' "$@" \
+              | sed -E 's/^[^=]*=[[:space:]]*//' \
+              | awk -v expected="$wanted" '$1 == expected { found=1 } END { exit !found }'
+          }
+
+          # Verify the module declarations themselves, not just package-list
+          # spelling. Every source root below is pinned to android-5.0.0_r1,
+          # except the UMI HAL which is part of this repository.
+          for module in libEGL libGLESv1_CM libGLESv2 libGLES_trace libGLES_android libETC1 libui; do
+            has_android_module "$module" /tmp/frameworks-native
+          done
+          for module in libpixelflinger libsync libutils libbacktrace libcutils liblog; do
+            has_android_module "$module" /tmp/system-core
+          done
+          has_android_module libhardware /tmp/libhardware
+          has_android_module Launcher2 /tmp/Launcher2
+          has_android_module gralloc.umi "$GITHUB_WORKSPACE/hardware/xiaomi/umi"
+          echo "Every checked first-boot package has a matching exact-tag module declaration."
+
       - name: Validate framebuffer geometry with sanitizers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
