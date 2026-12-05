@@ -504,8 +504,13 @@ jobs:
             test -s "$image"
             readelf -h "$image" | grep -q "Machine:.*$machine"
             readelf -d "$image" | grep -q "SONAME.*libGLES_android.so"
-            # libGLES_android is the software EGL driver; GLES calls are
-            # reached through libEGL's dispatch hooks, not exported as gl* here.
+            # Inspect both the full and dynamic symbol tables before asserting
+            # the driver ABI. This distinguishes missing code from hidden exports.
+            echo "=== $abi EGL symbols in full symbol table ==="
+            nm --defined-only "$image" | grep -E "egl(GetDisplay|GetProcAddress|Initialize)" || true
+            echo "=== $abi EGL symbols in dynamic symbol table ==="
+            readelf --dyn-syms --wide "$image" | grep -E "egl(GetDisplay|GetProcAddress|Initialize)" || true
+            # The EGL loader uses dlsym(), so these must be dynamic exports.
             nm -D --defined-only "$image" | grep -q "eglGetDisplay"
             nm -D --defined-only "$image" | grep -q "eglGetProcAddress"
             nm -D --defined-only "$image" | grep -q "eglInitialize"
