@@ -1102,15 +1102,33 @@ jobs:
             CXX="$2"
             ARCH="$3"
             OUT="/tmp/umi-platform-libs/$ABI"
-            test -s "/tmp/libui-$ABI-aggregate.o"
+            PROVIDERS="RefBase SharedBuffer String8 String16 Threads Unicode Static VectorImpl"
+            UI_OBJECTS=""
+            for obj in /tmp/libui-"$ABI"-*.o; do
+              [ "$obj" = "/tmp/libui-$ABI-aggregate.o" ] && continue
+              UI_OBJECTS="$UI_OBJECTS $obj"
+            done
+            RUNTIME_OBJECTS=""
+            for src in $PROVIDERS; do
+              RUNTIME_OBJECTS="$RUNTIME_OBJECTS /tmp/libutils-$ABI-$src.o"
+            done
+            CRTBEGIN="$("$CXX" -print-file-name=crtbegin_so.o)"
+            CRTEND="$("$CXX" -print-file-name=crtend_so.o)"
+            test -s "$CRTBEGIN"
+            test -s "$CRTEND"
             test -s "$OUT/libcutils.so"
             test -s "$OUT/liblog.so"
             test -s "/tmp/libhardware.$ABI.so"
             test -s "/tmp/libsync.$ABI.so"
+            # Link original PIC translation units directly. The ARM32 ld -r
+            # aggregate retains R_ARM_REL32 section relocations, which GNU ld
+            # cannot convert into dynamic relocations in a shared object.
+            # Shared-library CRT objects define the local __dso_handle symbol.
             "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" \
-              -Wl,--no-as-needed "/tmp/libui-$ABI-aggregate.o" \
-              -lcutils -llog "/tmp/libhardware.$ABI.so" \
-              "/tmp/libsync.$ABI.so" -o "/tmp/libui.$ABI.so"
+              "$CRTBEGIN" $UI_OBJECTS $RUNTIME_OBJECTS \
+              -Wl,--no-as-needed -lcutils -llog \
+              "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" \
+              "$CRTEND" -o "/tmp/libui.$ABI.so"
             readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
             readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
             for dependency in libcutils.so liblog.so libhardware.so libsync.so; do
