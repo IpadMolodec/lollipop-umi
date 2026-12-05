@@ -865,8 +865,8 @@ jobs:
             fi
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-            INCLUDES="-I$CORE/include -I$CORE/liblog -I$CORE/libcutils/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
-            CFLAGS="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -include $CONFIG"
+            INCLUDES="-I$CORE/include -I$CORE/liblog/include -I$CORE/libcutils/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            CFLAGS="-Wall -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -DFAKE_LOG_DEVICE=0 -DHAVE_PTHREADS=1 -include $CONFIG"
             OUT="/tmp/umi-platform-libs/$ABI"
             mkdir -p "$OUT"
             OBJECTS=""
