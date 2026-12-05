@@ -164,13 +164,29 @@ jobs:
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/build /tmp/aosp-build
           EMBEDDED_MK=/tmp/aosp-build/target/product/embedded.mk
-          # The generic embedded product already installs the common C++ runtime
-          # and base platform providers, but not these optional backtrace DSOs.
-          for module in libstdc++ libstlport libcutils liblog libdl; do
-            grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$EMBEDDED_MK"
+          # full_base -> generic_no_telephony -> core -> core_base ->
+          # core_minimal -> base -> embedded. Confirm the inheritance edge
+          # instead of assuming embedded.mk is included directly by full_base.
+          grep -Fq 'inherit-product, $(SRC_TARGET_DIR)/product/embedded.mk' /tmp/aosp-build/target/product/base.mk
+          grep -Fq 'inherit-product, $(SRC_TARGET_DIR)/product/base.mk' /tmp/aosp-build/target/product/core_minimal.mk
+          # Parse makefile package tokens literally: grep -E treats the two
+          # plus signs in libstdc++ as regex operators.
+          has_product_module() {
+            local module="$1"
+            local makefile="$2"
+            awk -v wanted="$module" '
+              { for (i = 1; i <= NF; i++) if ($i == wanted) found = 1 }
+              END { exit !found }
+            ' "$makefile"
+          }
+          # These are inherited through base.mk -> embedded.mk.
+          for module in libstdc++ libstlport libcutils liblog libdl libutils libui libhardware libpixelflinger libEGL libETC1 libGLESv1_CM libGLESv2; do
+            has_product_module "$module" "$EMBEDDED_MK"
           done
+          # These optional backtrace/unwind DSOs are not in embedded.mk and
+          # must be explicitly installed by the UMI product.
           for module in libbacktrace libunwind libunwind-ptrace libgccdemangle; do
-            grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$PRODUCT_MK"
+            has_product_module "$module" "$PRODUCT_MK"
           done
           grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -Eq 'LOCAL_MODULE_RELATIVE_PATH[[:space:]]*:?=[[:space:]]*egl' /tmp/frameworks-native/opengl/libagl/Android.mk
