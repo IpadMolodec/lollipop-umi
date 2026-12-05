@@ -25,7 +25,7 @@ These percentages measure completed engineering work inside each workstream, not
 **Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
 
 
-**Estimated project progress: 31%.**
+**Estimated project progress: 32%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
 
@@ -43,7 +43,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
-**Общий прогресс: 31%.**
+**Общий прогресс: 32%.**
 
 ## CI #174: Android 5.0 libcutils and liblog dual-ABI source milestone (2026-12-05)
 
@@ -61,6 +61,13 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - Both resulting `libcutils.so` ELFs declare SONAME `libcutils.so` and DT_NEEDED `liblog.so`. They export `__android_log_print`, `__android_log_buf_print`, `android_logger_list_read`, Ashmem, Native Handle and property APIs.
 - Downloaded artifact `libcutils-aosp-r1-static-and-shared-liblog-armv7-arm64` (ID `15932108126`) and independently inspected both ELFs. Remaining dynamic imports: 113 on ARMv7 and 112 on ARM64; these are Bionic/system interfaces and still need exact export-set validation.
 - This closes the missing static/shared log-provider edge for libcutils, but does not close the complete runtime graph or produce a bootable image. The verified dependency milestone advances overall project estimate from 30% to **31%**. First desktop remains 0%.
+
+## CI #180: libsync dependency milestone (2026-12-05)
+
+- GitHub Actions [#180](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47519845044) completed successfully on commit `250fe4d45557166981fe1c68c0e163fc66db9654`; all 48 workflow steps passed.
+- Re-linked `libsync.so` for ARMv7 and ARM64 with the exact AOSP-declared shared `liblog.so` dependency.
+- Independently inspected artifact `libsync-aosp-r1-liblog-dependency-armv7-arm64` (ID `15932243788`): both ELFs have the correct architecture, SONAME, `DT_NEEDED: liblog.so`, and expected fence API exports. Remaining observed `strlcpy` import is expected from Bionic.
+- This closes the shared log dependency edge for both `libcutils` and `libsync`; it does not prove runtime fence operation or close the entire Bionic/provider graph. Overall estimate advances from 31% to **32%**. First desktop remains 0%.
 
 ## Latest verified implementation change
 
