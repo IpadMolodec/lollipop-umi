@@ -86,3 +86,10 @@ Exact sources:
 - https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/product.mk
 - https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/product_config.mk
 - https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/product/AndroidProducts.mk
+
+
+## First-boot package boundary
+
+The initial product package list now excludes the target-side diagnostic executables `umi-fbdev-smoke` and `umi-binder-device-probe`. They remain defined in their respective Android.mk files and can be built explicitly when their device-side checks are needed, but they are not installed into the first-boot system image. The framebuffer smoke program actively opens/posts to the framebuffer when invoked, so keeping it out of the default product avoids bundling a manual hardware probe into the normal boot target. The Binder probe is likewise diagnostic-only.
+
+This is a packaging-scope cleanup, not evidence that the framebuffer or Binder runtime works. The normal product still includes the `gralloc.umi` HAL and the software graphics dependencies; the display stack remains untested on the phone.
