@@ -1692,6 +1692,10 @@ jobs:
           path: |
             /tmp/umi-platform-libs/armv7/libbacktrace.so
             /tmp/umi-platform-libs/arm64/libbacktrace.so
+            /tmp/umi-platform-libs/armv7/libstlport.so
+            /tmp/umi-platform-libs/arm64/libstlport.so
+            /tmp/umi-platform-libs/armv7/libgccdemangle.so
+            /tmp/umi-platform-libs/arm64/libgccdemangle.so
             /tmp/libbacktrace-armv7-undefined.txt
             /tmp/libbacktrace-arm64-undefined.txt
           if-no-files-found: error
@@ -1766,6 +1770,43 @@ jobs:
             /tmp/libutils-arm64-undefined.txt
           if-no-files-found: error
           retention-days: 14
+
+      - name: Audit Android 5.0 C++ provider closure for libbacktrace and libutils
+        run: |
+          set -euxo pipefail
+          audit_provider_closure() {
+            ABI="$1"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            PROVIDERS="/tmp/$ABI-platform-provider-exports.txt"
+            BACKTRACE_IMPORTS="/tmp/$ABI-libbacktrace-cxx-imports.txt"
+            UTILS_IMPORTS="/tmp/$ABI-libutils-cxx-imports.txt"
+            UNRESOLVED="/tmp/$ABI-platform-unresolved-cxx-imports.txt"
+            : > "$PROVIDERS"
+            for provider in libunwind-ptrace.so libunwind.so libstlport.so libgccdemangle.so libbacktrace.so libcutils.so liblog.so; do
+              test -s "$OUT/$provider"
+              nm -D --defined-only "$OUT/$provider" | awk '{print $NF}' >> "$PROVIDERS"
+            done
+            sort -u "$PROVIDERS" -o "$PROVIDERS"
+            nm -D --undefined-only "$OUT/libbacktrace.so" | awk '$NF ~ /^(_Z|_U)/ {print $NF}' | sort -u > "$BACKTRACE_IMPORTS"
+            comm -23 "$BACKTRACE_IMPORTS" "$PROVIDERS" > "$UNRESOLVED"
+            if [ -s "$UNRESOLVED" ]; then
+              echo "libbacktrace has C++/unwind imports without a declared provider ($ABI)"
+              cat "$UNRESOLVED"
+              return 1
+            fi
+            nm -D --undefined-only "$OUT/libutils.so" | awk '$NF ~ /^_Z/ {print $NF}' | sort -u > "$UTILS_IMPORTS"
+            comm -23 "$UTILS_IMPORTS" "$PROVIDERS" > "$UNRESOLVED"
+            if [ -s "$UNRESOLVED" ]; then
+              echo "libutils has C++ imports without a declared provider ($ABI)"
+              cat "$UNRESOLVED"
+              return 1
+            fi
+            nm -D --defined-only "$OUT/libgccdemangle.so" | awk '{print $NF}' | grep -Fx '__cxa_demangle'
+            nm -D --defined-only "$OUT/libstlport.so" | c++filt | grep -q 'std::__node_alloc'
+            echo "All libbacktrace/libutils C++ and unwind imports have direct providers ($ABI)"
+          }
+          audit_provider_closure armv7
+          audit_provider_closure arm64
 
       - name: Link exact Android 5.0 libui against linked platform providers for ARMv7 and ARM64
         run: |
