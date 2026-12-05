@@ -166,3 +166,22 @@ The current UMI tree has only `AndroidProducts.mk`, `BoardConfig.mk`, `aosp_umi.
 
 The next real boot-image milestone is blocked on obtaining and validating the exact stock Mi 10 boot image and identifying a compatible kernel source/configuration. The Android 10 launch-generation header-v2 expectation documented above remains an inference until the image bytes are inspected. The first-boot target remains a temporary diagnostic boot only; no partition writes are part of this project.
 
+
+## Xiaomi kernel-source candidate identified, not integrated
+
+An official Xiaomi open-source kernel branch for Mi 10 was located and inspected:
+
+- Repository: [MiCode/Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/umi-q-oss)
+- Branch: `umi-q-oss`
+- Inspected branch commit: `db67ca6001320efc1f945c270635434fc403a9d4`
+- Kernel Makefile version: Linux `4.19.81`
+- Device defconfig: `arch/arm64/configs/umi_user_defconfig` (also present under `vendor/`)
+
+The inspected defconfig enables `CONFIG_ASHMEM`, `CONFIG_ION`, `CONFIG_ANDROID_BINDER_IPC`, and `CONFIG_QCOM_KGSL`. The branch's Android kernel build configuration identifies an AArch64 GCC 4.9 prebuilt directory and the `aarch64-linux-androidkernel-` cross-compiler prefix; it also records a Clang-based build configuration.
+
+This makes the branch a concrete kernel-source candidate for further compatibility review, not a validated kernel for this Lollipop port. The branch is based on the Android Q generation, and its Binder, sync, memory allocator, init, and boot-image interfaces still require comparison against the exact Android 5.0 userspace and the target stock firmware. Its `AndroidKernel.mk` also expects explicit kernel architecture and defconfig settings that the current UMI tree does not yet provide.
+
+A separate Mi 10 recovery device tree from [simonsmh/android_device_xiaomi_umi](https://github.com/simonsmh/android_device_xiaomi_umi/blob/master/BoardConfig.mk) uses a prebuilt kernel and DTB, declares boot header version 2 and a 4096-byte page size, and supplies its own offsets and command line. This is corroborating build-tree evidence for the previously documented header-v2 expectation, but it is a recovery configuration, not the exact stock boot image. Its command line, offsets, DTB packaging, partition sizes, and AVB settings are not copied into this project.
+
+**Current decision:** retain the source candidate for audit, but do not integrate it or invent kernel/boot parameters yet. The exact stock boot image is still required to establish the actual image layout and validate the intended kernel/DTB pairing.
+
