@@ -1706,23 +1706,22 @@ jobs:
             BUILD="/tmp/libstdcxx-build-$ABI"
             OUT="/tmp/umi-platform-libs/$ABI"
             mkdir -p "$BUILD" "$OUT"
-            # This CI stage links selected Android DSOs before the real Bionic
-            # libc/libm targets are built. Create empty, ABI-correct link-only
-            # placeholders so DT_NEEDED edges can be checked without pretending
-            # that these placeholders implement the runtime libraries.
-            : > "$BUILD/empty-runtime-stub.c"
-            "$CC" $ARCH_FLAGS -fPIC -c "$BUILD/empty-runtime-stub.c" -o "$BUILD/empty-runtime-stub.o"
-            for runtime_lib in libc libm; do
-              "$CC" -shared -nostdlib -Wl,-soname,"$runtime_lib.so" \
-                "$BUILD/empty-runtime-stub.o" -o "$OUT/$runtime_lib.so"
-              readelf -h "$OUT/$runtime_lib.so" | grep -q "Machine:.*$ARCH"
-              readelf -d "$OUT/$runtime_lib.so" | grep -q "SONAME.*$runtime_lib.so"
-              if nm -D --defined-only "$OUT/$runtime_lib.so" | grep -q .; then
-                echo "link-only $runtime_lib stub unexpectedly exports symbols"
-                return 1
-              fi
+            # Use the Android 5.0/API 21 NDK link-time ABI stubs, not empty
+            # fake DSOs. These expose the public API symbol surface to ld and
+            # create the correct DT_NEEDED edges, but contain no runtime code.
+            # They are CI-only and are never copied into the ROM or uploaded.
+            NDK_STUB_ARCH=arm
+            if [ "$ABI" = arm64 ]; then NDK_STUB_ARCH=arm64; fi
+            for runtime_lib in libc.so libm.so; do
+              curl -fsSL "https://android.googlesource.com/platform/prebuilts/ndk/+/800f383/9/platforms/android-21/arch-$NDK_STUB_ARCH/usr/lib/$runtime_lib?format=TEXT" \
+                | base64 --decode > "$OUT/$runtime_lib"
+              test -s "$OUT/$runtime_lib"
+              readelf -d "$OUT/$runtime_lib" | grep -q "SONAME.*$runtime_lib"
+              readelf -h "$OUT/$runtime_lib" | grep -q "Machine:.*$ARCH"
             done
-            echo "Created empty libc/libm link placeholders; not runtime providers and not uploaded"
+            nm -D --defined-only "$OUT/libc.so" | awk '{print $NF}' | grep -Fx malloc
+            nm -D --defined-only "$OUT/libc.so" | awk '{print $NF}' | grep -Fx free
+            echo "Fetched API 21 link-time libc/libm stubs for $ABI; not runtime libraries"
             OBJECTS=""
             for src in __cxa_guard __cxa_pure_virtual new libc_logging; do
               obj="$BUILD/$src.o"
