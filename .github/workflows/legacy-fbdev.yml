@@ -429,8 +429,14 @@ jobs:
                 ;;
             esac
             test -f "$SRC/$source"
-            echo "=== compiling $src from $source ($mode_flags) ==="
-            if ! "$CXX" $FLAGS $mode_flags -include /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" $INCLUDES -x c++ -c "$SRC/$source" -o "/tmp/libagl-$src.o" >"/tmp/libagl-$src.log" 2>&1; then
+            source_visibility="-fvisibility=hidden"
+            # egl.cpp defines the public EGL driver entry points. Compile that
+            # TU with default visibility, then restrict the DSO ABI at link.
+            if [ "$source" = "egl.cpp" ]; then
+              source_visibility="-fvisibility=default"
+            fi
+            echo "=== compiling $src from $source ($mode_flags, $source_visibility) ==="
+            if ! "$CXX" $FLAGS $source_visibility $mode_flags -include /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" $INCLUDES -x c++ -c "$SRC/$source" -o "/tmp/libagl-$src.o" >"/tmp/libagl-$src.log" 2>&1; then
               cat "/tmp/libagl-$src.log"
               return 1
             fi
@@ -467,8 +473,12 @@ jobs:
               *.cpp.arm) source="${src%.arm}" ;;
             esac
             test -f "$SRC/$source"
-            echo "=== compiling ARM64 $src from $source ==="
-            if ! "$CXX" $FLAGS -include /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" $INCLUDES -x c++ -c "$SRC/$source" -o "/tmp/libagl-arm64-$src.o" >"/tmp/libagl-arm64-$src.log" 2>&1; then
+            source_visibility="-fvisibility=hidden"
+            if [ "$source" = "egl.cpp" ]; then
+              source_visibility="-fvisibility=default"
+            fi
+            echo "=== compiling ARM64 $src from $source ($source_visibility) ==="
+            if ! "$CXX" $FLAGS $source_visibility -include /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" $INCLUDES -x c++ -c "$SRC/$source" -o "/tmp/libagl-arm64-$src.o" >"/tmp/libagl-arm64-$src.log" 2>&1; then
               cat "/tmp/libagl-arm64-$src.log"
               return 1
             fi
@@ -494,11 +504,19 @@ jobs:
           for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
             ARM64_OBJECTS="$ARM64_OBJECTS /tmp/libagl-arm64-$src.o"
           done
-          # Link the complete Lollipop libagl source set into target-architecture
-          # ELF modules. Platform imports remain unresolved intentionally until
-          # the matching AOSP shared-library dependency closure is built.
-          "$ARMV7" -shared -nostdlib -Wl,-soname,libGLES_android.so $ARMV7_OBJECTS -o /tmp/libGLES_android.armv7.so
-          "$ARM64" -shared -nostdlib -Wl,-soname,libGLES_android.so $ARM64_OBJECTS -o /tmp/libGLES_android.arm64.so
+          # Keep the exported ABI narrow: egl.cpp is compiled with default
+          # visibility so the public EGL entry points survive -fvisibility=hidden
+          # used by the rest of libagl; all non-EGL symbols stay local.
+          cat > /tmp/libagl-exports.map <<'EOF'
+          {
+            global: egl*;
+            local: *;
+          };
+          EOF
+          # Platform imports remain unresolved intentionally until the matching
+          # AOSP shared-library dependency closure is built.
+          "$ARMV7" -shared -nostdlib -Wl,-soname,libGLES_android.so -Wl,--version-script=/tmp/libagl-exports.map $ARMV7_OBJECTS -o /tmp/libGLES_android.armv7.so
+          "$ARM64" -shared -nostdlib -Wl,-soname,libGLES_android.so -Wl,--version-script=/tmp/libagl-exports.map $ARM64_OBJECTS -o /tmp/libGLES_android.arm64.so
           for spec in "armv7:/tmp/libGLES_android.armv7.so:ARM" "arm64:/tmp/libGLES_android.arm64.so:AArch64"; do
             IFS=: read -r abi image machine <<< "$spec"
             test -s "$image"
