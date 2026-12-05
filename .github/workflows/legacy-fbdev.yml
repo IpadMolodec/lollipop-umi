@@ -1311,7 +1311,12 @@ jobs:
           "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-lollipop-arm64.o
           "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -I/tmp/kernel-uapi -DUMI_USE_KERNEL_BINDER -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-kernel-arm64.o
           file /tmp/binder-*.o
-          echo "AOSP 5.0 and Mi 10 kernel Binder core layouts match for ARMv7 and ARM64."
+          "$ARM_CXX" $ARM_FLAGS $ARM_INCLUDES -c hardware/xiaomi/umi/tests/binder_device_probe.cpp -o /tmp/binder-device-probe-armv7.o
+          "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -c hardware/xiaomi/umi/tests/binder_device_probe.cpp -o /tmp/binder-device-probe-arm64.o
+          readelf -h /tmp/binder-device-probe-armv7.o | grep -q "Machine:.*ARM"
+          readelf -h /tmp/binder-device-probe-arm64.o | grep -q "Machine:.*AArch64"
+          file /tmp/binder-device-probe-armv7.o /tmp/binder-device-probe-arm64.o
+          echo "Binder UAPI and runtime probe compile for ARMv7 and ARM64."
 
       - name: Cross-compile explicit framebuffer smoke client for ARMv7 and ARM64
         run: |
