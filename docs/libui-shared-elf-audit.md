@@ -80,15 +80,30 @@ The two Android log functions are now defined inside `libcutils.so` from the ful
 
 The remaining undefined symbols are Bionic/system interfaces (including property, libc, pthread, socket, filesystem and syscall APIs); they have not yet been exhaustively checked against the exact Android 5.0 Bionic dynamic export set. This is a provider-closure milestone, not proof that the entire runtime dependency graph is loadable. No device boot or boot image is implied.
 
+
+## CI #180: libsync shared liblog dependency (2026-12-05)
+
+Workflow: [GitHub Actions #180](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47519845044), commit `250fe4d45557166981fe1c68c0e163fc66db9654`. All 48 workflow steps completed successfully.
+
+Artifact `libsync-aosp-r1-liblog-dependency-armv7-arm64` (ID `15932243788`) was downloaded and inspected directly.
+
+| Verified property | ARMv7 | ARM64 |
+|---|---|---|
+| ELF | ELF32 / ARM / ET_DYN | ELF64 / AArch64 / ET_DYN |
+| SONAME | `libsync.so` | `libsync.so` |
+| DT_NEEDED | `liblog.so` | `liblog.so` |
+| Fence API exports | present | present |
+
+Both variants now follow the AOSP 5.0 shared dependency declaration for `libsync`. The remaining observed `strlcpy` import is expected to be provided by Bionic; that provider still belongs in the complete dynamic-symbol audit. This does not yet verify runtime fence operation on the Mi 10.
+
 ## Next engineering gate
 
 Do not label the current set as runtime-closed. The next work is to build the actual Android 5.0 module source sets and dependency declarations for the provider libraries, then produce a coherent target library set whose DT_NEEDED graph is complete and whose undefined symbols are supplied by the correct Bionic or platform SONAME. In particular:
 
-1. Audit the remaining `libcutils.so` Bionic imports against the exact Android 5.0 Bionic dynamic export set.
-2. Relink `libsync.so` with its declared shared `liblog.so` dependency.
-3. Verify `libhardware.so` against the now-corrected `libcutils.so` and `liblog.so` providers.
-4. Integrate the exact `libutils` source closure used by `libui`; the current selected Vector/RefBase provider subset is not the complete AOSP `libutils`.
-5. Validate both ABIs' complete dynamic dependency graph and undefined symbols.
+1. Audit remaining `libcutils.so`, `libsync.so` and `liblog.so` imports against the exact Android 5.0 Bionic dynamic export set.
+2. Verify `libhardware.so` against the corrected `libcutils.so`, `liblog.so` and `libdl.so` providers.
+3. Integrate the exact `libutils` source closure used by `libui`; the current selected Vector/RefBase provider subset is not the complete AOSP `libutils`.
+4. Validate both ABIs' complete dynamic dependency graph and undefined symbols.
 
 No system image, boot image, or device boot is implied by this audit.
 
