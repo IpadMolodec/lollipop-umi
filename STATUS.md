@@ -351,3 +351,10 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - The AOSP `system/core` Android 5.0.0_r1 makefiles confirm that normal non-tiny `libpixelflinger` also enables `libhardware_legacy`; `libutils` brings in `libbacktrace`, and `libbacktrace` further depends on unwind and demangler modules. This makes a manually shortened seven-library link invalid as a representation of the normal product build.
 - Important provenance limit: the public GitHub AOSP mirror endpoint for `platform/frameworks/native` was unavailable. The framework/native details are therefore marked as a CM12-era reference pending comparison against the exact AOSP checkout used in CI. No code build was attempted from this provisional source.
 - No new library or boot artifact was produced. Overall engineering progress remains 28%; first boot remains 0%.
+
+## Exact AOSP r1 dependency audit prepared (2026-12-05)
+
+- Workflow commit `c08c88dc44defef05415d8770b7830d748ea08d7` adds one focused step against the already-cloned exact `android-5.0.0_r1` `frameworks/native` checkout. It extracts the device `libETC1` module block from `opengl/libs/Android.mk` and captures the exact `libui` module context from `libs/ui/Android.mk`.
+- The purpose is to replace the provisional CM12 `libui` / `libETC1` dependency notes with exact-tag evidence before adding a real dependency build. No assumptions about the exact AOSP r1 `libui` closure are being promoted to confirmed facts yet.
+- The workflow file update is committed, but GitHub Actions has not exposed a new run for this commit in the run list at the time of this note. Therefore the extraction step is prepared, **not yet executed**; no new CI result or build artifact is claimed.
+- No progress percentage change: overall engineering remains 28%; first boot remains 0%.
