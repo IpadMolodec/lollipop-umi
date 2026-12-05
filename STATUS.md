@@ -25,7 +25,7 @@ These percentages measure completed engineering work inside each workstream, not
 **Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
 
 
-**Estimated project progress: 29%.**
+**Estimated project progress: 30%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
 
@@ -43,7 +43,16 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
-**Общий прогресс: 29%.**
+**Общий прогресс: 30%.**
+
+## CI #174: Android 5.0 libcutils and liblog dual-ABI source milestone (2026-12-05)
+
+- GitHub Actions [#174](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47518762992) completed successfully on commit `6ea198f361fcf217f3c45834662c5248eac0bd9a`.
+- Compiled the Android 5.0.0_r1 `libcutils` common and target C source families, plus the architecture-specific atomic/memory sources, for ARMv7 and ARM64. Linked target `libcutils.so` ELF outputs for both ABIs and checked the expected Ashmem, Native Handle, property and ARM atomic exports.
+- Compiled and linked the complete logd-enabled Android 5.0.0_r1 `liblog` source set for ARMv7 and ARM64. The workflow verified the target ELF architecture, SONAME and expected public log-reader/writer exports.
+- Rebuilt the gralloc link against the newly expanded `libcutils.so`; the workflow completed all remaining graphics/library compilation and ELF-shape gates and uploaded the dual-ABI artifacts.
+- **Scope limitation:** this closes the selected AOSP source compilation and smoke-link gate, not the complete runtime dependency graph. The `libcutils.so` and `liblog.so` outputs still have external Bionic/platform imports; `libcutils` still needs the proper shared `liblog` dependency treatment and a symbol-provider audit. No full AOSP build, system image, boot image or device boot has been produced.
+- This is a substantive verified provider milestone. Overall project estimate advances from 29% to **30%**; first desktop remains 0%.
 
 ## Latest verified implementation change
 
