@@ -500,13 +500,11 @@ jobs:
             ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-$src.o"
           done
           # Android 5.0.0_r1 enables LIBAGL_USE_GRALLOC_COPYBITS by default.
-          ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-copybit.cpp.o"
           ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-fixed_asm.S.o /tmp/libagl-iterators.S.o"
           ARM64_OBJECTS=""
           for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp copybit.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
             ARM64_OBJECTS="$ARM64_OBJECTS /tmp/libagl-arm64-$src.o"
           done
-          ARM64_OBJECTS="$ARM64_OBJECTS /tmp/libagl-arm64-copybit.cpp.o"
           # Keep the exported ABI narrow: egl.cpp is compiled with default
           # visibility so the public EGL entry points survive -fvisibility=hidden
           # used by the rest of libagl; all non-EGL symbols stay local.
