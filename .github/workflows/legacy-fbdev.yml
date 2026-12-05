@@ -1049,7 +1049,7 @@ jobs:
               cat "/tmp/libutils-$ABI-$src.log"
               readelf -h "/tmp/libutils-$ABI-$src.o" | grep -q "Machine:.*$ARCH"
             done
-            UI_OBJECTS=$(printf '/tmp/libui-%s-%s.o ' "$ABI" Fence)
+            UI_OBJECTS=""
             for obj in /tmp/libui-"$ABI"-*.o; do UI_OBJECTS="$UI_OBJECTS $obj"; done
             RUNTIME_OBJECTS=""
             for src in $PROVIDERS; do RUNTIME_OBJECTS="$RUNTIME_OBJECTS /tmp/libutils-$ABI-$src.o"; done
