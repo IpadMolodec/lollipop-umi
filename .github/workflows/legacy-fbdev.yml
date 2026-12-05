@@ -547,6 +547,66 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          LEGACY=/tmp/hardware-legacy
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/hardware/libhardware_legacy \
+            "$LEGACY"
+          COMMON_SOURCES="codeflinger/ARMAssemblerInterface.cpp codeflinger/ARMAssemblerProxy.cpp codeflinger/CodeCache.cpp codeflinger/GGLAssembler.cpp codeflinger/load_store.cpp codeflinger/blending.cpp codeflinger/texturing.cpp codeflinger/tinyutils/SharedBuffer.cpp codeflinger/tinyutils/VectorImpl.cpp fixed.cpp.arm picker.cpp.arm pixelflinger.cpp.arm trap.cpp.arm scanline.cpp.arm format.cpp clear.cpp raster.cpp buffer.cpp"
+          build_pixelflinger_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              ARCH_SOURCES="codeflinger/ARMAssembler.cpp codeflinger/disassem.c col32cb16blend.S t32cb16blend.S col32cb16blend_neon.S"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              ARCH_SOURCES="codeflinger/Arm64Assembler.cpp codeflinger/Arm64Disassembler.cpp arch-arm64/col32cb16blend.S arch-arm64/t32cb16blend.S"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            test -f "$CONFIG"
+            INCLUDES="-I$CORE/include -I$CORE/include/pixelflinger -I$CORE/libpixelflinger -I$LEGACY/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -fstrict-aliasing -fomit-frame-pointer -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            for src in $COMMON_SOURCES $ARCH_SOURCES; do
+              test -f "$CORE/libpixelflinger/$src"
+              obj="/tmp/pixelflinger-$ABI-$(echo "$src" | tr '/.' '__').o"
+              echo "=== $ABI libpixelflinger/$src ==="
+              case "$src" in
+                *.S)
+                  "$CXX" $ARCH_FLAGS -fPIC -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -c "$CORE/libpixelflinger/$src" -o "$obj"
+                  ;;
+                *.c)
+                  "$CXX" $FLAGS -include "$CONFIG" -DWITH_LIB_HARDWARE -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$LEGACY/include" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -x c -c "$CORE/libpixelflinger/$src" -o "$obj"
+                  ;;
+                *)
+                  "$CXX" $FLAGS -include "$CONFIG" -DWITH_LIB_HARDWARE $INCLUDES -x c++ -c "$CORE/libpixelflinger/$src" -o "$obj"
+                  ;;
+              esac
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+          }
+          build_pixelflinger_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_pixelflinger_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+      - name: Upload AOSP libpixelflinger target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libpixelflinger-aosp-r1-target-objects
+          path: |
+            /tmp/pixelflinger-armv7-*.o
+            /tmp/pixelflinger-arm64-*.o
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Compare exact Lollipop and Mi 10 Binder UAPI layouts
         run: |
           set -euxo pipefail
