@@ -629,59 +629,59 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Integrate AOSP pixelflinger and ETC1 into libGLES_android
+      - name: Combine AOSP software graphics into target relocatable objects
         run: |
           set -euxo pipefail
-          link_graphics_abi() {
+          combine_graphics_abi() {
             ABI="$1"
             CXX="$2"
-            GLES="$3"
-            OBJECTS=()
+            ARCH="$3"
+            PIXEL_OBJECTS=(/tmp/pixelflinger-"$ABI"-*.o)
+            GLES_OBJECTS=()
             if [ "$ABI" = armv7 ]; then
               for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
-                OBJECTS+=("/tmp/libagl-$src.o")
+                GLES_OBJECTS+=("/tmp/libagl-$src.o")
               done
-              OBJECTS+=(/tmp/libagl-fixed_asm.S.o /tmp/libagl-iterators.S.o)
+              GLES_OBJECTS+=(/tmp/libagl-fixed_asm.S.o /tmp/libagl-iterators.S.o)
             else
               for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
-                OBJECTS+=("/tmp/libagl-arm64-$src.o")
+                GLES_OBJECTS+=("/tmp/libagl-arm64-$src.o")
               done
             fi
-            PIXEL_OBJECTS=(/tmp/pixelflinger-"$ABI"-*.o)
             test "${#PIXEL_OBJECTS[@]}" -gt 10
-            "$CXX" -shared -nostdlib -Wl,-soname,libpixelflinger.so \
-              "${PIXEL_OBJECTS[@]}" -o "/tmp/libpixelflinger.$ABI.so"
-            "$CXX" -shared -nostdlib -Wl,-soname,libGLES_android.so \
-              -Wl,--version-script=/tmp/libagl-exports.map "${OBJECTS[@]}" \
-              -L/tmp -Wl,--no-as-needed \
-              -l:libpixelflinger."$ABI".so -l:libETC1."$ABI".so -o "$GLES"
-            if [ "$ABI" = armv7 ]; then MACHINE="ARM"; else MACHINE="AArch64"; fi
-            readelf -h "/tmp/libpixelflinger.$ABI.so" | grep -q "Machine:.*$MACHINE"
-            readelf -d "/tmp/libpixelflinger.$ABI.so" | grep -q "SONAME.*libpixelflinger.so"
-            readelf -d "$GLES" | grep -q "NEEDED.*libpixelflinger.so"
-            readelf -d "$GLES" | grep -q "NEEDED.*libETC1.so"
-            ! nm -D --undefined-only "$GLES" | grep -E 'ggl[A-Za-z0-9_]*|etc1_[A-Za-z0-9_]*'
-            echo "=== $ABI remaining unresolved imports in pixelflinger (platform runtime closure pending) ==="
-            nm -D --undefined-only "/tmp/libpixelflinger.$ABI.so"
-            echo "=== $ABI remaining unresolved imports in libGLES_android (libui/libhardware/libutils/liblog closure pending) ==="
-            nm -D --undefined-only "$GLES" | tee "/tmp/libGLES_android-$ABI-integrated-undefined.txt"
+            test -s "/tmp/libETC1.$ABI.o"
+            # First combine pixelflinger itself, then combine it with libagl and
+            # ETC1. Keep this relocatable: platform runtime imports (libui,
+            # libcutils, libutils, libhardware, liblog and Bionic) are not yet
+            # closed, so emitting a shared object here would be misleading.
+            "$CXX" -nostdlib -Wl,-r "${PIXEL_OBJECTS[@]}" \
+              -o "/tmp/libpixelflinger.$ABI.combined.o"
+            "$CXX" -nostdlib -Wl,-r "${GLES_OBJECTS[@]}" \
+              "/tmp/libpixelflinger.$ABI.combined.o" "/tmp/libETC1.$ABI.o" \
+              -o "/tmp/libGLES_android.$ABI.combined.o"
+            readelf -h "/tmp/libpixelflinger.$ABI.combined.o" | grep -q "Machine:.*$ARCH"
+            readelf -h "/tmp/libGLES_android.$ABI.combined.o" | grep -q "Machine:.*$ARCH"
+            ! nm --undefined-only "/tmp/libGLES_android.$ABI.combined.o" | grep -E 'ggl[A-Za-z0-9_]*|etc1_[A-Za-z0-9_]*'
+            echo "=== $ABI remaining external imports for later AOSP runtime closure ==="
+            nm --undefined-only "/tmp/libGLES_android.$ABI.combined.o" \
+              | tee "/tmp/libGLES_android-$ABI-platform-undefined.txt"
+            echo "=== $ABI combined software renderer object ==="
+            file "/tmp/libGLES_android.$ABI.combined.o"
           }
-          link_graphics_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/libGLES_android.integrated.armv7.so
-          link_graphics_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/libGLES_android.integrated.arm64.so
-          file /tmp/libpixelflinger.armv7.so /tmp/libpixelflinger.arm64.so
-          file /tmp/libGLES_android.integrated.armv7.so /tmp/libGLES_android.integrated.arm64.so
+          combine_graphics_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          combine_graphics_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
 
-      - name: Upload integrated software graphics link artifacts
+      - name: Upload combined software graphics target objects
         uses: actions/upload-artifact@v4
         with:
-          name: lollipop-umi-integrated-software-graphics
+          name: lollipop-umi-combined-software-graphics
           path: |
-            /tmp/libpixelflinger.armv7.so
-            /tmp/libpixelflinger.arm64.so
-            /tmp/libGLES_android.integrated.armv7.so
-            /tmp/libGLES_android.integrated.arm64.so
-            /tmp/libGLES_android-armv7-integrated-undefined.txt
-            /tmp/libGLES_android-arm64-integrated-undefined.txt
+            /tmp/libpixelflinger.armv7.combined.o
+            /tmp/libpixelflinger.arm64.combined.o
+            /tmp/libGLES_android.armv7.combined.o
+            /tmp/libGLES_android.arm64.combined.o
+            /tmp/libGLES_android-armv7-platform-undefined.txt
+            /tmp/libGLES_android-arm64-platform-undefined.txt
           if-no-files-found: error
           retention-days: 14
 
