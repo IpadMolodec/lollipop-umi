@@ -1,5 +1,14 @@
 # Project status
 
+## CI #203: Android 5.0 libunwind provider milestone (2026-12-05)
+
+- GitHub Actions [#203](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47532542750) completed successfully on commit `5ff09c6a47d89835bc96c2690a25d975bf04bf5c`; all 57 workflow steps passed.
+- Built and uploaded exact Android 5.0.0_r1 `libunwind.so` and `libunwind-ptrace.so` for ARMv7 and ARM64. The previous host `-lc` failure was fixed by filtering the host-libc argument from libtool's shared-link invocation and supplying Bionic CRT objects.
+- The seven exact AOSP r1 `libbacktrace` source units also compiled for both ABIs. This remains an object compilation milestone; it is not yet a linked or runtime-validated `libbacktrace.so`.
+- Artifacts: [libunwind target ELFs](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47532542750), [libbacktrace target objects](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47532542750).
+- Overall project estimate remains **32%**. No system image, boot image or device boot exists yet.
+
+
 Last updated: 2026-12-05
 
 ## Overall progress
