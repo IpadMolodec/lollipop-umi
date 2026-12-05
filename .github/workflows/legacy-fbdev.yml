@@ -456,6 +456,7 @@ jobs:
           set -euxo pipefail
           CORE=/tmp/system-core
           BIONIC=/tmp/bionic
+          AOSP_BUILD=/tmp/aosp-build
           build_liblog_abi() {
             ABI="$1"
             CC="$2"
@@ -465,12 +466,14 @@ jobs:
             if [ "$ABI" = armv7 ]; then
               ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
               ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER="$AOSP_BUILD/core/combo/include/arch/linux-arm/AndroidConfig.h"
             else
               ARCH_FLAGS="-march=armv8-a"
               ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER="$AOSP_BUILD/core/combo/include/arch/linux-arm64/AndroidConfig.h"
             fi
             INCLUDES="-I$CORE/include -I$CORE/liblog/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
-            FLAGS="-Wall -Wextra -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -DFAKE_LOG_DEVICE=0 -DHAVE_PTHREADS=1"
+            FLAGS="-Wall -Wextra -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -DFAKE_LOG_DEVICE=0 -DHAVE_PTHREADS=1 -include $CONFIG_HEADER"
             test -s "$CORE/liblog/Android.mk"
             grep -q 'liblog_sources := logd_write.c' "$CORE/liblog/Android.mk"
             echo "=== compiling exact AOSP r1 liblog/logd_write.c for $ABI ==="
