@@ -1,5 +1,14 @@
 # Project status
 
+## Source integration milestone (2026-12-05)
+
+- Added `build/legacy/prepare-source.sh` to connect the existing UMI device tree, framebuffer/Binder support code, and first-boot patches to a clean AOSP `android-5.0.0_r1` checkout.
+- The script overlays `device/xiaomi/umi` and `hardware/xiaomi/umi`, then applies the four `frameworks/native` patches, two `frameworks/base` patches, and the Launcher2 software-rendering patch. It detects already-applied patches and refuses to overwrite existing device/hardware directories.
+- Documented the exact source-preparation and product-selection sequence in `build/legacy/README.md`.
+- This closes a missing integration step in the repository workflow: the device/product code and its patch set now have one reproducible application path instead of relying on manual copying.
+- **Not yet proven:** the script has not been run against a complete synced AOSP tree; `lunch aosp_umi-eng` has not been confirmed; no full platform build, boot image, or phone boot exists. The exact stock Mi 10 boot image is still unavailable.
+- No changes were made to the phone or its partitions.
+
 ## CI #214: Binder runtime probe cross-compilation (2026-12-05)
 
 - GitHub Actions [#214](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47544189661) completed successfully; all 63 workflow steps passed.
