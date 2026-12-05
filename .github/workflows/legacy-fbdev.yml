@@ -1058,7 +1058,7 @@ jobs:
             "$CXX" -nostdlib -Wl,-r $UI_OBJECTS $RUNTIME_OBJECTS -o "/tmp/libui-$ABI-aggregate.o"
             readelf -h "/tmp/libui-$ABI-aggregate.o" | grep -q "Machine:.*$ARCH"
             nm -C --defined-only "/tmp/libui-$ABI-aggregate.o" > "/tmp/libui-$ABI-aggregate-exports.txt"
-            nm -u "/tmp/libui-$ABI-aggregate.o" > "/tmp/libui-$ABI-aggregate-undefined.txt"
+            nm -C -u "/tmp/libui-$ABI-aggregate.o" > "/tmp/libui-$ABI-aggregate-undefined.txt"
             grep -q 'android::RefBase::incStrong' "/tmp/libui-$ABI-aggregate-exports.txt"
             grep -q 'android::Mutex::lock' "/tmp/libui-$ABI-aggregate-exports.txt"
             grep -q 'android::String8::append' "/tmp/libui-$ABI-aggregate-exports.txt"
