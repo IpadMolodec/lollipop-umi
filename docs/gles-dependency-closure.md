@@ -104,11 +104,18 @@ a separate relocatable provider object and symbol reports; it does not merge `li
 `libGLES_android` or misrepresent the result as a completed shared library. The existing
 `libui` source compile already covers all ten sources from its AOSP r1 module declaration.
 
-After this provider milestone, the remaining implementation sequence is `liblog`,
-`libcutils`, and `libhardware`, followed by the transitive `libbacktrace`/unwind and
-Bionic/C++ runtime boundary required for real shared-library links. These imports are not
-errors in the relocatable-object milestone; they are expected unresolved external references
-until their actual providers are built.
+The workflow now also compiles the exact AOSP r1 `liblog/logd_write.c` target source
+for ARMv7 and ARM64, and verifies that the real `__android_log_print`,
+`__android_log_assert`, and `__android_log_write` implementations are present. This is a
+provider object milestone, not a complete `liblog.so`: the remaining target sources
+(`logprint.c`, `event_tag_map.c`, `log_time.cpp`, and `log_read.c`) and final link closure
+remain outstanding.
+
+After this provider milestone, the remaining implementation sequence is the complete
+`libcutils` target source set and its architecture-specific atomics, then `libhardware`,
+followed by the transitive `libbacktrace`/unwind and Bionic/C++ runtime boundary required for
+real shared-library links. These imports are not errors in the relocatable-object milestone;
+they are expected unresolved external references until their actual providers are built.
 
 ## Exact AOSP r1 module audit (CI #116)
 
