@@ -227,6 +227,15 @@ endif
 ifneq ($(filter -march=armv7-a,$(2ND_TARGET_GLOBAL_CFLAGS)),-march=armv7-a)
 $(error AOSP r1 did not select the expected ARMv7 baseline flags: "$(2ND_TARGET_GLOBAL_CFLAGS)")
 endif
+ifneq ($(filter -mfpu=neon,$(2ND_TARGET_GLOBAL_CFLAGS)),-mfpu=neon)
+$(error AOSP r1 did not select ARMv7 NEON flags: "$(2ND_TARGET_GLOBAL_CFLAGS)")
+endif
+ifneq ($(filter -march=armv7-a -mfpu=neon,$(TARGET_GLOBAL_CFLAGS)),)
+$(error ARMv7 flags leaked into ARM64 CFLAGS: "$(TARGET_GLOBAL_CFLAGS)")
+endif
+ifneq ($(filter -msoft-float,$(TARGET_GLOBAL_CFLAGS)),)
+$(error ARMv7 soft-float flag leaked into ARM64 CFLAGS: "$(TARGET_GLOBAL_CFLAGS)")
+endif
 ifeq ($(wildcard $(android_config_h)),)
 $(error Missing ARMv7 AndroidConfig.h: "$(android_config_h)")
 endif
@@ -240,11 +249,11 @@ endif
 $(info ARM64_TARGET_CC=$(TARGET_CC))
 $(info ARM64_TARGET_CXX=$(TARGET_CXX))
 $(info ARM64_TOOLCHAIN_ROOT=$(TARGET_TOOLCHAIN_ROOT))
-$(info ARM64_ARCH_CFLAGS=$(arch_variant_cflags))
+$(info ARM64_GLOBAL_CFLAGS=$(TARGET_GLOBAL_CFLAGS))
 $(info ARM32_TARGET_CC=$(2ND_TARGET_CC))
 $(info ARM32_TARGET_CXX=$(2ND_TARGET_CXX))
 $(info ARM32_TOOLCHAIN_ROOT=$(2ND_TARGET_TOOLCHAIN_ROOT))
-$(info ARM32_ARCH_CFLAGS=$(2ND_arch_variant_cflags))
+$(info ARM32_GLOBAL_CFLAGS=$(2ND_TARGET_GLOBAL_CFLAGS))
 $(info AOSP_R1_COMBO_SELECT=PASS)
 
 .PHONY: all
