@@ -143,3 +143,25 @@ The harness creates a temporary `build/target` symlink to the cloned AOSP build 
 
 Harness: `tools/check-aosp-product-resolution.sh`
 Workflow: `.github/workflows/aosp-product-resolution.yml`
+
+## Board discovery and architecture variants
+
+The product resolver was extended to mirror the board discovery block in the exact AOSP r1 `core/envsetup.mk` (lines 146-166): it searches `build/target/board`, `device`, and `vendor`, requires exactly one match, includes the selected BoardConfig, and sets `TARGET_DEVICE_DIR`.
+
+CI [run #7](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564012456) passed with:
+
+| Setting | Resolved value |
+|---|---|
+| BoardConfig | `device/xiaomi/umi/BoardConfig.mk` |
+| `TARGET_DEVICE_DIR` | `device/xiaomi/umi` |
+| `TARGET_ARCH` | `arm64` |
+| `TARGET_2ND_ARCH` | `arm` |
+| `TARGET_USES_64_BIT_BINDER` | `true` |
+
+A follow-up in CI [run #8](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564077361) confirmed the exact architecture variant makefiles exist in AOSP r1:
+
+- `core/combo/arch/arm64/armv8-a.mk`
+- `core/combo/arch/arm/armv7-a-neon.mk`
+
+This proves the selected architecture variant names are accepted by the AOSP r1 combo tree. It does not execute the full `combo/select.mk` toolchain setup or establish that the compiler prebuilts and every board dependency are present in a complete source checkout.
+
