@@ -907,6 +907,65 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Relink Android 5.0 libcutils with AOSP static and shared liblog
+        run: |
+          set -euxo pipefail
+          relink_cutils() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            OBJECTS=()
+            for src in hashmap native_handle config_utils cpu_info load_file open_memstream strdup16to8 strdup8to16 record_stream process_name threads sched_policy iosched_policy str_parms fs multiuser socket_inaddr_any_server socket_local_client socket_local_server socket_loopback_client socket_loopback_server socket_network_client sockets android_reboot ashmem-dev debugger klog memory partition_utils properties qtaguid trace uevent; do
+              OBJECTS+=("/tmp/$src-$ABI.o")
+            done
+            if [ "$ABI" = armv7 ]; then
+              OBJECTS+=("/tmp/atomic-$ABI.o" "/tmp/memset32-$ABI.o")
+            else
+              OBJECTS+=("/tmp/android_memset-$ABI.o")
+            fi
+            LOG_OBJECTS=(
+              "/tmp/liblog-$ABI-logd_write.o"
+              "/tmp/liblog-$ABI-logprint.o"
+              "/tmp/liblog-$ABI-event_tag_map.o"
+              "/tmp/liblog-$ABI-log_read.o"
+              "/tmp/liblog-$ABI-log_time.o"
+            )
+            for obj in "${OBJECTS[@]}" "${LOG_OBJECTS[@]}"; do
+              test -s "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+            test -s "$OUT/liblog.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
+              "${OBJECTS[@]}" "${LOG_OBJECTS[@]}" \
+              -L"$OUT" -Wl,--no-as-needed -llog \
+              -o "$OUT/libcutils.so"
+            readelf -h "$OUT/libcutils.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/libcutils.so" | grep -q 'SONAME.*libcutils.so'
+            readelf -d "$OUT/libcutils.so" | grep -q 'NEEDED.*liblog.so'
+            for symbol in ashmem_create_region native_handle_create property_get property_set __android_log_print __android_log_buf_print android_logger_list_read; do
+              nm -D --defined-only "$OUT/libcutils.so" | grep -q " $symbol$"
+            done
+            ! nm -D --undefined-only "$OUT/libcutils.so" | grep -Fq ' __android_log_print'
+            ! nm -D --undefined-only "$OUT/libcutils.so" | grep -Fq ' __android_log_buf_print'
+            nm -D --undefined-only "$OUT/libcutils.so" > "/tmp/libcutils-$ABI-undefined.txt"
+            echo "Verified AOSP libcutils static-liblog exports and shared liblog dependency for $ABI"
+          }
+          relink_cutils armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          relink_cutils arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload dependency-corrected Android 5.0 libcutils ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libcutils-aosp-r1-static-and-shared-liblog-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libcutils.so
+            /tmp/umi-platform-libs/arm64/libcutils.so
+            /tmp/libcutils-armv7-undefined.txt
+            /tmp/libcutils-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
         run: |
           set -euxo pipefail
