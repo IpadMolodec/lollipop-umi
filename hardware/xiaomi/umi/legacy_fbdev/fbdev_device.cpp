@@ -188,7 +188,7 @@ static int fbdev_post(framebuffer_device_t* device, buffer_handle_t buffer) {
     pthread_mutex_unlock(&ctx->post_lock);
 
     const int unlock_result = ctx->gralloc->unlock(ctx->gralloc, buffer);
-    return result != 0 ? -EINVAL : unlock_result;
+    return result != 0 ? result : unlock_result;
 }
 
 static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
