@@ -223,11 +223,20 @@ jobs:
             # Android.mk selects atomic.c.arm only for the 32-bit ARM target.
             if [ "$abi" = armv7 ]; then
               "$CC" $flags $includes -c /tmp/system-core/libcutils/atomic.c -o "/tmp/atomic-$abi.o"
-              objects+=("/tmp/atomic-$abi.o")
+              "$CC" -fPIC -march=armv7-a -c /tmp/system-core/libcutils/arch-arm/memset32.S -o "/tmp/memset32-$abi.o"
+              objects+=("/tmp/atomic-$abi.o" "/tmp/memset32-$abi.o")
+            else
+              "$CC" -fPIC -march=armv8-a -c /tmp/system-core/libcutils/arch-arm64/android_memset.S -o "/tmp/android_memset-$abi.o"
+              objects+=("/tmp/android_memset-$abi.o")
             fi
             "$CC" $flags $includes -c /tmp/system-core/libcutils/ashmem-dev.c -o "/tmp/ashmem-$abi.o"
             "$CC" $flags $includes -c /tmp/system-core/libcutils/native_handle.c -o "/tmp/native_handle-$abi.o"
             objects+=("/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o")
+            for obj in "${objects[@]}"; do
+              readelf -h "$obj" | grep -q "Machine:"
+            done
+            echo "=== $abi libcutils architecture-specific memory symbols ==="
+            nm --defined-only "${objects[@]}" | grep -E 'android_memset|memset' || true
             "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
               "${objects[@]}" -o "/tmp/umi-platform-libs/$abi/libcutils.so"
             test -s "/tmp/umi-platform-libs/$abi/libcutils.so"
