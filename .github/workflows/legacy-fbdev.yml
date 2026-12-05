@@ -1717,9 +1717,10 @@ jobs:
             "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$BUILD/crtend_so.o"
             "$CXX" -shared -nostdlib -Wl,-soname,libstdc++.so \
               "$BUILD/crtbegin_so.o" $OBJECTS "$BUILD/crtend_so.o" \
-              -o "$OUT/libstdc++.so"
+              -lc -o "$OUT/libstdc++.so"
             readelf -h "$OUT/libstdc++.so" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT/libstdc++.so" | grep -q 'SONAME.*libstdc++.so'
+            readelf -d "$OUT/libstdc++.so" | grep -q 'NEEDED.*libc.so'
             if [ "$ABI" = armv7 ]; then
               NEW_SYMBOL="_Znwj"
             else
