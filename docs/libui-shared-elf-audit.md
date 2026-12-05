@@ -58,15 +58,37 @@ This is a known mismatch with the exact AOSP r1 `libcutils/Android.mk`: its shar
 
 **Next link-closure task:** rebuild the shared `libcutils.so` using both the full target libcutils objects and the full static liblog object set, while retaining a real `DT_NEEDED: liblog.so` dependency. Then audit the remaining imports against the Android 5.0 Bionic exports. This exact dependency correction is not yet implemented or validated.
 
+
+## CI #179: libcutils static/shared liblog dependency closure (2026-12-05)
+
+Workflow: [GitHub Actions #179](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47519534231), commit `ae687c8de3d7e676c365d2e2c88d7ffe7dd1db9b`. The workflow completed successfully.
+
+The uploaded artifact `libcutils-aosp-r1-static-and-shared-liblog-armv7-arm64` (artifact ID `15932108126`) was downloaded and inspected directly with `readelf` and `nm -D`.
+
+| Verified property | ARMv7 | ARM64 |
+|---|---|---|
+| ELF | ELF32 / ARM / ET_DYN | ELF64 / AArch64 / ET_DYN |
+| SONAME | `libcutils.so` | `libcutils.so` |
+| DT_NEEDED | `liblog.so` | `liblog.so` |
+| Export `__android_log_print` | yes | yes |
+| Export `__android_log_buf_print` | yes | yes |
+| Export `android_logger_list_read` | yes | yes |
+| Exports Ashmem, Native Handle and property APIs | yes | yes |
+| Unresolved imports | 113 | 112 |
+
+The two Android log functions are now defined inside `libcutils.so` from the full static logd-enabled liblog object set, and the same ELF also declares the shared `liblog.so` dependency, matching the relevant AOSP 5.0.0_r1 whole-static/shared dependency intent. No unresolved `__android_log_print` or `__android_log_buf_print` imports remain.
+
+The remaining undefined symbols are Bionic/system interfaces (including property, libc, pthread, socket, filesystem and syscall APIs); they have not yet been exhaustively checked against the exact Android 5.0 Bionic dynamic export set. This is a provider-closure milestone, not proof that the entire runtime dependency graph is loadable. No device boot or boot image is implied.
+
 ## Next engineering gate
 
 Do not label the current set as runtime-closed. The next work is to build the actual Android 5.0 module source sets and dependency declarations for the provider libraries, then produce a coherent target library set whose DT_NEEDED graph is complete and whose undefined symbols are supplied by the correct Bionic or platform SONAME. In particular:
 
-1. Build the full required `libcutils` provider set, including property, atomic, native-handle, tracing, scheduling-policy and string helpers.
-2. Build the complete `liblog` module, not only the write provider object.
-3. Link `libsync` and `libhardware` with their real Android.mk dependency graph.
+1. Audit the remaining `libcutils.so` Bionic imports against the exact Android 5.0 Bionic dynamic export set.
+2. Relink `libsync.so` with its declared shared `liblog.so` dependency.
+3. Verify `libhardware.so` against the now-corrected `libcutils.so` and `liblog.so` providers.
 4. Integrate the exact `libutils` source closure used by `libui`; the current selected Vector/RefBase provider subset is not the complete AOSP `libutils`.
-5. Validate both ABIs' dynamic dependency graph and undefined symbols against the Android 5.0 Bionic exports.
+5. Validate both ABIs' complete dynamic dependency graph and undefined symbols.
 
 No system image, boot image, or device boot is implied by this audit.
 
