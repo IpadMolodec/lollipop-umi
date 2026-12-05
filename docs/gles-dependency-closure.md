@@ -92,10 +92,18 @@ ARMv7 also reports `qemu_add_mapping`; this is not present in the ARM64 list and
 traced to its exact source/provider before being classified as resolved. Do not paper over it
 with a dummy definition.
 
-The next implementation block should prioritize genuine target `libutils` and `libui` closure,
-then `liblog`, `libcutils`, and `libhardware`. Bionic and the C++ runtime remain a separate
-final-link boundary. These imports are not errors in the relocatable-object milestone; they are
-expected unresolved external references at this stage.
+The current implementation block now adds an exact AOSP r1 ARMv7/ARM64 compile of
+`libutils/SharedBuffer.cpp` and `libutils/VectorImpl.cpp`. These two translation units contain
+the reported `VectorImpl`, `SortedVectorImpl`, and `SharedBuffer` implementations. CI emits
+a separate relocatable provider object and symbol reports; it does not merge `libutils` into
+`libGLES_android` or misrepresent the result as a completed shared library. The existing
+`libui` source compile already covers all ten sources from its AOSP r1 module declaration.
+
+After this provider milestone, the remaining implementation sequence is `liblog`,
+`libcutils`, and `libhardware`, followed by the transitive `libbacktrace`/unwind and
+Bionic/C++ runtime boundary required for real shared-library links. These imports are not
+errors in the relocatable-object milestone; they are expected unresolved external references
+until their actual providers are built.
 
 ## Exact AOSP r1 module audit (CI #116)
 
