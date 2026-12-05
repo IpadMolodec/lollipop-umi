@@ -266,6 +266,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Audit exact AOSP r1 libETC1 and libui module declarations
+        run: |
+          set -euxo pipefail
+          NATIVE=/tmp/frameworks-native
+          ETC_MK="$NATIVE/opengl/libs/Android.mk"
+          UI_MK="$NATIVE/libs/ui/Android.mk"
+          test -s "$ETC_MK"
+          test -s "$UI_MK"
+          grep -q 'ETC1/etc1.cpp' "$ETC_MK"
+          grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libui' "$UI_MK"
+          awk '/Build the ETC1 device library/ { emit=1 } emit { print } emit && /BUILD_SHARED_LIBRARY/ { exit }' "$ETC_MK" | tee /tmp/aosp-r1-libETC1-module.txt
+          grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libETC1' /tmp/aosp-r1-libETC1-module.txt
+          grep -q 'ETC1/etc1.cpp' /tmp/aosp-r1-libETC1-module.txt
+          grep -q 'BUILD_SHARED_LIBRARY' /tmp/aosp-r1-libETC1-module.txt
+          grep -n -B24 -A12 -E 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libui' "$UI_MK" | tee /tmp/aosp-r1-libui-module-context.txt
+          echo "Exact Android 5.0.0_r1 makefiles confirm device libETC1 is a shared module and expose the libui module's actual source/dependency declarations."
+
       - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
         run: |
           set -euxo pipefail
