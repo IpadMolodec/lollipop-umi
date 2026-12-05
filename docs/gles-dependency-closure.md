@@ -7,10 +7,10 @@ This note tracks the real platform-library dependency graph needed to replace th
 
 - `platform/system/core`: inspected from the AOSP mirror's `android-5.0.0_r1` tag.
 - `platform/hardware/libhardware`: inspected from the AOSP mirror's `android-5.0.0_r1` tag.
-- `platform/frameworks/native`: inspected from the LineageOS `cm-12.0` branch (commit
-  `7d7593f1e45804278819f06a589e4777e3780fd3`, dated 2015-08-12). The AOSP mirror repository
-  for this project was not available at the same GitHub mirror endpoint, so these makefiles
-  are a near-period reference, **not yet verified as the exact AOSP r1 revision**.
+- `platform/frameworks/native`: inspected from the exact AOSP `android-5.0.0_r1` checkout
+  used by CI, commit `9094ee238458bf1e8a9e8335fd824acc4963d7f4`. The CI artifact preserves
+  the exact `libui` module context and `libETC1` module block. The older LineageOS `cm-12.0`
+  inspection is superseded for these two module declarations.
 - This is source-level dependency analysis only. No library listed below has been newly
   built by this note.
 
@@ -51,11 +51,20 @@ The Android 5.0 `libGLES_android` makefile in the existing CI checkout declares:
 4. Do not use empty provider libraries, silently drop `libhardware_legacy`, or leave undefined
    imports and label the result a completed shared library.
 5. Before encoding these rules into CI, compare the `frameworks/native` makefiles against the
-   actual AOSP `android-5.0.0_r1` checkout used by the build. The current public GitHub mirror
-   lookup did not expose that repository/tag, so this exact-revision check remains open.
+   actual AOSP `android-5.0.0_r1` checkout used by the build. CI #116 performs this comparison directly against the exact AOSP checkout; see the
+   recorded module makefile context and source commit above.
 
 ## Current milestone
 
-The existing #112/#114 GLES outputs remain compile and ELF-shape smoke artifacts linked with
+The existing #112/#116 GLES outputs remain compile and ELF-shape smoke artifacts linked with
 `-nostdlib`, with unresolved Android imports. No complete `libGLES_android.so`, AOSP system
 image, `boot.img`, or device boot has been produced.
+
+## Exact AOSP r1 module audit (CI #116)
+
+- Workflow run [#116](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47508069767) completed successfully.
+- Exact `frameworks/native` checkout: `9094ee238458bf1e8a9e8335fd824acc4963d7f4`.
+- `libs/ui/Android.mk` declares `libui` with shared dependencies: `libcutils`, `libhardware`, `libsync`, `libutils`, and `liblog`.
+- `opengl/libs/Android.mk` declares device shared module `libETC1` from `ETC1/etc1.cpp`; no additional `LOCAL_SHARED_LIBRARIES` are declared in that module block.
+- These are exact source-level makefile facts, not proof that either target library has been compiled or linked. `libETC1` still needs the matching target C runtime/C++ toolchain environment.
+- Artifact `aosp-r1-gles-module-audit` (ID `15927388657`) was downloaded and inspected; it contains the exact checkout commit and extracted makefile contexts.

@@ -352,9 +352,20 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Important provenance limit: the public GitHub AOSP mirror endpoint for `platform/frameworks/native` was unavailable. The framework/native details are therefore marked as a CM12-era reference pending comparison against the exact AOSP checkout used in CI. No code build was attempted from this provisional source.
 - No new library or boot artifact was produced. Overall engineering progress remains 28%; first boot remains 0%.
 
-## Exact AOSP r1 dependency audit prepared (2026-12-05)
+## Exact AOSP r1 dependency audit completed (2026-12-05)
 
-- Workflow commit `c08c88dc44defef05415d8770b7830d748ea08d7` adds one focused step against the already-cloned exact `android-5.0.0_r1` `frameworks/native` checkout. It extracts the device `libETC1` module block from `opengl/libs/Android.mk` and captures the exact `libui` module context from `libs/ui/Android.mk`.
-- The purpose is to replace the provisional CM12 `libui` / `libETC1` dependency notes with exact-tag evidence before adding a real dependency build. No assumptions about the exact AOSP r1 `libui` closure are being promoted to confirmed facts yet.
-- The workflow file update is committed, but GitHub Actions has not exposed a new run for this commit in the run list at the time of this note. Therefore the extraction step is prepared, **not yet executed**; no new CI result or build artifact is claimed.
-- No progress percentage change: overall engineering remains 28%; first boot remains 0%.
+- CI #116 completed successfully on commit `45da962d931d241efe30cb8a0aacc338830d6dc0`.
+- The exact `frameworks/native` checkout commit is `9094ee238458bf1e8a9e8335fd824acc4963d7f4`.
+- `libui` is declared with shared dependencies `libcutils`, `libhardware`, `libsync`, `libutils`, and `liblog`.
+- `libETC1` is a device shared library built from `ETC1/etc1.cpp`; the module block declares no additional Android shared-library dependencies.
+- Artifact `aosp-r1-gles-module-audit` (ID `15927388657`) was downloaded and its four files inspected. These are exact source-level facts, not compiled library artifacts.
+- This supersedes the earlier CM12-era provisional mapping for `libui` and `libETC1`. Overall engineering remains 28%; first boot remains 0%.
+
+
+## CI checkpoint #116 (2026-12-05)
+
+- GitHub Actions run [#116](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47508069767) completed successfully. The exact AOSP r1 `libui` and `libETC1` module audit ran and its artifact was downloaded and inspected.
+- The same workflow passed ARMv7 and ARM64 `libGLES_android` compilation and `-nostdlib` ELF link-shape checks, ARM64/ARMv7 HAL object compilation, the focused `libcutils` subset plus gralloc link, Binder UAPI comparison, and framebuffer smoke-client cross-compilation.
+- The GLES ELF outputs remain smoke artifacts with unresolved platform imports. This is not a complete shared-library link, AOSP build, `boot.img`, or device boot.
+- Next substantive milestone: establish a real Android 5.0 target runtime/toolchain build path and build `libETC1.so` for ARM64 and ARMv7 as the first genuine leaf DSO; then work through `libui`'s exact dependency closure. Do not count the source audit as a library build.
+- Overall engineering progress remains 28%; first boot remains 0%.
