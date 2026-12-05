@@ -408,3 +408,11 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 
 
 - **CI #166 shared-library link attempt:** the aggregate compile and artifact upload succeeded, but ARMv7 shared linking exposed two concrete issues. First, the intermediate relocatable aggregate retains 222 `R_ARM_REL32` relocations against local section symbols; GNU ARM ld rejects these when converting the aggregate into a shared object. Second, `-nostdlib` omitted GCC's shared-library CRT objects, leaving hidden `__dso_handle` undefined. The artifact relocation audit confirmed the ARM64 aggregate has no `R_ARM_REL32` entries. Follow-up fix: link the original PIC translation units directly instead of the ARM32 relocatable aggregate, and include the toolchain's `crtbegin_so.o` / `crtend_so.o` around the object set. This preserves the aggregate artifact for inspection but avoids using it as the final shared-link input. CI #166 failed at this new link step; no successful `libui.so` has been produced yet.
+
+
+## CI #167 libui shared-link failure and CRT correction (2026-12-05)
+
+- CI [#167](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47517374984) completed with 40 substantive steps successful before the shared-library link step stopped. The immediate failure was not a linker relocation: GCC's `-print-file-name=crtbegin_so.o` returned the literal filename, and the workflow then failed its existence check. The Android 5.0 GCC prebuilts do not include Bionic's platform CRT objects.
+- Confirmed the exact Android 5.0.0_r1 Bionic CRT sources and build rules: `libc/arch-common/bionic/crtbegin_so.c` and `crtend_so.S`, with the architecture flags defined in `libc/arch-arm/arm.mk` and `libc/arch-arm64/arm64.mk`. These provide the real `__dso_handle`, DSO finalizer and end-array support; do not substitute a hand-written symbol stub.
+- Follow-up workflow change compiles those exact Bionic CRT sources for ARMv7 and ARM64, verifies object architecture and `__dso_handle`, then retries the shared link. This is a targeted fix to the failed step, not a new feature or boot milestone.
+- The 40 preceding substantive steps remain successful. No complete `libui.so`, boot image, or device boot has been confirmed. Overall progress remains 29%; first desktop remains 0%.
