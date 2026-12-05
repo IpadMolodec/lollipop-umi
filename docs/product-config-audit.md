@@ -105,3 +105,10 @@ Exact AOSP sources:
 - `build/core/shared_library.mk`, tag `android-5.0.0_r1`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/shared_library.mk
 - `build/core/base_rules.mk`, tag `android-5.0.0_r1`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/base_rules.mk
 - `build/core/multilib.mk`, tag `android-5.0.0_r1`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/multilib.mk
+
+
+## Product package inheritance audit
+
+The product package audit now follows the exact AOSP `android-5.0.0_r1` inheritance path from `full_base.mk` through `base.mk` to `embedded.mk`. The CI check verifies the inheritance edges and checks package names as literal whitespace-delimited tokens, avoiding regular-expression interpretation of `libstdc++`.
+
+The inherited product provides the common runtime and graphics packages checked by the workflow. The UMI product explicitly requests the additional backtrace/unwind runtime modules: `libbacktrace`, `libunwind`, `libunwind-ptrace`, and `libgccdemangle`. CI #245 passed this source-level audit. This does not substitute for running the complete AOSP product resolver: `lunch aosp_umi-eng` and a full product build remain unverified.
