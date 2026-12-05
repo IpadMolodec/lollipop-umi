@@ -1,5 +1,17 @@
 # Project status
 
+## CI #211: linked Android 5.0 graphics/runtime library milestone (2026-12-05)
+
+- GitHub Actions [#211](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47535463408) completed successfully on commit `0027c8fe7da2c20f571e5fe37ca69ae201c0b483`; all 63 workflow steps passed.
+- Linked exact AOSP `android-5.0.0_r1` `libutils.so` and `libui.so` for ARMv7 and ARM64. The `libui.so` ELFs have the expected machine types, SONAME, and direct dependencies on `libcutils.so`, `liblog.so`, `libutils.so`, `libhardware.so`, and `libsync.so`.
+- The provider-aware audit confirms all Android C++ imports in `libui.so` are exported by its declared platform providers. Remaining imports include Bionic/POSIX, C++ runtime, logging, tracing, hardware-module and sync APIs; this is a link-shape/provider milestone, not proof that the full runtime closure or implementations work on-device.
+- Independently inspected artifact [`libui-aosp-r1-shared-elf-armv7-arm64`](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47535463408/artifacts/15939183326): ARMv7 is ELF32/ARM EABI and ARM64 is ELF64/AArch64; both declare the five expected direct dependencies and SONAME `libui.so`.
+- Existing Binder compile-time UAPI probe also passed for both ABIs. It validates selected protocol/structure/ioctl invariants only; no live `/dev/binder` transaction has been tested.
+- Next priority: generate and inspect the final merged Kona kernel config, especially Binder, Ashmem, ION, sync_file, SW_SYNC, and device-node configuration; then prepare a small userspace Binder/device-interface probe. The exact stock Mi 10 boot image is still missing.
+- This is a substantial linked-library milestone. Overall project estimate advances from **32% to 33%**. No system image, boot image, or device boot exists yet.
+
+Last updated: 2026-12-05
+
 ## CI #203: Android 5.0 libunwind provider milestone (2026-12-05)
 
 - GitHub Actions [#203](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47532542750) completed successfully on commit `5ff09c6a47d89835bc96c2690a25d975bf04bf5c`; all 57 workflow steps passed.
