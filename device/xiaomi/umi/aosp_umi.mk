@@ -28,6 +28,7 @@ PRODUCT_PACKAGES += \
     Launcher2 \
     gralloc.umi \
     umi-fbdev-smoke \
+    umi-binder-device-probe \
     libEGL \
     libGLESv1_CM \
     libGLESv2 \
