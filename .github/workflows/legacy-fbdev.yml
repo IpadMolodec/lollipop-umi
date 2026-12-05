@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "hardware/xiaomi/umi/legacy_fbdev/**"
+      - "hardware/xiaomi/umi/tests/**"
       - "patches/frameworks-native/**"
       - "patches/launcher2/**"
       - "patches/frameworks-base/**"
