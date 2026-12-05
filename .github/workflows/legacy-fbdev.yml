@@ -1556,11 +1556,16 @@ jobs:
             mkdir -p "$BUILD_DIR" "/tmp/umi-platform-libs/$ABI"
             (
               cd "$BUILD_DIR"
+              # This is a cross build against Bionic headers without a complete
+              # Bionic sysroot. Autoconf's executable-link probe is therefore
+              # not meaningful; the actual target shared objects are linked
+              # below by libtool with the target compiler.
+              ac_cv_prog_cc_works=yes ac_cv_prog_cc_cross=yes \
               "$UNWIND/configure" --host="$HOST" --enable-shared --disable-static \
                 CC="$CC" \
                 CFLAGS="-O2 -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ $SYS_INCLUDES" \
                 CPPFLAGS="-I$UNWIND/include -I$UNWIND/include/tdep-$([ "$ABI" = armv7 ] && echo arm || echo aarch64) $SYS_INCLUDES" \
-                LDFLAGS="-shared"
+                LDFLAGS="-nostdlib -shared"
               make -C src -j2
             )
             LIB_DIR="$BUILD_DIR/src/.libs"
