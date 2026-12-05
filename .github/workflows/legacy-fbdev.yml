@@ -777,6 +777,57 @@ jobs:
           }
           build_hardware_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           build_hardware_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+      - name: Close Android 5 libhardware shared-library dependencies
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          LIBDL="$BIONIC/libdl/libdl.c"
+          test -s "$LIBDL"
+          grep -q 'LOCAL_MODULE := libdl' "$BIONIC/libdl/Android.mk"
+          build_platform_deps() {
+            ABI="$1"
+            CC="$2"
+            CXX="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE=$("$CC" -print-file-name=include)
+            GCC_FIXED=$("$CC" -print-file-name=include-fixed)
+            INCLUDES="-I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            mkdir -p "$OUT"
+            "$CC" $FLAGS $INCLUDES -c "$LIBDL" -o "/tmp/libdl-$ABI.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libdl.so "/tmp/libdl-$ABI.o" -o "$OUT/libdl.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,liblog.so "/tmp/liblog-$ABI-logd_write.o" -o "$OUT/liblog.so"
+            for symbol in dlopen dlerror dlsym dlclose; do
+              nm -D --defined-only "$OUT/libdl.so" | grep -q " $symbol$"
+            done
+            for symbol in __android_log_print __android_log_assert __android_log_write; do
+              nm -D --defined-only "$OUT/liblog.so" | grep -q " $symbol$"
+            done
+            "$CXX" -shared -nostdlib -Wl,-soname,libhardware.so -L"$OUT" -Wl,--no-as-needed
+              "/tmp/libhardware-$ABI.o" -lcutils -llog -ldl -o "/tmp/libhardware.$ABI.so"
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libcutils.so'
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*liblog.so'
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libdl.so'
+            for symbol in property_get __android_log_print dlopen dlerror dlsym dlclose; do
+              if nm -D --undefined-only "/tmp/libhardware.$ABI.so" | grep -q " $symbol$"; then
+                echo "Unresolved platform dependency: $symbol ($ABI)" >&2
+                exit 1
+              fi
+            done
+            echo "=== Remaining libhardware imports for $ABI (expected Bionic libc) ==="
+            nm -D --undefined-only "/tmp/libhardware.$ABI.so"
+            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
+          }
+          build_platform_deps armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_platform_deps arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
       - name: Upload Android 5 platform library target ELFs
         uses: actions/upload-artifact@v4
         with:
@@ -788,6 +839,10 @@ jobs:
             /tmp/libhardware.arm64.so
             /tmp/libhardware-armv7-undefined.txt
             /tmp/libhardware-arm64-undefined.txt
+            /tmp/umi-platform-libs/armv7/libdl.so
+            /tmp/umi-platform-libs/arm64/libdl.so
+            /tmp/umi-platform-libs/armv7/liblog.so
+            /tmp/umi-platform-libs/arm64/liblog.so
           if-no-files-found: error
           retention-days: 14
       - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
