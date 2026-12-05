@@ -73,6 +73,10 @@ jobs:
             https://android.googlesource.com/platform/system/core \
             /tmp/system-core
           git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/libcore \
+            /tmp/libcore
+          test -s /tmp/libcore/include/UniquePtr.h
+          git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/frameworks/native \
             /tmp/frameworks-native
 
@@ -516,6 +520,7 @@ jobs:
           set -euxo pipefail
           CORE=/tmp/system-core
           BIONIC=/tmp/bionic
+          LIBCORE=/tmp/libcore
           git clone --depth 1 --branch android-5.0.0_r1 https://android.googlesource.com/platform/external/stlport /tmp/stlport
           build_libutils_abi() {
             ABI="$1"
@@ -530,7 +535,7 @@ jobs:
             fi
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-            INCLUDES="-I$CORE/include -I$CORE/include/utils -I$CORE/libutils -I$CORE/libutils/include -I$CORE/libcutils/include -I$CORE/libbacktrace/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include -I/tmp/stlport/stlport $ARCH_INCLUDES"
+            INCLUDES="-I$CORE/include -I$CORE/include/utils -I$LIBCORE/include -I$CORE/libutils -I$CORE/libutils/include -I$CORE/libcutils/include -I$CORE/libbacktrace/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include -I/tmp/stlport/stlport $ARCH_INCLUDES"
             FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -Werror -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H"
             SOURCES="BasicHashtable BlobCache CallStack FileMap JenkinsHash LinearAllocator LinearTransform Log NativeHandle Printer ProcessCallStack PropertyMap RefBase SharedBuffer Static StopWatch String8 String16 SystemClock Threads Timers Tokenizer Unicode VectorImpl misc Looper Trace"
             mkdir -p "/tmp/libutils-full/$ABI"
