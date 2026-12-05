@@ -1,3 +1,12 @@
+## Product package inheritance audit (2026-12-06)
+
+- CI [#245](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47561373507) passed all 63 numbered steps on commit `f6a2a2f7738b90c7735d1ec7085765edf66e62cf`.
+- Corrected the package audit to follow the exact `full_base.mk -> generic_no_telephony.mk -> core.mk -> core_base.mk -> core_minimal.mk -> base.mk -> embedded.mk` inheritance chain in AOSP `android-5.0.0_r1`.
+- Replaced a regex-based package-token check with literal token matching; this avoids treating the `++` in `libstdc++` as regex operators.
+- Verified that the inherited embedded product supplies the common runtime/graphics packages checked by CI, while the UMI product explicitly adds `libbacktrace`, `libunwind`, `libunwind-ptrace`, and `libgccdemangle`.
+- This remains a source-level package audit. It does not execute the full legacy product resolver or prove that `lunch aosp_umi-eng` succeeds in a complete AOSP checkout.
+- Full AOSP product build, boot image assembly, and phone boot remain uncompleted. First boot remains **0%**.
+
 ## Latest continuation (2026-12-06)
 
 - CI [#243](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47560321319) passed all 63 numbered workflow steps on commit `25d84906a47a9dc9e266fb52120fc64b06941995`.
