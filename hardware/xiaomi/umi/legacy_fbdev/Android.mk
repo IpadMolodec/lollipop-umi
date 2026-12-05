@@ -11,7 +11,9 @@ include $(BUILD_STATIC_LIBRARY)
 include $(CLEAR_VARS)
 LOCAL_MODULE := gralloc.umi
 LOCAL_MODULE_TAGS := optional
-LOCAL_MODULE_PATH := $(TARGET_OUT_SHARED_LIBRARIES)/hw
+# Build both ABIs and let the multilib build system place them in
+# /system/lib/hw and /system/lib64/hw respectively.
+LOCAL_MODULE_RELATIVE_PATH := hw
 LOCAL_SRC_FILES := gralloc.cpp fbdev_device.cpp
 LOCAL_C_INCLUDES := $(LOCAL_PATH) hardware/libhardware/include system/core/include
 LOCAL_SHARED_LIBRARIES := libcutils
