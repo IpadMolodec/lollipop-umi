@@ -1506,7 +1506,7 @@ jobs:
               if not match:
                   raise SystemExit(f"cannot locate libunwind_la_SOURCES_{arch}")
               if f"{arch}/Gcreate_addr_space.c" not in match.group(1):
-                  data = data[:match.end()] + " \\\\n  " + extra + data[match.end():]
+                  data = data[:match.end()] + " " + chr(92) + chr(10) + "  " + extra + data[match.end():]
           path.write_text(data)
           PY
           grep -q 'arm/Gcreate_addr_space.c' "$UNWIND/src/Makefile.am"
