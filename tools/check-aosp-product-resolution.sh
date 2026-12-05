@@ -246,6 +246,52 @@ ifeq ($(wildcard build/core/combo/include/arch/linux-arm/AndroidConfig.h),)
 $(error Missing AOSP r1 ARMv7 AndroidConfig.h)
 endif
 
+# Resolve the ABI lists with the exact AOSP r1 core/config.mk logic.
+ifneq ($(filter %64,$(TARGET_ARCH)),)
+TARGET_IS_64_BIT := true
+endif
+ifeq (,$(TARGET_SUPPORTS_32_BIT_APPS)$(TARGET_SUPPORTS_64_BIT_APPS))
+TARGET_SUPPORTS_32_BIT_APPS := true
+endif
+ifeq (,$(TARGET_CPU_ABI_LIST_64_BIT))
+ifeq (true|true,$(TARGET_IS_64_BIT)|$(TARGET_SUPPORTS_64_BIT_APPS))
+TARGET_CPU_ABI_LIST_64_BIT := $(TARGET_CPU_ABI) $(TARGET_CPU_ABI2)
+endif
+endif
+ifeq (,$(TARGET_CPU_ABI_LIST_32_BIT))
+ifneq (true,$(TARGET_IS_64_BIT))
+TARGET_CPU_ABI_LIST_32_BIT := $(TARGET_CPU_ABI) $(TARGET_CPU_ABI2)
+else
+ifeq (true,$(TARGET_SUPPORTS_32_BIT_APPS))
+TARGET_CPU_ABI_LIST_32_BIT := $(TARGET_2ND_CPU_ABI) $(TARGET_2ND_CPU_ABI2)
+endif
+endif
+endif
+ifeq (,$(TARGET_CPU_ABI_LIST))
+ifeq ($(TARGET_IS_64_BIT)|$(TARGET_PREFER_32_BIT_APPS),true|true)
+TARGET_CPU_ABI_LIST := $(TARGET_CPU_ABI_LIST_32_BIT) $(TARGET_CPU_ABI_LIST_64_BIT)
+else
+TARGET_CPU_ABI_LIST := $(TARGET_CPU_ABI_LIST_64_BIT) $(TARGET_CPU_ABI_LIST_32_BIT)
+endif
+endif
+comma := ,
+TARGET_CPU_ABI_LIST := $(subst $(space),$(comma),$(strip $(TARGET_CPU_ABI_LIST)))
+TARGET_CPU_ABI_LIST_32_BIT := $(subst $(space),$(comma),$(strip $(TARGET_CPU_ABI_LIST_32_BIT)))
+TARGET_CPU_ABI_LIST_64_BIT := $(subst $(space),$(comma),$(strip $(TARGET_CPU_ABI_LIST_64_BIT)))
+
+ifneq ($(TARGET_CPU_ABI_LIST_64_BIT),arm64-v8a)
+$(error Unexpected 64-bit ABI list: "$(TARGET_CPU_ABI_LIST_64_BIT)")
+endif
+ifneq ($(TARGET_CPU_ABI_LIST_32_BIT),armeabi-v7a,armeabi)
+$(error Unexpected 32-bit ABI list: "$(TARGET_CPU_ABI_LIST_32_BIT)")
+endif
+ifneq ($(TARGET_CPU_ABI_LIST),arm64-v8a,armeabi-v7a,armeabi)
+$(error Unexpected combined ABI list: "$(TARGET_CPU_ABI_LIST)")
+endif
+ifneq ($(TARGET_SUPPORTS_64_BIT_APPS),true)
+$(error Product does not enable 64-bit apps)
+endif
+
 $(info ARM64_TARGET_CC=$(TARGET_CC))
 $(info ARM64_TARGET_CXX=$(TARGET_CXX))
 $(info ARM64_TOOLCHAIN_ROOT=$(TARGET_TOOLCHAIN_ROOT))
@@ -254,6 +300,9 @@ $(info ARM32_TARGET_CC=$(2ND_TARGET_CC))
 $(info ARM32_TARGET_CXX=$(2ND_TARGET_CXX))
 $(info ARM32_TOOLCHAIN_ROOT=$(2ND_TARGET_TOOLCHAIN_ROOT))
 $(info ARM32_GLOBAL_CFLAGS=$(2ND_TARGET_GLOBAL_CFLAGS))
+$(info TARGET_CPU_ABI_LIST=$(TARGET_CPU_ABI_LIST))
+$(info TARGET_CPU_ABI_LIST_64_BIT=$(TARGET_CPU_ABI_LIST_64_BIT))
+$(info TARGET_CPU_ABI_LIST_32_BIT=$(TARGET_CPU_ABI_LIST_32_BIT))
 $(info AOSP_R1_COMBO_SELECT=PASS)
 
 .PHONY: all
