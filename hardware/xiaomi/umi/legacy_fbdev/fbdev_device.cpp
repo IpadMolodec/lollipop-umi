@@ -249,7 +249,7 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
      * writing through const_cast (which would be undefined behavior).
      */
     framebuffer_device_t* dev = new (&ctx->device_storage) framebuffer_device_t{
-        { HARDWARE_DEVICE_TAG, 0, const_cast<hw_module_t*>(module), fbdev_close, {} },
+        { HARDWARE_DEVICE_TAG, 0, const_cast<hw_module_t*>(module), {}, fbdev_close },
         0,
         ctx->var.xres,
         ctx->var.yres,
