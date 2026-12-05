@@ -10,6 +10,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <new>
+#include <type_traits>
 #include <linux/fb.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -24,7 +25,7 @@
 namespace {
 
 struct FbdevContext {
-    framebuffer_device_t device;
+    std::aligned_storage<sizeof(framebuffer_device_t), alignof(framebuffer_device_t)>::type device_storage;
     int fd;
     uint8_t* mapping;
     size_t mapping_size;
@@ -34,6 +35,8 @@ struct FbdevContext {
     gralloc_module_t* gralloc;
     pthread_mutex_t post_lock;
 };
+
+static framebuffer_device_t* fbdev_device(FbdevContext* ctx) { return reinterpret_cast<framebuffer_device_t*>(&ctx->device_storage); }
 
 static bool field_is(const struct fb_bitfield& field,
                      uint32_t offset, uint32_t length) {
@@ -101,14 +104,16 @@ static int validate_framebuffer(FbdevContext* ctx) {
     return 0;
 }
 
-static int fbdev_close(hw_device_t* device) {
-    if (!device) return -EINVAL;
-    FbdevContext* ctx = reinterpret_cast<FbdevContext*>(device);
-    if (ctx->mapping && ctx->mapping != MAP_FAILED)
-        munmap(ctx->mapping, ctx->mapping_size);
+static void destroy_context(FbdevContext* ctx) {
+    if (!ctx) return;
+    if (ctx->mapping && ctx->mapping != MAP_FAILED) munmap(ctx->mapping, ctx->mapping_size);
     if (ctx->fd >= 0) close(ctx->fd);
     pthread_mutex_destroy(&ctx->post_lock);
     delete ctx;
+}
+static int fbdev_close(hw_device_t* device) {
+    if (!device) return -EINVAL;
+    destroy_context(reinterpret_cast<FbdevContext*>(device));
     return 0;
 }
 
@@ -142,7 +147,7 @@ static int fbdev_post(framebuffer_device_t* device, buffer_handle_t buffer) {
             (size_t)buffer->data[1 + UMI_HANDLE_SIZE];
 
     if (!(usage & GRALLOC_USAGE_HW_FB) ||
-        format != ctx->device.format ||
+        format != fbdev_device(ctx)->format ||
         width != (int)ctx->var.xres ||
         height != (int)ctx->var.yres)
         return -EINVAL;
@@ -201,6 +206,7 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
     }
     ctx->fd = fd;
     ctx->mapping = NULL;
+    ctx->mapping_size = 0;
     ctx->gralloc = reinterpret_cast<gralloc_module_t*>(
             const_cast<hw_module_t*>(module));
     const int mutex_result = pthread_mutex_init(&ctx->post_lock, NULL);
@@ -210,7 +216,7 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
         return -mutex_result;
     }
     if (!ctx->gralloc->lock || !ctx->gralloc->unlock) {
-        fbdev_close(&ctx->device.common);
+        destroy_context(ctx);
         return -EINVAL;
     }
 
@@ -233,7 +239,7 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
     }
 
     if (result != 0) {
-        fbdev_close(&ctx->device.common);
+        destroy_context(ctx);
         return result;
     }
 
@@ -242,8 +248,8 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
      * Initialize those members as part of object construction instead of
      * writing through const_cast (which would be undefined behavior).
      */
-    framebuffer_device_t* dev = new (&ctx->device) framebuffer_device_t{
-        {},
+    framebuffer_device_t* dev = new (&ctx->device_storage) framebuffer_device_t{
+        { HARDWARE_DEVICE_TAG, 0, const_cast<hw_module_t*>(module), fbdev_close, {} },
         0,
         ctx->var.xres,
         ctx->var.yres,
@@ -264,11 +270,6 @@ static int open_fbdev(const hw_module_t* module, hw_device_t** out_device) {
         NULL,
         {}
     };
-
-    dev->common.tag = HARDWARE_DEVICE_TAG;
-    dev->common.version = 0;
-    dev->common.module = const_cast<hw_module_t*>(module);
-    dev->common.close = fbdev_close;
 
     *out_device = &dev->common;
     return 0;
