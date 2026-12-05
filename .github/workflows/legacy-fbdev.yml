@@ -1668,11 +1668,11 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libbacktrace.so \
               "$CRTBEGIN" $OBJECTS \
               -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed \
-              -lunwind-ptrace -lunwind -lcutils -llog -ldl -lgccdemangle -lstlport \
+              -lunwind-ptrace -lunwind -lcutils -ldl -lgccdemangle -lstlport \
               "$CRTEND" -o "$OUT"
             readelf -h "$OUT" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT" | grep -q 'SONAME.*libbacktrace.so'
-            for dep in libunwind-ptrace.so libunwind.so libcutils.so liblog.so libdl.so libgccdemangle.so libstlport.so; do
+            for dep in libunwind-ptrace.so libunwind.so libcutils.so libdl.so libgccdemangle.so libstlport.so; do
               readelf -d "$OUT" | grep -q "NEEDED.*$dep"
             done
             nm -D --undefined-only "$OUT" > "/tmp/libbacktrace-$ABI-undefined.txt"
@@ -1777,32 +1777,43 @@ jobs:
           audit_provider_closure() {
             ABI="$1"
             OUT="/tmp/umi-platform-libs/$ABI"
-            PROVIDERS="/tmp/$ABI-platform-provider-exports.txt"
+            BACKTRACE_PROVIDERS="/tmp/$ABI-libbacktrace-provider-exports.txt"
+            UTILS_PROVIDERS="/tmp/$ABI-libutils-provider-exports.txt"
             BACKTRACE_IMPORTS="/tmp/$ABI-libbacktrace-cxx-imports.txt"
             UTILS_IMPORTS="/tmp/$ABI-libutils-cxx-imports.txt"
             UNRESOLVED="/tmp/$ABI-platform-unresolved-cxx-imports.txt"
-            : > "$PROVIDERS"
-            for provider in libunwind-ptrace.so libunwind.so libstlport.so libgccdemangle.so libbacktrace.so libcutils.so liblog.so; do
+            : > "$BACKTRACE_PROVIDERS"
+            for provider in libunwind-ptrace.so libunwind.so libstlport.so libgccdemangle.so libcutils.so; do
               test -s "$OUT/$provider"
-              nm -D --defined-only "$OUT/$provider" | awk '{print $NF}' >> "$PROVIDERS"
+              nm -D --defined-only "$OUT/$provider" | awk '{print $NF}' >> "$BACKTRACE_PROVIDERS"
             done
-            sort -u "$PROVIDERS" -o "$PROVIDERS"
+            sort -u "$BACKTRACE_PROVIDERS" -o "$BACKTRACE_PROVIDERS"
+            : > "$UTILS_PROVIDERS"
+            for provider in libbacktrace.so libcutils.so liblog.so libstlport.so; do
+              test -s "$OUT/$provider"
+              nm -D --defined-only "$OUT/$provider" | awk '{print $NF}' >> "$UTILS_PROVIDERS"
+            done
+            sort -u "$UTILS_PROVIDERS" -o "$UTILS_PROVIDERS"
             nm -D --undefined-only "$OUT/libbacktrace.so" | awk '$NF ~ /^(_Z|_U)/ {print $NF}' | sort -u > "$BACKTRACE_IMPORTS"
-            comm -23 "$BACKTRACE_IMPORTS" "$PROVIDERS" > "$UNRESOLVED"
+            comm -23 "$BACKTRACE_IMPORTS" "$BACKTRACE_PROVIDERS" > "$UNRESOLVED"
             if [ -s "$UNRESOLVED" ]; then
-              echo "libbacktrace has C++/unwind imports without a declared provider ($ABI)"
+              echo "libbacktrace has C++/unwind imports without a direct provider ($ABI)"
               cat "$UNRESOLVED"
               return 1
             fi
             nm -D --undefined-only "$OUT/libutils.so" | awk '$NF ~ /^_Z/ {print $NF}' | sort -u > "$UTILS_IMPORTS"
-            comm -23 "$UTILS_IMPORTS" "$PROVIDERS" > "$UNRESOLVED"
+            comm -23 "$UTILS_IMPORTS" "$UTILS_PROVIDERS" > "$UNRESOLVED"
             if [ -s "$UNRESOLVED" ]; then
-              echo "libutils has C++ imports without a declared provider ($ABI)"
+              echo "libutils has C++ imports without a direct provider ($ABI)"
               cat "$UNRESOLVED"
               return 1
             fi
-            nm -D --defined-only "$OUT/libgccdemangle.so" | awk '{print $NF}' | grep -Fx '__cxa_demangle'
-            nm -D --defined-only "$OUT/libstlport.so" | c++filt | grep -q 'std::__node_alloc'
+            nm -D --defined-only "$OUT/libgccdemangle.so" | awk '{print $NF}' > "/tmp/$ABI-libgccdemangle-exports.txt"
+            grep -Fx '__cxa_demangle' "/tmp/$ABI-libgccdemangle-exports.txt"
+            nm -D --defined-only "$OUT/libstlport.so" | c++filt > "/tmp/$ABI-libstlport-demangled.txt"
+            grep -q 'std::__node_alloc' "/tmp/$ABI-libstlport-demangled.txt"
+            nm -D --defined-only "$OUT/libcutils.so" | awk '{print $NF}' > "/tmp/$ABI-libcutils-exports.txt"
+            grep -Fx '__android_log_print' "/tmp/$ABI-libcutils-exports.txt"
             echo "All libbacktrace/libutils C++ and unwind imports have direct providers ($ABI)"
           }
           audit_provider_closure armv7
