@@ -343,3 +343,11 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - The exact `libsync` target depends on `liblog`; the exact `libhardware` target depends on `libcutils`, `liblog`, and `libdl`. The current libGLES import closure therefore cannot be honestly closed by compiling only the seven direct libraries as isolated one-off DSOs.
 - The next build must use the Android 5.0 target module rules or faithfully reproduce their full source/flag/static/shared dependency closure. Do not hand-write dummy providers, omit transitive dependencies silently, or use unresolved-symbol linking and call it complete. The framework/native-side `libui` and `libETC1` module rules still need exact-tag verification alongside the platform build environment.
 - No code or target artifact was changed by this source inspection. Overall engineering progress remains 28%; first desktop remains 0%.
+
+## GLES dependency closure follow-up (2026-12-05)
+
+- Added `docs/gles-dependency-closure.md` (commit `ed19af4e480474d71e09d7850885b4aab3ce378e`) to preserve the dependency graph and source provenance.
+- Confirmed in period-correct `frameworks/native` makefiles (LineageOS `cm-12.0`, not yet exact AOSP r1) that `libui` depends on `libcutils`, `libhardware`, `libsync`, `libutils`, and `liblog`; `libETC1` is a target shared module from `opengl/libs/ETC1/etc1.cpp` with no additional Android shared-library dependency declared.
+- The AOSP `system/core` Android 5.0.0_r1 makefiles confirm that normal non-tiny `libpixelflinger` also enables `libhardware_legacy`; `libutils` brings in `libbacktrace`, and `libbacktrace` further depends on unwind and demangler modules. This makes a manually shortened seven-library link invalid as a representation of the normal product build.
+- Important provenance limit: the public GitHub AOSP mirror endpoint for `platform/frameworks/native` was unavailable. The framework/native details are therefore marked as a CM12-era reference pending comparison against the exact AOSP checkout used in CI. No code build was attempted from this provisional source.
+- No new library or boot artifact was produced. Overall engineering progress remains 28%; first boot remains 0%.
