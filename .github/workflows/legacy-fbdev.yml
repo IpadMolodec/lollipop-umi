@@ -1479,6 +1479,38 @@ jobs:
             sed -i 's@mi/init.c mi/flush_cache.c mi/mempool.c mi/strerror.c@& mi/map.c mi/Lmap.c@' "$UNWIND/src/Makefile.am"
           grep -q 'mi/map.c' "$UNWIND/src/Makefile.am"
           grep -q 'mi/Lmap.c' "$UNWIND/src/Makefile.am"
+          # AOSP places both local (L*) and generic remote-unwind (G*) code
+          # in libunwind.so. Upstream Autotools keeps G* code in a separate
+          # libunwind-$ARCH target, which leaves libbacktrace's _Uarm/_Uaarch64
+          # imports unresolved when only libunwind.so is installed.
+          python3 - "$UNWIND/src/Makefile.am" <<'PY'
+          import pathlib, re, sys
+          path = pathlib.Path(sys.argv[1])
+          data = path.read_text()
+          additions = {
+              "arm": """$(libunwind_la_SOURCES_generic) \\
+            $(libunwind_dwarf_generic_la_SOURCES) \\
+            arm/Gcreate_addr_space.c arm/Gget_proc_info.c arm/Gget_save_loc.c \\
+            arm/Gglobal.c arm/Ginit.c arm/Ginit_local.c arm/Ginit_remote.c \\
+            arm/Gis_signal_frame.c arm/Gregs.c arm/Gresume.c arm/Gstep.c \\
+            arm/Gex_tables.c""",
+              "aarch64": """$(libunwind_la_SOURCES_generic) \\
+            $(libunwind_dwarf_generic_la_SOURCES) \\
+            aarch64/Gcreate_addr_space.c aarch64/Gget_proc_info.c aarch64/Gget_save_loc.c \\
+            aarch64/Gglobal.c aarch64/Ginit.c aarch64/Ginit_local.c aarch64/Ginit_remote.c \\
+            aarch64/Gis_signal_frame.c aarch64/Gregs.c aarch64/Gresume.c aarch64/Gstep.c"""
+          }
+          for arch, extra in additions.items():
+              pattern = rf"(libunwind_la_SOURCES_{arch} = .*?{arch}/L(?:ex_tables|step)\\.c)"
+              match = re.search(pattern, data, re.S)
+              if not match:
+                  raise SystemExit(f"cannot locate libunwind_la_SOURCES_{arch}")
+              if f"{arch}/Gcreate_addr_space.c" not in match.group(1):
+                  data = data[:match.end()] + " \\\\n  " + extra + data[match.end():]
+          path.write_text(data)
+          PY
+          grep -q 'arm/Gcreate_addr_space.c' "$UNWIND/src/Makefile.am"
+          grep -q 'aarch64/Gcreate_addr_space.c' "$UNWIND/src/Makefile.am"
           autoreconf -fi -Wno-portability "$UNWIND"
           build_unwind_abi() {
             ABI="$1"
@@ -1552,6 +1584,14 @@ jobs:
               unw_map_local_destroy unw_map_set unw_map_cursor_reset \
               unw_map_cursor_clear unw_map_cursor_create \
               unw_map_cursor_destroy unw_map_cursor_get_next; do
+              nm -D --defined-only "$LIBUNWIND" | awk '{print $3}' | grep -Fx "$symbol"
+            done
+            if [ "$ABI" = armv7 ]; then
+              GENERIC_SYMBOLS="_Uarm_create_addr_space _Uarm_destroy_addr_space _Uarm_get_proc_name_by_ip _Uarm_get_reg _Uarm_init_remote _Uarm_step"
+            else
+              GENERIC_SYMBOLS="_Uaarch64_create_addr_space _Uaarch64_destroy_addr_space _Uaarch64_get_proc_name_by_ip _Uaarch64_get_reg _Uaarch64_init_remote _Uaarch64_step"
+            fi
+            for symbol in $GENERIC_SYMBOLS; do
               nm -D --defined-only "$LIBUNWIND" | awk '{print $3}' | grep -Fx "$symbol"
             done
             readelf -h "/tmp/umi-platform-libs/$ABI/libunwind.so" | grep -q "Machine:.*$ARCH"
