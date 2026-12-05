@@ -225,6 +225,9 @@ jobs:
             grep -q 'atomic.c.arm' /tmp/system-core/libcutils/Android.mk
             grep -q 'ashmem-dev.c' /tmp/system-core/libcutils/Android.mk
             grep -q 'native_handle.c' /tmp/system-core/libcutils/Android.mk
+            grep -q 'hashmap.c' /tmp/system-core/libcutils/Android.mk
+            grep -q 'config_utils.c' /tmp/system-core/libcutils/Android.mk
+            grep -q 'load_file.c' /tmp/system-core/libcutils/Android.mk
             objects=()
             # Android.mk selects atomic.c.arm only for the 32-bit ARM target.
             if [ "$abi" = armv7 ]; then
@@ -240,6 +243,12 @@ jobs:
             # Property access is part of the boot-time platform ABI. Compile the
             # device implementation (not the host environment fallback).
             "$CC" $flags $includes -c /tmp/system-core/libcutils/properties.c -o "/tmp/properties-$abi.o"
+            # Core container/config/file helpers are commonSources in the exact
+            # Android 5.0 target module and are used by early platform services.
+            for src in hashmap config_utils load_file; do
+              "$CC" $flags $includes -c "/tmp/system-core/libcutils/$src.c" -o "/tmp/$src-$abi.o"
+              objects+=("/tmp/$src-$abi.o")
+            done
             objects+=("/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o" "/tmp/properties-$abi.o")
             for obj in "${objects[@]}"; do
               readelf -h "$obj" | grep -q "Machine:"
