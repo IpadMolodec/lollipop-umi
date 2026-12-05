@@ -504,9 +504,11 @@ jobs:
             test -s "$image"
             readelf -h "$image" | grep -q "Machine:.*$machine"
             readelf -d "$image" | grep -q "SONAME.*libGLES_android.so"
-            # EGL entry points belong to libEGL; libGLES_android exports GLES.
-            nm -D --defined-only "$image" | grep -q "glGetString"
-            nm -D --defined-only "$image" | grep -q "glClear"
+            # libGLES_android is the software EGL driver; GLES calls are
+            # reached through libEGL's dispatch hooks, not exported as gl* here.
+            nm -D --defined-only "$image" | grep -q "eglGetDisplay"
+            nm -D --defined-only "$image" | grep -q "eglGetProcAddress"
+            nm -D --defined-only "$image" | grep -q "eglInitialize"
             echo "=== $abi unresolved platform imports (expected before AOSP dependency link) ==="
             nm -D --undefined-only "$image" | tee "/tmp/libGLES_android-$abi-undefined.txt"
           done
