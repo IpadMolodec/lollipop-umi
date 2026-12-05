@@ -93,3 +93,15 @@ Exact sources:
 The initial product package list now excludes the target-side diagnostic executables `umi-fbdev-smoke` and `umi-binder-device-probe`. They remain defined in their respective Android.mk files and can be built explicitly when their device-side checks are needed, but they are not installed into the first-boot system image. The framebuffer smoke program actively opens/posts to the framebuffer when invoked, so keeping it out of the default product avoids bundling a manual hardware probe into the normal boot target. The Binder probe is likewise diagnostic-only.
 
 This is a packaging-scope cleanup, not evidence that the framebuffer or Binder runtime works. The normal product still includes the `gralloc.umi` HAL and the software graphics dependencies; the display stack remains untested on the phone.
+
+
+## Multilib framebuffer HAL installation path
+
+The exact AOSP `android-5.0.0_r1` `core/shared_library.mk` defaults shared libraries to both target architectures when `LOCAL_MULTILIB` is unset. It explicitly warns that `LOCAL_MODULE_PATH` is unsupported for shared libraries in multiarch builds and directs modules to use `LOCAL_MODULE_RELATIVE_PATH`. The matching `core/base_rules.mk` selects the architecture-specific `TARGET_OUT_SHARED_LIBRARIES` root and appends the relative path. Therefore a dual-ABI HAL must use `LOCAL_MODULE_RELATIVE_PATH := hw` so its 32-bit and 64-bit variants land in their respective `/system/lib/hw` and `/system/lib64/hw` directories.
+
+The UMI gralloc module previously hard-coded `LOCAL_MODULE_PATH := $(TARGET_OUT_SHARED_LIBRARIES)/hw`. On this 64-bit product that bypassed the architecture-specific output root and could place both ABI variants in the same 32-bit directory. Replaced it with `LOCAL_MODULE_RELATIVE_PATH := hw`, retaining both ABIs. CI now asserts this configuration and verifies that the parent hardware Makefile includes nested Android.mk files. This is a source/build-rule correction; a complete AOSP product build has not yet been run.
+
+Exact AOSP sources:
+- `build/core/shared_library.mk`, tag `android-5.0.0_r1`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/shared_library.mk
+- `build/core/base_rules.mk`, tag `android-5.0.0_r1`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/base_rules.mk
+- `build/core/multilib.mk`, tag `android-5.0.0_r1`: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/multilib.mk
