@@ -8,8 +8,8 @@ Pinned AOSP source: `android-5.0.0_r1`
 | Component | AOSP 5.0 contract | Current state | Work needed |
 |---|---|---|---|
 | Kernel display | fbdev or DRM/KMS presentation path | Same-device mainline project documents simpledrm and MSM DPU/DSI | Confirm selected runtime node, ownership and mode after kernel handoff |
-| Gralloc module | `gralloc_module_t`, `alloc_device_t` | Not implemented | Shareable FD-backed handles, allocation, registration, CPU lock/unlock |
-| Framebuffer device | `framebuffer_device_t` | Mainline simpledrm precedent only | Query fb geometry/bitfields, map memory, implement post and blank |
+| Gralloc module | `gralloc_module_t`, `alloc_device_t` | CPU ashmem allocator and framebuffer-device open path implemented; ARMv7/ARM64 target ELF link passed in CI #152 | Runtime validation, BufferQueue lifecycle and final product integration |
+| Framebuffer device | `framebuffer_device_t` | `fb0` open/query/map/post implementation exists and cross-compiles for ARMv7/ARM64 | Verify actual kernel fbdev-emulation node, pixel format and first posted frame |
 | EGL | EGL loader + a compatible EGL implementation | Not proven | Test software EGL from the exact AOSP tag with selected buffer format |
 | GLES | GLES implementation compatible with Lollipop | Not proven | Prefer software renderer for first experiment; confirm available AOSP modules |
 | HWC | Legacy libhardware HWC interface if selected by SurfaceFlinger | Not implemented | Inspect exact SurfaceFlinger fallback behavior; implement only if required |
@@ -39,7 +39,7 @@ The first adapter is intentionally CPU-only:
 
 The proposed implementation is documented in
 [`hardware/xiaomi/umi/README.md`](../hardware/xiaomi/umi/README.md).
-No HAL source has been compiled or integrated yet.
+The HAL source has been cross-compiled for ARMv7 and ARM64 and linked as `gralloc.umi.so` for both ABIs in CI #152. The ELF artifacts were inspected for machine type, SONAME and `DT_NEEDED`; `libcutils.so` exports the Ashmem and native-handle functions consumed by gralloc. CI #153 is checking removal of avoidable C++ allocation-runtime imports. This remains short of a full AOSP product build or device test.
 
 ## Source evidence
 
@@ -86,7 +86,7 @@ The exact AOSP android-5.0.0_r1 hardware/libhardware/include/hardware/fb.h was f
 - post(buffer_handle_t), which must present an unlocked full-screen buffer allocated with GRALLOC_USAGE_HW_FB;
 - compositionComplete, optional dump, and enableScreen.
 
-The current gralloc.umi source opens only GRALLOC_HARDWARE_GPU0 (gpu0) and supplies an ashmem allocator plus register/unregister/lock/unlock. It does not open fb0, define a framebuffer_device_t, map /dev/graphics/fb0, or implement post(). The existing RGBA8888-to-fbdev blitter is only a conversion helper. Thus the current source cannot yet satisfy the legacy SurfaceFlinger framebuffer fallback, even if the kernel exposes fb0.
+The current gralloc.umi source opens both GRALLOC_HARDWARE_GPU0 (gpu0) and GRALLOC_HARDWARE_FB0 (fb0). The fb0 path queries and validates fixed/variable fbdev information, maps the framebuffer and implements post() using the checked RGBA8888/RGB565 blitter. The ashmem allocator supplies shareable handles and CPU lock/unlock. Both ARMv7 and ARM64 target shared objects were linked in CI #152. This is a compile/link milestone only: the target kernel must expose a compatible fbdev-emulation node, and no real device post has been tested.
 
 ### Next implementation unit
 
@@ -107,3 +107,8 @@ Do not claim this is a working display path until the exact HAL compiles and a r
 The CPU ashmem allocator now accepts the exact legacy framebuffer usage family HW_FB | HW_RENDER | HW_COMPOSER (optionally combined with software read/write bits). This is a compatibility allowance for the Lollipop framebuffer-copy path: the allocator still does not provide GPU textures, protected buffers or standalone GPU allocations. HW_RENDER and HW_COMPOSER are rejected unless HW_FB is also present. The gralloc handle test covers the accepted combination and rejects texture/protected and standalone render/composer requests.
 
 This removes a known usage-mask mismatch, but does not prove that the complete SurfaceFlinger BufferQueue lifecycle or first display frame works on the phone.
+
+
+## Verified target-link milestone (2026-12-05)
+
+GitHub Actions run #152 completed all 41 steps successfully. It produced `gralloc.umi.so` and `libhardware.so` for ARMv7 and ARM64, plus the Android 5.0 `libcutils.so`, `liblog.so`, and `libdl.so` providers used by the HAL link checks. Independent artifact inspection confirmed the ELF classes/machines and SONAMEs. `libhardware.so` records `DT_NEEDED` entries for `libcutils.so`, `liblog.so`, and `libdl.so`; the provider libraries export `property_get`, `__android_log_print`, and the dynamic-loader entry points respectively. The gralloc artifact records `DT_NEEDED: libcutils.so`, with Ashmem and native-handle imports supplied by that dependency. Remaining Bionic imports are expected to come from the Android system runtime. None of these checks demonstrates that the HAL has opened the Mi 10 framebuffer or displayed a frame.
