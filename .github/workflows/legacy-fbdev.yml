@@ -350,6 +350,53 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Cross-compile exact AOSP libui sources for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          NATIVE=/tmp/frameworks-native
+          BIONIC=/tmp/bionic
+          SYSTEM_CORE=/tmp/system-core
+          LIBHARDWARE=/tmp/libhardware
+          SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          build_libui_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            INCLUDES="-I$BIONIC/libstdc++/include -I$NATIVE/include -I$NATIVE/include/ui -I$NATIVE/include/gui -I$NATIVE/include/nativebase -I$NATIVE/libs/ui/include -I$NATIVE/libs/gui/include -I$NATIVE/libs/nativebase/include -I$NATIVE/libs/arect/include -I$SYSTEM_CORE/include -I$SYSTEM_CORE/libsync/include -I$LIBHARDWARE/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            for src in $SOURCES; do
+              test -f "$NATIVE/libs/ui/$src"
+              echo "=== $ABI libui/$src ==="
+              if ! "$CXX" $FLAGS $INCLUDES -c "$NATIVE/libs/ui/$src" -o "/tmp/libui-$ABI-${src%.cpp}.o" >"/tmp/libui-$ABI-${src%.cpp}.log" 2>&1; then
+                cat "/tmp/libui-$ABI-${src%.cpp}.log"
+                return 1
+              fi
+              cat "/tmp/libui-$ABI-${src%.cpp}.log"
+              readelf -h "/tmp/libui-$ABI-${src%.cpp}.o" | grep -q "Machine:.*$ARCH"
+            done
+          }
+          build_libui_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_libui_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload exact AOSP libui target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libui-aosp-r1-target-objects
+          path: |
+            /tmp/libui-armv7-*.o
+            /tmp/libui-arm64-*.o
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
         run: |
           set -euxo pipefail
