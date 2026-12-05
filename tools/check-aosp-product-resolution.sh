@@ -15,6 +15,7 @@ for required in \
   "$AOSP_BUILD_DIR/core/device.mk" \
   "$AOSP_BUILD_DIR/core/product_config.mk" \
   "$AOSP_BUILD_DIR/target/product/AndroidProducts.mk" \
+  "$AOSP_BUILD_DIR/target/product/languages_full.mk" \
   "$ROOT/device/xiaomi/umi/AndroidProducts.mk" \
   "$ROOT/device/xiaomi/umi/aosp_umi.mk"; do
   test -s "$required" || {
@@ -23,15 +24,29 @@ for required in \
   }
 done
 
+# AOSP r1 product files contain a legacy relative include of
+# build/target/product/languages_full.mk. Mirror the real source-tree layout
+# without modifying tracked files, then remove the temporary link on exit.
+target_link="$ROOT/build/target"
+if [[ -e "$target_link" || -L "$target_link" ]]; then
+  echo "Refusing to replace existing path: $target_link" >&2
+  exit 1
+fi
+ln -s "$AOSP_BUILD_DIR/target" "$target_link"
+
 tmpdir="$(mktemp -d)"
-trap 'rm -rf "$tmpdir"' EXIT
+cleanup() {
+  rm -rf "$tmpdir"
+  rm -f "$target_link"
+}
+trap cleanup EXIT
 
 cat > "$tmpdir/Makefile" <<'MAKE'
 empty :=
 space := $(empty) $(empty)
 
 AOSP_BUILD_DIR ?=
-SRC_TARGET_DIR := $(AOSP_BUILD_DIR)/target
+SRC_TARGET_DIR := build/target
 BUILD_SYSTEM := $(AOSP_BUILD_DIR)/core
 TARGET_PRODUCT := aosp_umi
 
