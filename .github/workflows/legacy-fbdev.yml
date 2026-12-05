@@ -879,7 +879,7 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,liblog.so $OBJECTS -o "$OUT/liblog.so"
             readelf -h "$OUT/liblog.so" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT/liblog.so" | grep -q 'SONAME.*liblog.so'
-            for symbol in __android_log_print __android_log_assert __android_log_write android_log_formatLogLine android_log_processLogBuffer android_log_read; do
+            for symbol in __android_log_print __android_log_assert __android_log_write android_log_formatLogLine android_log_processLogBuffer android_logger_list_read android_logger_open; do
               nm -D --defined-only "$OUT/liblog.so" | grep -q " $symbol$"
             done
             nm -D --undefined-only "$OUT/liblog.so" | tee "/tmp/liblog-$ABI-undefined.txt"
