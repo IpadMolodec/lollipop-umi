@@ -700,6 +700,44 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Build exact Android 5.0 libsync for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          SRC=/tmp/system-core/libsync/sync.c
+          MK=/tmp/system-core/libsync/Android.mk
+          test -s "$SRC"
+          grep -q 'LOCAL_SRC_FILES := sync.c' "$MK"
+          grep -q 'LOCAL_MODULE := libsync' "$MK"
+          build_sync_abi() {
+            ABI="$1"
+            CC="$2"
+            CXX="$3"
+            ARCH="$4"
+            CONFIG="$5"
+            GCC_INCLUDE=$("$CC" -print-file-name=include)
+            GCC_FIXED=$("$CC" -print-file-name=include-fixed)
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libm/include/arm64"
+            fi
+            INCLUDES="-I/tmp/system-core/libsync/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -include $CONFIG -include stdlib.h"
+            "$CC" $FLAGS $INCLUDES -c "$SRC" -o "/tmp/libsync-$ABI.o"
+            readelf -h "/tmp/libsync-$ABI.o" | grep -q "Machine:.*$ARCH"
+            "$CXX" -shared -nostdlib -Wl,-soname,libsync.so "/tmp/libsync-$ABI.o" -o "/tmp/libsync.$ABI.so"
+            test -s "/tmp/libsync.$ABI.so"
+            readelf -h "/tmp/libsync.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libsync.$ABI.so" | grep -q "SONAME.*libsync.so"
+            for symbol in sync_wait sync_merge sync_fence_info sync_pt_info sync_fence_info_free sw_sync_timeline_create sw_sync_timeline_inc sw_sync_fence_create; do
+              nm -D --defined-only "/tmp/libsync.$ABI.so" | grep -q " $symbol$"
+            done
+            echo "Built Android 5.0 libsync target ELF for $ABI"
+          }
+          build_sync_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+          build_sync_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
       - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
         run: |
           set -euxo pipefail
