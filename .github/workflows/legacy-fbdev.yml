@@ -579,6 +579,52 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Compile exact Android 5.0 libgccdemangle provider for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/external/gcc-demangle /tmp/gcc-demangle
+          test -s /tmp/gcc-demangle/cp-demangle.c
+          build_gccdemangle_abi() {
+            ABI="$1"
+            CC="$2"
+            ARCH="$3"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            INCLUDES="-I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DHAVE_STRING_H -DHAVE_STDLIB_H -DIN_GLIBCPP_V3 -include $CONFIG_HEADER"
+            OBJ="/tmp/libgccdemangle-$ABI.o"
+            "$CC" $FLAGS $INCLUDES -c /tmp/gcc-demangle/cp-demangle.c -o "$OBJ"
+            readelf -h "$OBJ" | grep -q "Machine:.*$ARCH"
+            nm --defined-only "$OBJ" | tee "/tmp/libgccdemangle-$ABI.exports.txt"
+            grep -q '__cxa_demangle' "/tmp/libgccdemangle-$ABI.exports.txt"
+            file "$OBJ"
+          }
+          build_gccdemangle_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          build_gccdemangle_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 libgccdemangle provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libgccdemangle-aosp-r1-target-objects-armv7-arm64
+          path: |
+            /tmp/libgccdemangle-armv7.o
+            /tmp/libgccdemangle-arm64.o
+            /tmp/libgccdemangle-armv7.exports.txt
+            /tmp/libgccdemangle-arm64.exports.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build exact Android 5.0 liblog write provider for ARMv7 and ARM64
         run: |
           set -euxo pipefail
