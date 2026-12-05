@@ -400,6 +400,57 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Build Android 5.0 libutils vector provider objects for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          build_libutils_vector_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            INCLUDES="-I$CORE/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            for src in SharedBuffer.cpp VectorImpl.cpp; do
+              test -s "$CORE/libutils/$src"
+              echo "=== compiling exact AOSP r1 libutils/$src for $ABI ==="
+              "$CXX" $FLAGS $INCLUDES -c "$CORE/libutils/$src" -o "/tmp/libutils-$ABI-${src%.cpp}.o"
+            done
+            "$CXX" -nostdlib -Wl,-r /tmp/libutils-$ABI-SharedBuffer.o /tmp/libutils-$ABI-VectorImpl.o -o "/tmp/libutils-$ABI-vector-provider.o"
+            readelf -h "/tmp/libutils-$ABI-vector-provider.o" | grep -q "Machine:.*$ARCH"
+            nm -C --defined-only "/tmp/libutils-$ABI-vector-provider.o" | tee "/tmp/libutils-$ABI-vector-exports.txt"
+            grep -q 'android::VectorImpl::finish_vector()' "/tmp/libutils-$ABI-vector-exports.txt"
+            grep -q 'android::SortedVectorImpl::add' "/tmp/libutils-$ABI-vector-exports.txt"
+            grep -q 'android::SharedBuffer::alloc' "/tmp/libutils-$ABI-vector-exports.txt"
+            nm -C --undefined-only "/tmp/libutils-$ABI-vector-provider.o" | tee "/tmp/libutils-$ABI-vector-imports.txt"
+            file "/tmp/libutils-$ABI-vector-provider.o"
+          }
+          build_libutils_vector_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_libutils_vector_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload Android 5.0 libutils vector provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libutils-aosp-r1-vector-provider-objects
+          path: |
+            /tmp/libutils-armv7-vector-provider.o
+            /tmp/libutils-arm64-vector-provider.o
+            /tmp/libutils-armv7-vector-exports.txt
+            /tmp/libutils-arm64-vector-exports.txt
+            /tmp/libutils-armv7-vector-imports.txt
+            /tmp/libutils-arm64-vector-imports.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
         run: |
           set -euxo pipefail
