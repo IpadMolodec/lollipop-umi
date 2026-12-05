@@ -199,3 +199,20 @@ The UMI `BoardConfig.mk` now snapshots any pre-existing primary `TARGET_GLOBAL_C
 
 This validates Make-level configuration and path selection only. The GCC binaries have not been downloaded or executed by this harness, and this is not a full `lunch` or platform build.
 
+
+## Exact AOSP r1 application ABI list resolution
+
+The resolver now evaluates the ABI-list logic from `core/config.mk` after importing the UMI product and board configuration.
+
+CI [run #13](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564538806) passed:
+
+| AOSP variable | Resolved value |
+|---|---|
+| `TARGET_CPU_ABI_LIST_64_BIT` | `arm64-v8a` |
+| `TARGET_CPU_ABI_LIST_32_BIT` | `armeabi-v7a,armeabi` |
+| `TARGET_CPU_ABI_LIST` | `arm64-v8a,armeabi-v7a,armeabi` |
+| 32-bit app support | `true` |
+| 64-bit app support | `true` |
+
+The product's `core_64_bit.mk` inheritance supplies support for both app ABIs. The ABI lists are generated using the exact r1 selection rules and validated by the harness. This still does not constitute a full `lunch` or build.
+
