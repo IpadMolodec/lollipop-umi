@@ -330,26 +330,53 @@ jobs:
           readelf -h /tmp/fbdev_blit.armv7.o | grep -q "ARM"
           file /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o /tmp/fbdev_blit.armv7.o
 
-      - name: Link target-architecture gralloc ELF shared objects
+      - name: Build exact Android 5 libcutils subset and link gralloc
         run: |
           set -euxo pipefail
           AARCH64=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
           ARMV7=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
-          # Link-shape check only: platform Bionic/libcutils libraries are not
-          # built in this focused job, so their imports remain unresolved.
+          AARCH64_CC=/tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc
+          ARMV7_CC=/tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc
+          mkdir -p /tmp/umi-platform-libs
+          build_cutils_subset() {
+            abi="$1"
+            CC="$2"
+            CXX="$3"
+            arch_include="$4"
+            gcc_include="$("$CC" -print-file-name=include)"
+            gcc_fixed="$("$CC" -print-file-name=include-fixed)"
+            includes="-I/tmp/system-core/include -I/tmp/bionic/libc/arch-$arch_include/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-$arch_include -I/tmp/bionic/libc/kernel/uapi/asm-generic"
+            flags="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $gcc_include -isystem $gcc_fixed"
+            "$CC" $flags $includes -c /tmp/system-core/libcutils/ashmem-dev.c -o "/tmp/ashmem-$abi.o"
+            "$CC" $flags $includes -c /tmp/system-core/libcutils/native_handle.c -o "/tmp/native_handle-$abi.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
+              "/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o" \
+              -o "/tmp/umi-platform-libs/libcutils-$abi.so"
+            file "/tmp/umi-platform-libs/libcutils-$abi.so"
+          }
+          build_cutils_subset arm64 "$AARCH64_CC" "$AARCH64" arm64
+          build_cutils_subset armv7 "$ARMV7_CC" "$ARMV7" arm
           "$AARCH64" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
+            -L/tmp/umi-platform-libs -Wl,--no-as-needed \
             /tmp/gralloc.arm64.o /tmp/fbdev_device.arm64.o \
-            /tmp/fbdev_blit.arm64.o -o /tmp/gralloc.umi.arm64.so
+            /tmp/fbdev_blit.arm64.o -lcutils \
+            -o /tmp/gralloc.umi.arm64.so
           "$ARMV7" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
+            -L/tmp/umi-platform-libs -Wl,--no-as-needed \
             /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o \
-            /tmp/fbdev_blit.armv7.o -o /tmp/gralloc.umi.armv7.so
+            /tmp/fbdev_blit.armv7.o -lcutils \
+            -o /tmp/gralloc.umi.armv7.so
           readelf -h /tmp/gralloc.umi.arm64.so | grep -q "AArch64"
           readelf -h /tmp/gralloc.umi.armv7.so | grep -q "ARM"
           readelf -d /tmp/gralloc.umi.arm64.so | grep -q "SONAME.*gralloc.umi.so"
           readelf -d /tmp/gralloc.umi.armv7.so | grep -q "SONAME.*gralloc.umi.so"
-          echo "=== ARM64 dynamic imports ==="
+          readelf -d /tmp/gralloc.umi.arm64.so | grep -q "NEEDED.*libcutils.so"
+          readelf -d /tmp/gralloc.umi.armv7.so | grep -q "NEEDED.*libcutils.so"
+          ! nm -D --undefined-only /tmp/gralloc.umi.arm64.so | grep -E "ashmem_|native_handle_"
+          ! nm -D --undefined-only /tmp/gralloc.umi.armv7.so | grep -E "ashmem_|native_handle_"
+          echo "=== ARM64 remaining dynamic imports (Bionic/system runtime) ==="
           nm -D --undefined-only /tmp/gralloc.umi.arm64.so
-          echo "=== ARMv7 dynamic imports ==="
+          echo "=== ARMv7 remaining dynamic imports (Bionic/system runtime) ==="
           nm -D --undefined-only /tmp/gralloc.umi.armv7.so
           file /tmp/gralloc.umi.arm64.so /tmp/gralloc.umi.armv7.so
 
@@ -360,6 +387,8 @@ jobs:
           path: |
             /tmp/gralloc.umi.arm64.so
             /tmp/gralloc.umi.armv7.so
+            /tmp/umi-platform-libs/libcutils-arm64.so
+            /tmp/umi-platform-libs/libcutils-armv7.so
           if-no-files-found: error
           retention-days: 7
 
