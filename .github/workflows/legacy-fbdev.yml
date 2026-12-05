@@ -1706,6 +1706,23 @@ jobs:
             BUILD="/tmp/libstdcxx-build-$ABI"
             OUT="/tmp/umi-platform-libs/$ABI"
             mkdir -p "$BUILD" "$OUT"
+            # This CI stage links selected Android DSOs before the real Bionic
+            # libc/libm targets are built. Create empty, ABI-correct link-only
+            # placeholders so DT_NEEDED edges can be checked without pretending
+            # that these placeholders implement the runtime libraries.
+            : > "$BUILD/empty-runtime-stub.c"
+            "$CC" $ARCH_FLAGS -fPIC -c "$BUILD/empty-runtime-stub.c" -o "$BUILD/empty-runtime-stub.o"
+            for runtime_lib in libc libm; do
+              "$CC" -shared -nostdlib -Wl,-soname,"$runtime_lib.so" \
+                "$BUILD/empty-runtime-stub.o" -o "$OUT/$runtime_lib.so"
+              readelf -h "$OUT/$runtime_lib.so" | grep -q "Machine:.*$ARCH"
+              readelf -d "$OUT/$runtime_lib.so" | grep -q "SONAME.*$runtime_lib.so"
+              if nm -D --defined-only "$OUT/$runtime_lib.so" | grep -q .; then
+                echo "link-only $runtime_lib stub unexpectedly exports symbols"
+                return 1
+              fi
+            done
+            echo "Created empty libc/libm link placeholders; not runtime providers and not uploaded"
             OBJECTS=""
             for src in __cxa_guard __cxa_pure_virtual new libc_logging; do
               obj="$BUILD/$src.o"
@@ -1719,7 +1736,7 @@ jobs:
             "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$BUILD/crtend_so.o"
             "$CXX" -shared -nostdlib -Wl,-soname,libstdc++.so \
               "$BUILD/crtbegin_so.o" $OBJECTS "$BUILD/crtend_so.o" \
-              -lc -o "$OUT/libstdc++.so"
+              -L"$OUT" -Wl,--no-as-needed -lc -o "$OUT/libstdc++.so"
             readelf -h "$OUT/libstdc++.so" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT/libstdc++.so" | grep -q 'SONAME.*libstdc++.so'
             readelf -d "$OUT/libstdc++.so" | grep -q 'NEEDED.*libc.so'
