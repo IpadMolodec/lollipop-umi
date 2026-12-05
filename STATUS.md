@@ -1,5 +1,13 @@
 # Project status
 
+## CI #214: Binder runtime probe cross-compilation (2026-12-05)
+
+- GitHub Actions [#214](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47544189661) completed successfully; all 63 workflow steps passed.
+- The read-only `binder_device_probe.cpp` source now compiles for ARMv7 and ARM64, and `readelf` confirms the expected ELF machine types.
+- The first attempt failed because legacy GCC 4.8 treated aggregate zero-initialization as `-Wmissing-field-initializers` under `-Werror`. The source now initializes `protocol_version` explicitly.
+- This is compile-only evidence: the probe has not yet been linked into a complete Android product image or run on the Mi 10. No live `/dev/binder` ioctl has occurred.
+- Overall progress remains **33%**; the next meaningful milestone is a real, reproducible boot-chain/image build, not another isolated compile check.
+
 ## CI #211: linked Android 5.0 graphics/runtime library milestone (2026-12-05)
 
 - GitHub Actions [#211](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47535463408) completed successfully on commit `0027c8fe7da2c20f571e5fe37ca69ae201c0b483`; all 63 workflow steps passed.
@@ -8,7 +16,7 @@
 - Independently inspected artifact [`libui-aosp-r1-shared-elf-armv7-arm64`](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47535463408/artifacts/15939183326): ARMv7 is ELF32/ARM EABI and ARM64 is ELF64/AArch64; both declare the five expected direct dependencies and SONAME `libui.so`.
 - Existing Binder compile-time UAPI probe also passed for both ABIs. It validates selected protocol/structure/ioctl invariants only; no live `/dev/binder` transaction has been tested.
 - Added `umi-binder-device-probe`, a read-only `/dev/binder` opener that issues only `BINDER_VERSION`; it is included in `aosp_umi.mk`. CI #213 reached the new compile step but failed under legacy GCC 4.8 because `binder_version version = {};` triggered `-Wmissing-field-initializers`; fixed by explicitly initializing `protocol_version`. The workflow now watches `hardware/xiaomi/umi/tests/**`, so the fix is included in the next run. No device-side Binder check has occurred.
-- Audited both pinned Kona base defconfigs: Binder IPC, Binderfs, Ashmem, and ION are enabled in both. `ANDROID_BINDER_DEVICES` falls back to `binder,hwbinder,vndbinder` in Kconfig. `SYNC_FILE` is absent from both base defconfigs and defaults to `n`. Although `konadisp.conf` exports `CONFIG_SYNC_FILE=y`, it is included by the display Kbuild Makefile, not proven to be a Kconfig merge; `drivers/dma-buf/Makefile` still gates `sync_file.o` on the effective config value. `SW_SYNC` defaults to `n`, and `ION_SYSTEM_HEAP` is not explicitly enabled in either base defconfig. The current custom fbdev gralloc uses Ashmem CPU buffers and does not request ION; hardware HWC/GPU allocation is deferred, so the missing ION system heap is not currently a blocker for this minimal path. The actual merged `.config` remains unknown. Next: trace the real kernel build entry point/config inputs and verify final Binder/Ashmem settings. The exact stock Mi 10 boot image is still missing.
+- Audited both pinned Kona base defconfigs: Binder IPC, Binderfs, Ashmem, and ION are enabled in both. `ANDROID_BINDER_DEVICES` falls back to `binder,hwbinder,vndbinder` in Kconfig. `SYNC_FILE` is absent from both base defconfigs and defaults to `n`. Although `konadisp.conf` exports `CONFIG_SYNC_FILE=y`, it is included by the display Kbuild Makefile, not proven to be a Kconfig merge; `drivers/dma-buf/Makefile` still gates `sync_file.o` on the effective config value. `SW_SYNC` defaults to `n`, and `ION_SYSTEM_HEAP` is not explicitly enabled in either base defconfig. The current custom fbdev gralloc uses Ashmem CPU buffers and does not request ION; hardware HWC/GPU allocation is deferred, so the missing ION system heap is not currently a blocker for this minimal path. The actual merged `.config` remains unknown. The pinned `AndroidKernel.mk` shows the normal path invokes the selected defconfig directly; its 32-bit Binder override is conditional on a 32-bit userspace target and should not apply to this ARM64 userspace. Next: reproduce the exact selected defconfig output, verify Binder/Ashmem device-node setup, and move toward the minimal init/ramdisk build. The exact stock Mi 10 boot image is still missing.
 - This is a substantial linked-library milestone. Overall project estimate advances from **32% to 33%**. No system image, boot image, or device boot exists yet.
 
 Last updated: 2026-12-05
