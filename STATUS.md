@@ -15,7 +15,7 @@ These percentages measure completed engineering work inside each workstream, not
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 65% | Header/layout and ioctl comparisons compile for ARMv7/ARM64; runtime /dev/binder validation remains |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 60% | gralloc links against a focused Android 5.0 libcutils subset for both ABIs; full AOSP dependency closure, EGL/GLES loader integration, HWC and fences remain |
+| Graphics / display | 65% | libETC1 and selected GLES source set now produce target-ABI ELF artifacts; full Bionic/runtime dependency closure, libui, EGL/GLES loader integration, HWC and fences remain |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
 | Build environment | 25% | Exact AOSP 5.0 ARM64 GCC 4.9 toolchain is pinned and verified; full legacy host environment and AOSP build remain untested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
@@ -25,7 +25,7 @@ These percentages measure completed engineering work inside each workstream, not
 **Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
 
 
-**Estimated project progress: 28%.**
+**Estimated project progress: 29%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
 
@@ -43,7 +43,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
-**Общий прогресс: 28%.**
+**Общий прогресс: 29%.**
 
 ## Latest verified implementation change
 
@@ -81,7 +81,7 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 | Kernel baseline and selected defconfig review | 80% | Source review underway |
 | Android 5.0 build environment research | 100% | Requirements identified; environment not created |
 | Kernel/userspace compatibility | 65% | Binder UAPI layout/ioctl comparisons passed for ARMv7/ARM64; final sync config and runtime Binder remain open |
-| Graphics HAL compatibility | 60% | gralloc target ELF link smoke passed for ARM64/ARMv7 against a focused libcutils subset; GLES target ELF link/export validation is the current gate |
+| Graphics HAL compatibility | 65% | gralloc target ELF link smoke and libETC1/GLES target ELF link-shape checks passed for ARM64/ARMv7; full dependency closure and runtime integration remain |
 | Boot image and partition compatibility | 30% | Current common build settings identified; exact stock image metadata still unknown |
 | Graphics, camera, audio, radio and sensor HAL plan | 15% | Vendor manifest inventoried; Lollipop interface gaps mapped; binaries unverified |
 | Reproducible generic AOSP 5.0 build | 0% | Not started; product/device skeleton now exists |
@@ -129,8 +129,8 @@ The staged bring-up plan is documented in [minimal first-boot plan](docs/minimal
 
 ## Next actions
 
-1. Link the three ARM64 HAL objects against real Android 5.0 target libraries, starting with the required libcutils symbols; do not substitute host stubs for target link validation.
-2. Audit and implement the minimum software EGL/GLES and SurfaceFlinger buffer path that can use the CPU-backed gralloc buffers; prove the actual AOSP 5.0 call chain before adding more HAL features.
+1. Compile the exact AOSP 5.0 libui source set for ARMv7/ARM64, then build its real target dependency closure (libcutils, libhardware, libsync, libutils, liblog and Bionic); do not substitute host stubs or unresolved-symbol link-shapes for target runtime validation.
+2. Close libETC1 against the matching Bionic runtime, then resolve the selected libGLES_android imports against real AOSP 5.0 target libraries before attempting loader/SurfaceFlinger integration.
 3. Retrieve and parse the extracted stock boot.img from V12.0.1.0.QJBMIXM; do not download the full 4.5 GB archive unless the extracted image route proves unusable.
 4. Turn the initial `device/xiaomi/umi` scaffold into a valid Lollipop target using verified board facts; establish that the generic ARM64 product and inherited Launcher2 build correctly.
 5. Obtain and compare exact Android 5.0 Binder UAPI headers and ProcessState.cpp against the SM8250 kernel interface; resolve protocol/layout compatibility consistently.
