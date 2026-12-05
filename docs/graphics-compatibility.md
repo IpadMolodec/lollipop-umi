@@ -231,3 +231,15 @@ A Lollipop-era `HWComposer.cpp` reference confirms that when no usable HWC 1.1+ 
 ## Ashmem gralloc prototype
 
 An initial CPU-backed gralloc module source and `gralloc.umi` build target have been added. It allocates ashmem buffers, exports validated native handles, and implements the Android 5.0 allocation-device and basic mapping callbacks for RGBA8888/RGB565. This is a source prototype only: it has not been compiled against AOSP, packaged, or tested on the Mi 10. It does not replace the missing fbdev device, EGL/GLES or HWC path.
+
+
+## Target ELF milestone: Android 5.0 libETC1 and GLES (2026-12-05)
+
+GitHub Actions run [#119](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47508640881) completed successfully on commit `65c2b8eed4667ab1572708887e21dd10ea058fb2`.
+
+- Built the exact AOSP `android-5.0.0_r1` `ETC1/etc1.cpp` source into ARMv7 and ARM64 ELF shared objects with SONAME `libETC1.so`. The exported ETC1 API symbols are present for both ABIs.
+- The ETC1 ELFs still have unresolved `memcpy` and `memcmp` imports. They were linked with `-nostdlib`, so they are architecture-correct target ELF artifacts, not yet runtime-closed libraries linked against the Android 5.0 Bionic `libc.so`.
+- Compiled the current selected `libGLES_android` source set for ARMv7 and ARM64 and produced ELF link-shape artifacts with the expected EGL exports and SONAME. Their unresolved imports still include Android platform symbols from `libpixelflinger`, `libui`, `libutils`, `libhardware`, logging, Bionic and the C++ runtime. The link intentionally used `-nostdlib`; this is not a deployable GLES library.
+- Existing framebuffer, gralloc metadata, HAL cross-compile, focused `libcutils`/gralloc, Binder UAPI, and display integration checks also passed.
+
+The next source-build gate is now exact AOSP `libui` compilation for both target ABIs. This checks the actual Lollipop source set and headers; it does not claim that `libui` is linked or runtime-complete.
