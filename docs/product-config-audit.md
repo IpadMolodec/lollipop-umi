@@ -240,3 +240,32 @@ This is a stronger result than the earlier hand-scoped resolver: the exact AOSP 
 
 It is not yet a full interactive `lunch aosp_umi-eng`: the harness invokes the exact `config.mk` dumpvar path that `get_build_var()` uses, but does not source and execute the full shell `lunch` function, perform the complete module/provider graph scan, or build Android images. No boot image or phone boot is claimed.
 
+
+## Actual AOSP r1 lunch milestone
+
+CI [run #19](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564988874) now sources the exact Android 5.0.0_r1 `build/envsetup.sh` and invokes its real `lunch aosp_umi-eng` function. This is not a copied implementation of the shell function.
+
+The run passes through:
+
+- `check_product aosp_umi`, which calls the exact `get_build_var TARGET_DEVICE` path.
+- `set_stuff_for_environment`, including `settitle`, `set_java_home`, `setpaths`, and the build environment sequence number.
+- `printconfig`, which calls the real `report_config` dumpvar target.
+
+AOSP's printed configuration confirms:
+
+| Field | Reported value |
+|---|---|
+| Platform version | `5.0` |
+| Build ID | `LRX21L` |
+| Lunch target | `aosp_umi-eng` |
+| Build variant | `eng` |
+| Target architecture | `arm64` |
+| Primary variant | `armv8-a` |
+| Secondary architecture | `arm` |
+| Secondary variant | `armv7-a-neon` |
+| Host | `linux-x86_64` |
+
+The harness uses the exact r1 build-system checkout, the UMI device tree, Temurin JDK 8, and the two compiler prebuilts named by the r1 manifest. An initial lunch attempt exposed that the harness had inherited Bash `nounset`, unlike a normal interactive AOSP shell; the test was corrected and the real lunch flow then passed.
+
+This establishes that the legacy AOSP product configuration can be selected and that its environment setup completes. It does **not** establish that every one of the 337 product package names has a provider in a complete synced platform tree, that the full Android system can be built, or that a boot image can be assembled or booted. Those remain separate milestones.
+
