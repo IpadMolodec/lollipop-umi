@@ -504,8 +504,9 @@ jobs:
             test -s "$image"
             readelf -h "$image" | grep -q "Machine:.*$machine"
             readelf -d "$image" | grep -q "SONAME.*libGLES_android.so"
-            nm -D --defined-only "$image" | grep -q "eglGetDisplay"
+            # EGL entry points belong to libEGL; libGLES_android exports GLES.
             nm -D --defined-only "$image" | grep -q "glGetString"
+            nm -D --defined-only "$image" | grep -q "glClear"
             echo "=== $abi unresolved platform imports (expected before AOSP dependency link) ==="
             nm -D --undefined-only "$image" | tee "/tmp/libGLES_android-$abi-undefined.txt"
           done
