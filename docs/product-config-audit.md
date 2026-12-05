@@ -216,3 +216,27 @@ CI [run #13](https://github.com/IpadMolodec/lollipop-umi/actions/runs/4756453880
 
 The product's `core_64_bit.mk` inheritance supplies support for both app ABIs. The ABI lists are generated using the exact r1 selection rules and validated by the harness. This still does not constitute a full `lunch` or build.
 
+
+## Exact AOSP r1 config.mk evaluation
+
+The previous product resolver and manual combo checks are now followed by the actual AOSP `build/core/config.mk` entry point. This is the same makefile path used by the Android 5.0 `envsetup.sh` helper `get_build_var()`.
+
+The first attempt, CI [run #14](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564748366), exposed missing runner prerequisites rather than a device-tree error: the selected cross-compiler binaries were not present and the runner's default JDK did not provide the legacy `tools.jar` expected by AOSP r1.
+
+The workflow now installs Temurin JDK 8 and fetches the two exact cross-compiler projects named by the `android-5.0.0_r1` manifest. CI [run #16](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564823385) passed the real `config.mk` dumpvar calls:
+
+| Variable | Value returned by AOSP r1 |
+|---|---|
+| `TARGET_DEVICE` | `umi` |
+| `TARGET_ARCH` | `arm64` |
+| `TARGET_2ND_ARCH` | `arm` |
+| `TARGET_CPU_ABI_LIST` | `arm64-v8a,armeabi-v7a,armeabi` |
+| `TARGET_CPU_ABI_LIST_64_BIT` | `arm64-v8a` |
+| `TARGET_CPU_ABI_LIST_32_BIT` | `armeabi-v7a,armeabi` |
+| `TARGET_CC` | AOSP r1 GCC 4.9 ARM64 binary |
+| `2ND_TARGET_CC` | AOSP r1 GCC 4.8 ARM binary |
+
+This is a stronger result than the earlier hand-scoped resolver: the exact AOSP r1 `config.mk` parsed its real `envsetup.mk` and `product_config.mk`, discovered the UMI BoardConfig, ran host/target combo selection, evaluated the toolchain's libgcc queries, and returned the expected values through AOSP's own `dumpvar` targets.
+
+It is not yet a full interactive `lunch aosp_umi-eng`: the harness invokes the exact `config.mk` dumpvar path that `get_build_var()` uses, but does not source and execute the full shell `lunch` function, perform the complete module/provider graph scan, or build Android images. No boot image or phone boot is claimed.
+
