@@ -130,3 +130,18 @@ Cross-checks:
 - https://fwatlas.com/xiaomi/mi-10 (release table lists Global Fastboot 2020-07-09)
 - https://xmfirmwareupdater.com/miui/umi/stable/V12.0.1.0.QJBMIXM/ (release metadata and Recovery package)
 - https://blacksharkunlock.com/miui.php?d=umi&page=device (partition index)
+
+
+## Local inspection utility added
+
+The repository now includes `tools/inspect_bootimg.py`. It parses legacy Android boot header versions 0, 1, and 2, reports the image SHA-256, page size, command line, kernel/ramdisk/DTB offsets and sizes, and can extract those sections for inspection.
+
+Example on a downloaded image:
+
+```sh
+python3 tools/inspect_bootimg.py boot.img --extract-dir out/boot-inspected
+```
+
+The parser intentionally rejects header versions 3 and 4 rather than treating `vendor_boot` layouts as legacy images. It has been exercised against a synthetic version-2 image with a 4096-byte page and known kernel, ramdisk, and DTB section sizes. This validates parser arithmetic only; it is not evidence about the stock Mi 10 image.
+
+The exact stock `boot.img` is still not present in the repository or available working files. The next binary milestone remains inspection of the original Mi 10 Global Android 10 image, followed by a comparison against the live device tree and kernel/DTB arrangement. No device image has been assembled or booted.
