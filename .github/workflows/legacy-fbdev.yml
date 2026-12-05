@@ -127,9 +127,11 @@ jobs:
           grep -q 'SoftwareWallpaper' /tmp/frameworks-base/packages/SystemUI/AndroidManifest.xml
 
           # Product selection and exact Lollipop build-system architecture.
-          grep -q 'PRODUCT_PACKAGES += Launcher2 gralloc.umi libGLES_android umi-fbdev-smoke' \
-            "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
-          grep -q 'ro.umi.software_renderer=1' "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
+          PRODUCT_MK="$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
+          for module in Launcher2 gralloc.umi umi-fbdev-smoke libEGL libGLESv1_CM libGLESv2 libGLES_android libGLES_trace libETC1 libpixelflinger libui libhardware libsync libutils libcutils liblog; do
+            grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$PRODUCT_MK"
+          done
+          grep -q 'ro.umi.software_renderer=1' "$PRODUCT_MK"
           grep -q 'ro.hardware.gralloc=umi' "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/build /tmp/aosp-build
