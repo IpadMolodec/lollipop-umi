@@ -370,3 +370,13 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - The GLES ELF outputs remain smoke artifacts with unresolved platform imports. This is not a complete shared-library link, AOSP build, `boot.img`, or device boot.
 - Next substantive milestone: establish a real Android 5.0 target runtime/toolchain build path and build `libETC1.so` for ARM64 and ARMv7 as the first genuine leaf DSO; then work through `libui`'s exact dependency closure. Do not count the source audit as a library build.
 - Overall engineering progress remains 28%; first boot remains 0%.
+
+
+## CI checkpoint #139 (2026-12-05)
+
+- GitHub Actions run [#139](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47512309121) completed successfully on commit 16fde63d6cb5d570a222497d7ede65349d427a9b. Explicit ARMv7/ARM64 target flags fixed the libcutils build; both target libcutils subsets linked, and the gralloc.umi.so link completed for both ABIs.
+- The same run produced target libETC1.so ELF artifacts for ARMv7 and ARM64, compiled the exact AOSP r1 libui sources for both ABIs, and produced Android 5.0 libutils vector-provider and liblog write-provider objects for both ABIs.
+- libGLES_android compiled for both ABIs and its existing ELF link-shape smoke completed. AOSP libpixelflinger sources were cross-compiled and combined with pixelflinger software-renderer objects for both target ABIs. These are build artifacts and object/link-shape milestones, not proof of a complete platform shared-library dependency closure.
+- The framebuffer/gralloc sanitizer checks, Binder UAPI comparison, HAL cross-compilation, and framebuffer smoke-client cross-compilation also passed.
+- Artifact set for this run includes libetc1-target-elf-smoke, libui-aosp-r1-target-objects, libutils-aosp-r1-vector-provider-objects, liblog-aosp-r1-write-provider-objects, libgles-android-target-elf-link-smoke, libpixelflinger-aosp-r1-target-objects, lollipop-umi-combined-software-graphics, and gralloc-umi-target-elf-link-smoke.
+- Still outstanding: a complete AOSP 5.0 build environment, full target dependency DSOs with resolved imports, kernel/device integration, boot image generation, and first fastboot boot. No boot image or device boot exists; no partition write has been performed. Overall progress remains 28%; first desktop remains 0%.
