@@ -1476,7 +1476,7 @@ jobs:
           # system/core/libbacktrace. The upstream Autotools source list
           # omits the Android implementation files, so add them explicitly.
           grep -q 'mi/Lmap.c' "$UNWIND/src/Makefile.am" || \
-            sed -i 's@mi/init.c mi/flush_cache.c mi/mempool.c mi/strerror.c@& \\n  mi/map.c mi/Lmap.c@' "$UNWIND/src/Makefile.am"
+            sed -i 's@mi/init.c mi/flush_cache.c mi/mempool.c mi/strerror.c@& mi/map.c mi/Lmap.c@' "$UNWIND/src/Makefile.am"
           grep -q 'mi/map.c' "$UNWIND/src/Makefile.am"
           grep -q 'mi/Lmap.c' "$UNWIND/src/Makefile.am"
           autoreconf -fi -Wno-portability "$UNWIND"
