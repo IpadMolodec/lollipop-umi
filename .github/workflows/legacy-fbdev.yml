@@ -947,7 +947,23 @@ jobs:
             for symbol in ashmem_create_region native_handle_create property_get property_set __android_log_print __android_log_buf_print android_logger_list_read; do
               nm -D --defined-only "$OUT" | grep -q " $symbol$"
             done
-            if nm -D --undefined-only "$OUT" | grep -Eq '(__android_log_print|__android_log_buf_print)
+            ! nm -D --undefined-only "$OUT" | grep -Fq ' __android_log_print'
+            ! nm -D --undefined-only "$OUT" | grep -Fq ' __android_log_buf_print'
+            nm -D --undefined-only "$OUT" > "/tmp/libcutils-$ABI-undefined.txt"
+            echo "Relinked AOSP libcutils shared target with static liblog objects and DT_NEEDED liblog.so for $ABI"
+
+      - name: Upload dependency-corrected Android 5 libcutils ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libcutils-aosp-r1-static-and-shared-liblog-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libcutils.so
+            /tmp/umi-platform-libs/arm64/libcutils.so
+            /tmp/libcutils-armv7-undefined.txt
+            /tmp/libcutils-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
         run: |
           set -euxo pipefail
