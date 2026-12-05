@@ -844,6 +844,64 @@ jobs:
             /tmp/umi-platform-libs/arm64/liblog.so
           if-no-files-found: error
           retention-days: 14
+      - name: Compile complete Android 5.0 liblog target source set for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          build_liblog_abi() {
+            ABI="$1"
+            CC="$2"
+            CXX="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/liblog -I$CORE/libcutils/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            CFLAGS="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -include $CONFIG"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            mkdir -p "$OUT"
+            OBJECTS=""
+            for src in logprint.c event_tag_map.c log_read.c; do
+              obj="/tmp/liblog-$ABI-${src%.c}.o"
+              "$CC" $CFLAGS $INCLUDES -c "$CORE/liblog/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            "$CXX" $CFLAGS $INCLUDES -std=gnu++11 -c "$CORE/liblog/log_time.cpp" -o "/tmp/liblog-$ABI-log_time.o"
+            OBJECTS="$OBJECTS /tmp/liblog-$ABI-log_time.o /tmp/liblog-$ABI-logd_write.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,liblog.so $OBJECTS -o "$OUT/liblog.so"
+            readelf -h "$OUT/liblog.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/liblog.so" | grep -q 'SONAME.*liblog.so'
+            for symbol in __android_log_print __android_log_assert __android_log_write android_log_formatLogLine android_log_processLogBuffer android_log_read; do
+              nm -D --defined-only "$OUT/liblog.so" | grep -q " $symbol$"
+            done
+            nm -D --undefined-only "$OUT/liblog.so" | tee "/tmp/liblog-$ABI-undefined.txt"
+            echo "Compiled complete Android 5.0 logd-enabled liblog target source set for $ABI; external Bionic/libcutils imports remain for closure."
+          }
+          build_liblog_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_liblog_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload complete Android 5.0 liblog target ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: liblog-aosp-r1-complete-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/liblog.so
+            /tmp/umi-platform-libs/arm64/liblog.so
+            /tmp/liblog-armv7-undefined.txt
+            /tmp/liblog-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
         run: |
           set -euxo pipefail
