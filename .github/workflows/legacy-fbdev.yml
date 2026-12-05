@@ -330,6 +330,39 @@ jobs:
           readelf -h /tmp/fbdev_blit.armv7.o | grep -q "ARM"
           file /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o /tmp/fbdev_blit.armv7.o
 
+      - name: Link target-architecture gralloc ELF shared objects
+        run: |
+          set -euxo pipefail
+          AARCH64=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          ARMV7=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          # Link-shape check only: platform Bionic/libcutils libraries are not
+          # built in this focused job, so their imports remain unresolved.
+          "$AARCH64" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
+            /tmp/gralloc.arm64.o /tmp/fbdev_device.arm64.o \
+            /tmp/fbdev_blit.arm64.o -o /tmp/gralloc.umi.arm64.so
+          "$ARMV7" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
+            /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o \
+            /tmp/fbdev_blit.armv7.o -o /tmp/gralloc.umi.armv7.so
+          readelf -h /tmp/gralloc.umi.arm64.so | grep -q "AArch64"
+          readelf -h /tmp/gralloc.umi.armv7.so | grep -q "ARM"
+          readelf -d /tmp/gralloc.umi.arm64.so | grep -q "SONAME.*gralloc.umi.so"
+          readelf -d /tmp/gralloc.umi.armv7.so | grep -q "SONAME.*gralloc.umi.so"
+          echo "=== ARM64 dynamic imports ==="
+          nm -D --undefined-only /tmp/gralloc.umi.arm64.so
+          echo "=== ARMv7 dynamic imports ==="
+          nm -D --undefined-only /tmp/gralloc.umi.armv7.so
+          file /tmp/gralloc.umi.arm64.so /tmp/gralloc.umi.armv7.so
+
+      - name: Upload target-architecture gralloc ELF artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gralloc-umi-target-elf-link-smoke
+          path: |
+            /tmp/gralloc.umi.arm64.so
+            /tmp/gralloc.umi.armv7.so
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
         run: |
           set -euxo pipefail
