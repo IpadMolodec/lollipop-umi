@@ -81,15 +81,20 @@ Pinned source tag: `android-5.0.0_r1`
 - `hardware/libhardware/include/hardware/hwcomposer.h`
 
 The headers confirm separate allocation and framebuffer-device interfaces.
-CI now passes three checks: host pixel tests and gralloc-handle metadata tests
-under ASan/UBSan; exact-header host compilation plus a host shared-object link
-using test stubs; and an AArch64 cross-compile of all three HAL translation
-units with the AOSP Android 5.0 GCC 4.9 prebuilt and matching Bionic headers.
-The target `.o` files are checked with `readelf` to confirm AArch64 ELF type.
-This is not a linked Android shared library: the stubs do not implement
-ashmem/native_handle behavior, and real target libc/libcutils linking,
-Android.mk integration, product packaging, SurfaceFlinger integration, and
-device testing remain incomplete.
+CI passes host pixel tests and gralloc-handle metadata tests under
+ASan/UBSan, exact-header host compilation plus a host shared-object link using
+test stubs, and ARM64/ARMv7 cross-compilation of the HAL translation units
+with the pinned AOSP Android 5.0 GCC prebuilts and matching Bionic headers.
+A separate link-shape step now combines those target objects into ARM64 and
+ARMv7 ELF shared objects with the expected `gralloc.umi.so` SONAME; the
+artifacts are retained briefly for inspection.
+
+**Important boundary:** this focused job does not build the real Android
+`libc.so`/`libcutils.so` platform libraries. The ELF link-shape check
+intentionally leaves platform imports unresolved, so it is not proof that the
+module will load on Android. The full AOSP Android.mk link, product packaging,
+SurfaceFlinger integration, runtime framebuffer behavior, and device testing
+remain incomplete.
 
 ## Explicit first-display smoke client
 
