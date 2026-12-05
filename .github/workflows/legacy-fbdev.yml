@@ -1633,6 +1633,67 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Link Android 5.0 libbacktrace with unwind providers for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          link_backtrace_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+            fi
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include -I$CRT_DIR $ARCH_FLAGS"
+            CRTBEGIN="/tmp/umi-platform-libs/$ABI/crtbegin_so.o"
+            CRTEND="/tmp/umi-platform-libs/$ABI/crtend_so.o"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$CRTBEGIN"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$CRTEND"
+            DEMANGLE="/tmp/umi-platform-libs/$ABI/libgccdemangle.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libgccdemangle.so \
+              "/tmp/libgccdemangle-$ABI.o" -o "$DEMANGLE"
+            OBJECTS=""
+            for obj in /tmp/libbacktrace-$ABI-*.o; do OBJECTS="$OBJECTS $obj"; done
+            test "$(echo "$OBJECTS" | wc -w)" -eq 7
+            OUT="/tmp/umi-platform-libs/$ABI/libbacktrace.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libbacktrace.so \
+              "$CRTBEGIN" $OBJECTS \
+              -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed \
+              -lunwind-ptrace -lunwind -lcutils -llog -lgccdemangle \
+              "$CRTEND" -o "$OUT"
+            readelf -h "$OUT" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT" | grep -q 'SONAME.*libbacktrace.so'
+            for dep in libunwind-ptrace.so libunwind.so libcutils.so liblog.so libgccdemangle.so; do
+              readelf -d "$OUT" | grep -q "NEEDED.*$dep"
+            done
+            nm -D --undefined-only "$OUT" > "/tmp/libbacktrace-$ABI-undefined.txt"
+            nm -D --defined-only "$OUT" > "/tmp/libbacktrace-$ABI-exports.txt"
+            grep -q 'Backtrace' "/tmp/libbacktrace-$ABI-exports.txt"
+            file "$OUT"
+            echo "=== $ABI remaining external imports ==="
+            cat "/tmp/libbacktrace-$ABI-undefined.txt"
+          }
+          link_backtrace_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          link_backtrace_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 libbacktrace shared ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbacktrace-aosp-r1-shared-elf-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libbacktrace.so
+            /tmp/umi-platform-libs/arm64/libbacktrace.so
+            /tmp/libbacktrace-armv7-undefined.txt
+            /tmp/libbacktrace-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
