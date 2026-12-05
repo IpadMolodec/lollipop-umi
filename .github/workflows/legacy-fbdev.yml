@@ -578,18 +578,22 @@ jobs:
             INCLUDES="-I$CORE/include -I$CORE/include/pixelflinger -I$CORE/libpixelflinger -I$LEGACY/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
             FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -fstrict-aliasing -fomit-frame-pointer -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
             for src in $COMMON_SOURCES $ARCH_SOURCES; do
-              test -f "$CORE/libpixelflinger/$src"
+              source="$src"
+              case "$src" in
+                *.cpp.arm) source="${src%.arm}" ;;
+              esac
+              test -f "$CORE/libpixelflinger/$source"
               obj="/tmp/pixelflinger-$ABI-$(echo "$src" | tr '/.' '__').o"
-              echo "=== $ABI libpixelflinger/$src ==="
+              echo "=== $ABI libpixelflinger/$src (source: $source) ==="
               case "$src" in
                 *.S)
-                  "$CXX" $ARCH_FLAGS -fPIC -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -c "$CORE/libpixelflinger/$src" -o "$obj"
+                  "$CXX" $ARCH_FLAGS -fPIC -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -c "$CORE/libpixelflinger/$source" -o "$obj"
                   ;;
                 *.c)
-                  "$CXX" $FLAGS -include "$CONFIG" -DWITH_LIB_HARDWARE -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$LEGACY/include" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -x c -c "$CORE/libpixelflinger/$src" -o "$obj"
+                  "$CXX" $FLAGS -include "$CONFIG" -DWITH_LIB_HARDWARE -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$LEGACY/include" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -x c -c "$CORE/libpixelflinger/$source" -o "$obj"
                   ;;
                 *)
-                  "$CXX" $FLAGS -include "$CONFIG" -DWITH_LIB_HARDWARE $INCLUDES -x c++ -c "$CORE/libpixelflinger/$src" -o "$obj"
+                  "$CXX" $FLAGS -include "$CONFIG" -DWITH_LIB_HARDWARE $INCLUDES -x c++ -c "$CORE/libpixelflinger/$source" -o "$obj"
                   ;;
               esac
               readelf -h "$obj" | grep -q "Machine:.*$ARCH"
