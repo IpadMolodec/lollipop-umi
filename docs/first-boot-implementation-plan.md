@@ -37,6 +37,18 @@ Do not guess these values from another Xiaomi SM8250 device. Do not write to the
 
 Exit condition: a documented image layout and a matching kernel/DTB source revision.
 
+### 2A. Resolve the Android 5.0 init import contract
+
+The exact AOSP `android-5.0.0_r1` `rootdir/init.rc` imports `/init.${ro.hardware}.rc` and `/init.${ro.zygote}.rc` near the top of the file. The device-specific init file must therefore be present at the ramdisk root, and the early `ro.hardware` value must match the intended device config. Do not assume that a property written later in `build.prop` can satisfy this early import.
+
+For this port:
+- Keep the stock AOSP `init.rc` as the base; add a small device-specific init file rather than replacing the generic init sequence.
+- Determine the exact early hardware property from the target boot command line before deciding whether the file should be named `init.umi.rc` or imported explicitly.
+- Keep the first init file free of speculative partition mounts. Only add mounts after the stock boot image and partition map are verified.
+- Keep Binder/Ashmem node permissions in the appropriate ueventd configuration, and verify that the matching device-specific ueventd file is actually selected.
+
+Reference: AOSP 5.0.0_r1 [rootdir/init.rc](https://android.googlesource.com/platform/system/core/+/refs/tags/android-5.0.0_r1/rootdir/init.rc).
+
 ### 3. Resolve Android 5.0 userspace versus Linux 4.19 interfaces
 
 The inspected Mi 10 kernel source contains Binder, Ashmem, ION, KGSL, and sync_file-related code. This is encouraging but does not establish that the exact AOSP 5.0 userspace can use the selected kernel configuration.
