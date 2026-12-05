@@ -815,7 +815,8 @@ jobs:
             readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libcutils.so'
             readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*liblog.so'
             readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libdl.so'
-            nm -D --defined-only "$OUT/libcutils.so" | grep -q ' property_get            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
+            nm -D --defined-only "$OUT/libcutils.so" | grep -q "property_get"
+            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
           }
           build_platform_deps armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
           build_platform_deps arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
