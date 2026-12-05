@@ -15,7 +15,7 @@ These percentages measure completed engineering work inside each workstream, not
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
 | Binder compatibility | 65% | Header/layout and ioctl comparisons compile for ARMv7/ARM64; runtime /dev/binder validation remains |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 68% | ARMv7/ARM64 libpixelflinger + libagl + ETC1 now combine into relocatable target objects; full Bionic/runtime dependency closure, final shared-library link, HWC and fences remain |
+| Graphics / display | 70% | Dual-ABI gralloc and libhardware target ELF links pass; runtime framebuffer presentation, final SurfaceFlinger integration, HWC and fences remain |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
 | Build environment | 25% | Exact AOSP 5.0 ARM64 GCC 4.9 toolchain is pinned and verified; full legacy host environment and AOSP build remain untested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
@@ -49,6 +49,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 
 - GitHub Actions run #100 completed successfully on commit `e1e19f950da0709d9dc85055342f8fdf21d09d30`. All 17 checks passed, including ARM64 and ARMv7 HAL object compilation against the pinned Android 5.0 headers. This closes the missing-`<type_traits>` toolchain issue.
 - CI run #103 compiled the exact Android 5.0 `ashmem-dev.c` and `native_handle.c` sources for ARM64/ARMv7, linked a focused `libcutils.so` subset, then linked gralloc against it. The check verifies target ELF machine, SONAME, `DT_NEEDED` and that Ashmem/Native Handle imports are resolved. It is not the complete platform libcutils or final AOSP module link; Bionic, logging and C++ runtime dependencies remain.
+- **Framebuffer HAL target-link milestone (2026-12-05):** GitHub Actions run [#152](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47514207152) passed all 41 steps. It linked `gralloc.umi.so` and `libhardware.so` for ARMv7 and ARM64, alongside the required Android 5.0 `libcutils.so`, partial `liblog.so` and `libdl.so` providers. Artifact inspection confirmed ELF architectures, SONAMEs, `DT_NEEDED` entries and provider exports. This is not a device-side framebuffer test or a completed AOSP build. A follow-up change removes avoidable C++ allocation-runtime imports from the framebuffer context; CI #153 is pending.
 - **Software graphics integration milestone (2026-12-05):** GitHub Actions [#107](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47510740377) passed all 33 steps. It produced ARMv7 and ARM64 target objects for the exact Lollipop `libpixelflinger`, selected `libGLES_android` sources, `libETC1`, and `libui`; the combined relocatable GLES objects no longer contain unresolved `ggl*` or `etc1_*` references. Artifacts: `lollipop-umi-combined-software-graphics`, `libui-aosp-r1-target-objects`, `libpixelflinger-aosp-r1-target-objects`, and `libetc1-target-elf-smoke`. This is not a final `.so` link: platform libraries and Bionic/C++ runtime imports remain unresolved.
 
 
