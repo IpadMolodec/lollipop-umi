@@ -1567,18 +1567,22 @@ jobs:
             # are used and GCC does not inject unavailable crtbegin/libc.
             WRAPPER="$BUILD_DIR/android-cc"
             printf '%s\n' \
-              '#!/bin/sh' \
+              '#!/bin/bash' \
               "REAL_CC=\"$CC\"" \
               "CRTBEGIN=\"$CRTBEGIN\"" \
               "CRTEND=\"$CRTEND\"" \
               'for arg do' \
               '  if [ "$arg" = "-shared" ]; then' \
-              '    exec "$REAL_CC" -nostdlib "$CRTBEGIN" "$@" "$CRTEND"' \
+              '    args=()' \
+              '    for item do' \
+              '      [ "$item" = "-lc" ] || args+=("$item")' \
+              '    done' \
+              '    exec "$REAL_CC" -nostdlib "$CRTBEGIN" "${args[@]}" "$CRTEND"' \
               '  fi' \
               'done' \
               'exec "$REAL_CC" "$@"' > "$WRAPPER"
             chmod +x "$WRAPPER"
-            test "$(head -n 1 "$WRAPPER")" = '#!/bin/sh'
+            test "$(head -n 1 "$WRAPPER")" = '#!/bin/bash'
             (
               cd "$BUILD_DIR"
               # Cross-build against Bionic headers without a complete sysroot.
