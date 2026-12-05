@@ -1572,7 +1572,7 @@ jobs:
             fi
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-            INCLUDES="-I$STLPORT/stlport -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            INCLUDES="-I$STLPORT/stlport -I$BIONIC/libm/include -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
             CXXFLAGS="-O2 -Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_GNU_SOURCE -fuse-cxa-atexit"
             CFLAGS="-O2 -Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_GNU_SOURCE"
             OUT="/tmp/umi-platform-libs/$ABI"
