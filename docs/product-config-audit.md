@@ -269,3 +269,21 @@ The harness uses the exact r1 build-system checkout, the UMI device tree, Temuri
 
 This establishes that the legacy AOSP product configuration can be selected and that its environment setup completes. It does **not** establish that every one of the 337 product package names has a provider in a complete synced platform tree, that the full Android system can be built, or that a boot image can be assembled or booted. Those remain separate milestones.
 
+
+## ARMv7 secondary architecture: exact r1 compatibility check
+
+A later Mi 10 recovery device tree uses `TARGET_2ND_ARCH_VARIANT := armv8-a` and `TARGET_2ND_CPU_VARIANT := cortex-a73`. Those values must not be copied into this Android 5.0 product without checking the older build system.
+
+The exact AOSP `android-5.0.0_r1` directory `core/combo/arch/arm` contains only:
+
+- `armv5te.mk`
+- `armv5te-vfp.mk`
+- `armv7-a.mk`
+- `armv7-a-neon.mk`
+
+There is no `armv8-a.mk` for the 32-bit ARM target in r1. The 64-bit ARM variant exists separately at `core/combo/arch/arm64/armv8-a.mk`.
+
+The current UMI setting `TARGET_2ND_ARCH_VARIANT := armv7-a-neon` is therefore the valid conservative choice for the r1 secondary ABI. The exact r1 makefile emits `-march=armv7-a -mfloat-abi=softfp -mfpu=neon`. The current generic CPU variant avoids importing a later device-tree microarchitecture label that r1 does not explicitly tune for.
+
+Reference for the later recovery tree: [simonsmh/android_device_xiaomi_umi BoardConfig.mk](https://github.com/simonsmh/android_device_xiaomi_umi/blob/master/BoardConfig.mk). This is a recovery configuration, not an AOSP r1 board baseline.
+
