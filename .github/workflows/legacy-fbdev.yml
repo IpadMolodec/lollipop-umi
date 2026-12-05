@@ -213,8 +213,14 @@ jobs:
             arch_include="$4"
             gcc_include="$("$CC" -print-file-name=include)"
             gcc_fixed="$("$CC" -print-file-name=include-fixed)"
-            includes="-I/tmp/system-core/include -I/tmp/bionic/libc/arch-$arch_include/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-$arch_include -I/tmp/bionic/libc/kernel/uapi/asm-generic"
-            flags="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $gcc_include -isystem $gcc_fixed -DANDROID_SMP=1"
+            includes="-I/tmp/system-core/include -I/tmp/system-core/libcutils -I/tmp/bionic/libc/private -I/tmp/bionic/libc/arch-$arch_include/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-$arch_include -I/tmp/bionic/libc/kernel/uapi/asm-generic"
+            if [ "$abi" = armv7 ]; then
+              config=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              config=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            test -s "$config"
+            flags="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $gcc_include -isystem $gcc_fixed -DANDROID_SMP=1 -DHAVE_LIBC_SYSTEM_PROPERTIES -include $config"
             test -s /tmp/system-core/libcutils/Android.mk
             grep -q 'atomic.c.arm' /tmp/system-core/libcutils/Android.mk
             grep -q 'ashmem-dev.c' /tmp/system-core/libcutils/Android.mk
@@ -231,7 +237,10 @@ jobs:
             fi
             "$CC" $flags $includes -c /tmp/system-core/libcutils/ashmem-dev.c -o "/tmp/ashmem-$abi.o"
             "$CC" $flags $includes -c /tmp/system-core/libcutils/native_handle.c -o "/tmp/native_handle-$abi.o"
-            objects+=("/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o")
+            # Property access is part of the boot-time platform ABI. Compile the
+            # device implementation (not the host environment fallback).
+            "$CC" $flags $includes -c /tmp/system-core/libcutils/properties.c -o "/tmp/properties-$abi.o"
+            objects+=("/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o" "/tmp/properties-$abi.o")
             for obj in "${objects[@]}"; do
               readelf -h "$obj" | grep -q "Machine:"
             done
@@ -244,6 +253,8 @@ jobs:
             readelf -h "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "Machine:"
             nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "ashmem_create_region"
             nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "native_handle_create"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "property_get"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "property_set"
             if [ "$abi" = armv7 ]; then
               nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_inc"
               nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_dec"
