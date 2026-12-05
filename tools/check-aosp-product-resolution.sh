@@ -14,6 +14,7 @@ for required in \
   "$AOSP_BUILD_DIR/core/product.mk" \
   "$AOSP_BUILD_DIR/core/device.mk" \
   "$AOSP_BUILD_DIR/core/product_config.mk" \
+  "$AOSP_BUILD_DIR/envsetup.sh" \
   "$AOSP_BUILD_DIR/target/product/AndroidProducts.mk" \
   "$AOSP_BUILD_DIR/target/product/languages_full.mk" \
   "$ROOT/device/xiaomi/umi/AndroidProducts.mk" \
@@ -29,7 +30,8 @@ done
 # without modifying tracked files, then remove the temporary link on exit.
 target_link="$ROOT/build/target"
 core_link="$ROOT/build/core"
-for link in "$target_link" "$core_link"; do
+envsetup_link="$ROOT/build/envsetup.sh"
+for link in "$target_link" "$core_link" "$envsetup_link"; do
   if [[ -e "$link" || -L "$link" ]]; then
     echo "Refusing to replace existing path: $link" >&2
     exit 1
@@ -37,11 +39,12 @@ for link in "$target_link" "$core_link"; do
 done
 ln -s "$AOSP_BUILD_DIR/target" "$target_link"
 ln -s "$AOSP_BUILD_DIR/core" "$core_link"
+ln -s "$AOSP_BUILD_DIR/envsetup.sh" "$envsetup_link"
 
 tmpdir="$(mktemp -d)"
 cleanup() {
   rm -rf "$tmpdir"
-  rm -f "$target_link" "$core_link"
+  rm -f "$target_link" "$core_link" "$envsetup_link"
 }
 trap cleanup EXIT
 
@@ -354,3 +357,20 @@ printf 'CONFIG_MK_TARGET_2ND_ARCH=%s\n' "$actual_2nd_arch"
 printf 'CONFIG_MK_TARGET_CPU_ABI_LIST=%s\n' "$actual_abi_list"
 printf 'CONFIG_MK_TARGET_CC=%s\n' "$actual_cc"
 printf 'CONFIG_MK_2ND_TARGET_CC=%s\n' "$actual_2nd_cc"
+
+# Finally run the actual r1 shell lunch function, not a reimplementation.
+# The build tree links above provide the exact source-tree paths that gettop()
+# and get_build_var() expect; GCC prebuilts and JDK 8 are installed by CI.
+echo "Running exact AOSP r1 lunch aosp_umi-eng..."
+(
+  cd "$ROOT"
+  source build/envsetup.sh
+  lunch aosp_umi-eng
+  [[ "$TARGET_PRODUCT" == "aosp_umi" ]]
+  [[ "$TARGET_BUILD_VARIANT" == "eng" ]]
+  [[ "$ANDROID_BUILD_TOP" == "$ROOT" ]]
+  [[ "$(get_build_var TARGET_DEVICE)" == "umi" ]]
+  [[ "$(get_build_var TARGET_ARCH)" == "arm64" ]]
+  [[ "$(get_build_var TARGET_2ND_ARCH)" == "arm" ]]
+  echo "AOSP_R1_LUNCH_AOSP_UMI_ENG=PASS"
+)
