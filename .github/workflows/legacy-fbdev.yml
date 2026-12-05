@@ -1755,7 +1755,7 @@ jobs:
             test -s "/tmp/libhardware.$ABI.so"
             test -s "/tmp/libsync.$ABI.so"
             UI_OBJECTS=""
-            for obj in /tmp/libui-"$ABI"-*.o; do [ "$obj" = "/tmp/libui-$ABI-aggregate.o" ] && continue; UI_OBJECTS="$UI_OBJECTS $obj"; done
+            for obj in /tmp/libui-"$ABI"-*.o; do case "$obj" in "/tmp/libui-$ABI-aggregate.o"|"$CRTBEGIN"|"$CRTEND") continue ;; esac; UI_OBJECTS="$UI_OBJECTS $obj"; done
             test "$(echo "$UI_OBJECTS" | wc -w)" -ge 10
             "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" "$CRTBEGIN" $UI_OBJECTS -Wl,--no-as-needed -lcutils -llog -lutils "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" "$CRTEND" -o "/tmp/libui.$ABI.so"
             readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
