@@ -40,9 +40,13 @@ The pinned `AndroidKernel.mk` contains a conditional `CONFIG_ANDROID_BINDER_IPC_
 
 - Binder IPC and Ashmem are enabled in both source defconfigs, which is a positive baseline for the Android 5 userspace.
 - The explicit-sync framework is absent from both base defconfigs and defaults to `n`. The `konadisp.conf` export is not evidence that the Kconfig option is enabled. The actual generated `.config` must be checked; the current evidence suggests the sync-file driver is not built.
-- SW_SYNC is a debug/validation facility and is not required merely to enable normal sync-file support. Do not enable it automatically just because SYNC_FILE is needed.
-- ION is enabled, but the absence of `CONFIG_ION_SYSTEM_HEAP` in the base defconfigs needs investigation against the Qualcomm display driver's allocator expectations and any vendor config fragments.
+- SW_SYNC is a debug/validation facility and is not required merely to enable normal sync-file support. Do not enable it automatically.
+- ION is enabled, but the absence of `CONFIG_ION_SYSTEM_HEAP` in the base defconfigs is not automatically a blocker for the current minimal display path: this repository's `gralloc.cpp` allocates CPU buffers through Ashmem and the fbdev path, not ION. Hardware gralloc/HWC/Qualcomm GPU allocation is explicitly deferred. Revisit ION heap requirements only if the implementation moves to a vendor allocator or hardware composition.
 - No config change is proposed yet. First inspect `konadisp.conf`, all relevant config fragments, and the actual ION heap registration/consumer path. Then generate a merged `.config` with the kernel's Kconfig tooling. Until that is done, these findings describe only the two base defconfig files, not the final effective kernel configuration.
+
+## Current Lollipop framebuffer allocator
+
+The project's current `hardware/xiaomi/umi/legacy_fbdev/gralloc.cpp` allocates buffers with `ashmem_create_region()`, maps them with `mmap()`, and intentionally supports only CPU-accessible RGBA8888/RGB565 buffers. It explicitly avoids advertising GPU texture/render or HWC allocation support. This matches the software-rendered fbdev-first milestone and makes Ashmem the relevant kernel memory interface for this path; it does not establish that the full SurfaceFlinger pipeline will run successfully.
 
 ## Remaining verification
 
