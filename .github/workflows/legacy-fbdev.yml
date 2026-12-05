@@ -1500,6 +1500,11 @@ jobs:
             aarch64/Gglobal.c aarch64/Ginit.c aarch64/Ginit_local.c aarch64/Ginit_remote.c \\
             aarch64/Gis_signal_frame.c aarch64/Gregs.c aarch64/Gresume.c aarch64/Gstep.c"""
           }
+          # Android's source manifest uses Gget_accessors.c and omits
+          # Lget_accessors.c; both define the same _U<arch> accessor symbol.
+          data, removed = re.subn(r"(?m)^[ \t]*mi/Lget_accessors\.c[ \t]*\\\n", "", data)
+          if removed != 1:
+              raise SystemExit(f"expected to remove one mi/Lget_accessors.c entry, removed {removed}")
           for arch, extra in additions.items():
               pattern = rf"(libunwind_la_SOURCES_{arch} = .*?{arch}/L(?:ex_tables|step)\.c)"
               match = re.search(pattern, data, re.S)
@@ -1509,6 +1514,7 @@ jobs:
                   data = data[:match.end()] + " " + chr(92) + chr(10) + "  " + extra + data[match.end():]
           path.write_text(data)
           PY
+          ! grep -q 'mi/Lget_accessors.c' "$UNWIND/src/Makefile.am"
           grep -q 'arm/Gcreate_addr_space.c' "$UNWIND/src/Makefile.am"
           grep -q 'aarch64/Gcreate_addr_space.c' "$UNWIND/src/Makefile.am"
           autoreconf -fi -Wno-portability "$UNWIND"
