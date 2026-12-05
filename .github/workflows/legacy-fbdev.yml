@@ -162,7 +162,11 @@ jobs:
           # The Android 5.0 multilib build installs both HAL ABIs into their
           # matching /system/lib{,64}/hw directories via relative path.
           GRALLOC_MK="$GITHUB_WORKSPACE/hardware/xiaomi/umi/legacy_fbdev/Android.mk"
-          grep -q '^LOCAL_MODULE_RELATIVE_PATH := hw
+          grep -q '^LOCAL_MODULE_RELATIVE_PATH := hw$' "$GRALLOC_MK"
+          ! grep -q '^LOCAL_MODULE_PATH *:=' "$GRALLOC_MK"
+          grep -Fq 'include $(call all-makefiles-under, $(LOCAL_PATH))' "$GITHUB_WORKSPACE/hardware/xiaomi/umi/Android.mk"
+          grep -q 'ro.umi.software_renderer=1' "$PRODUCT_MK"
+          grep -q 'ro.hardware.gralloc=umi' "$PRODUCT_MK"
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/build /tmp/aosp-build
           grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
