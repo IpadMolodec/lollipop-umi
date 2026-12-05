@@ -1,5 +1,26 @@
 # Project status
 
+## Current continuation (2026-12-05)
+
+- Corrected the stale product-package assertion in the GitHub Actions workflow: diagnostics are now explicitly forbidden from the first-boot product package list instead of being required by the CI audit.
+- CI [#218](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47551685576), commit `81231276`, passed source-integration validation, kernel fbdev-emulation patch verification, framebuffer pixel tests with sanitizers, Android 5.0 HAL-header retrieval, and the software-renderer patch check. The exact software-display integration audit was still running at the last inspection.
+- This workflow is a collection of targeted integration/compile checks. It is not a full AOSP product parse, full platform build, boot-image build, or device boot.
+- No stock Mi 10 boot image has been retrieved or parsed. No image has been assembled and no phone partitions have been modified.
+- Next engineering gate: complete the display integration audit, then move from isolated library checks to a reproducible full AOSP source-tree product parse/build. Do not mark the device product build-ready until `lunch aosp_umi-eng` has actually succeeded in a complete `android-5.0.0_r1` checkout.
+
+## Verified milestone state
+
+| Milestone | Evidence-based state |
+|---|---|
+| Source overlay and patch preparation | Script and patch preflight implemented; not yet run on a full AOSP checkout |
+| ARMv7/ARM64 platform library work | Selected libraries/objects compiled and linked in CI; complete runtime closure not proven |
+| Framebuffer HAL | HAL sources compile against Android 5 headers; target link smoke is partial; no device runtime test |
+| Product selection | Product metadata and legacy lunch registration audited at source level; actual `lunch` not run |
+| Full AOSP product build | Not run |
+| Boot image / DTB | Stock image unavailable; format and offsets unverified |
+| Temporary boot on Mi 10 | Not attempted |
+| Launcher2 on device | Not achieved |
+
 ## Latest platform-library milestone (2026-12-05)
 
 - CI [#47550174551](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47550174551) completed successfully with all 64 steps passing.
@@ -41,7 +62,7 @@
 - The provider-aware audit confirms all Android C++ imports in `libui.so` are exported by its declared platform providers. Remaining imports include Bionic/POSIX, C++ runtime, logging, tracing, hardware-module and sync APIs; this is a link-shape/provider milestone, not proof that the full runtime closure or implementations work on-device.
 - Independently inspected artifact [`libui-aosp-r1-shared-elf-armv7-arm64`](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47535463408/artifacts/15939183326): ARMv7 is ELF32/ARM EABI and ARM64 is ELF64/AArch64; both declare the five expected direct dependencies and SONAME `libui.so`.
 - Existing Binder compile-time UAPI probe also passed for both ABIs. It validates selected protocol/structure/ioctl invariants only; no live `/dev/binder` transaction has been tested.
-- Added `umi-binder-device-probe`, a read-only `/dev/binder` opener that issues only `BINDER_VERSION`; it is included in `aosp_umi.mk`. CI #213 reached the new compile step but failed under legacy GCC 4.8 because `binder_version version = {};` triggered `-Wmissing-field-initializers`; fixed by explicitly initializing `protocol_version`. The workflow now watches `hardware/xiaomi/umi/tests/**`, so the fix is included in the next run. No device-side Binder check has occurred.
+- Added `umi-binder-device-probe`, a read-only `/dev/binder` diagnostic that issues only `BINDER_VERSION`. It remains defined in the hardware tree for explicit diagnostic builds but was removed from the default `aosp_umi` package list during the first-boot cleanup. CI #213 originally exposed a legacy GCC 4.8 aggregate-initialization warning; that source issue was fixed. No device-side Binder check has occurred.
 - Audited both pinned Kona base defconfigs: Binder IPC, Binderfs, Ashmem, and ION are enabled in both. `ANDROID_BINDER_DEVICES` falls back to `binder,hwbinder,vndbinder` in Kconfig. `SYNC_FILE` is absent from both base defconfigs and defaults to `n`. Although `konadisp.conf` exports `CONFIG_SYNC_FILE=y`, it is included by the display Kbuild Makefile, not proven to be a Kconfig merge; `drivers/dma-buf/Makefile` still gates `sync_file.o` on the effective config value. `SW_SYNC` defaults to `n`, and `ION_SYSTEM_HEAP` is not explicitly enabled in either base defconfig. The current custom fbdev gralloc uses Ashmem CPU buffers and does not request ION; hardware HWC/GPU allocation is deferred, so the missing ION system heap is not currently a blocker for this minimal path. The actual merged `.config` remains unknown. The pinned `AndroidKernel.mk` shows the normal path invokes the selected defconfig directly; its 32-bit Binder override is conditional on a 32-bit userspace target and should not apply to this ARM64 userspace. Next: reproduce the exact selected defconfig output, verify Binder/Ashmem device-node setup, and move toward the minimal init/ramdisk build. The exact stock Mi 10 boot image is still missing.
 - This is a substantial linked-library milestone. Overall project estimate advances from **32% to 33%**. No system image, boot image, or device boot exists yet.
 
@@ -546,5 +567,5 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Removed `umi-fbdev-smoke` and `umi-binder-device-probe` from the default `aosp_umi` product package list. Both remain available as explicitly buildable diagnostics in their Android.mk files; neither belongs in the normal first-boot image.
 - Kept the actual display path package, `gralloc.umi`, and the software graphics dependencies in the product.
 - Documented the package boundary in `docs/product-config-audit.md`.
-- CI run [#217](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47551338364) was triggered by the product change and is still running. Its first source-integration validation step has passed; the remaining existing HAL/platform workflow steps are pending or running. This run does not parse the complete AOSP product or create a ROM.
+- CI run [#217](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47551338364) failed in the product audit because its assertion still required `umi-fbdev-smoke` after that package had intentionally been removed. The product itself was not built; this was a stale CI assertion, not a HAL compile failure. The assertion was corrected in commit `81231276` and re-run as CI #218.
 - No new boot/build milestone is claimed. No boot image exists, no device boot has occurred, and no partitions have been modified.
