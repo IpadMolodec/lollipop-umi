@@ -1561,7 +1561,7 @@ jobs:
               # not meaningful; the actual target shared objects are linked
               # below by libtool with the target compiler.
               ac_cv_prog_cc_works=yes ac_cv_prog_cc_cross=yes \
-              "$UNWIND/configure" --host="$HOST" --enable-shared --disable-static \
+              "$UNWIND/configure" --host="$HOST" --enable-shared --disable-static --disable-coredump \
                 CC="$CC" \
                 CFLAGS="-O2 -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ $SYS_INCLUDES" \
                 CPPFLAGS="-I$UNWIND/include -I$UNWIND/include/tdep-$([ "$ABI" = armv7 ] && echo arm || echo aarch64) $SYS_INCLUDES" \
