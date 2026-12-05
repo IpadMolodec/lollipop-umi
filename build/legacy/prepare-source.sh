@@ -43,17 +43,53 @@ apply_patch() {
     local tree="$1"
     local patch="$2"
     local label="$3"
+    local zero_context="${4:-false}"
+    local -a apply_args=()
+    if [[ "$zero_context" == "true" ]]; then
+        apply_args+=(--unidiff-zero)
+    fi
 
-    if git -C "$tree" apply --check "$patch" >/dev/null 2>&1; then
-        git -C "$tree" apply "$patch"
+    if git -C "$tree" apply "${apply_args[@]}" --check "$patch" >/dev/null 2>&1; then
+        git -C "$tree" apply "${apply_args[@]}" "$patch"
         echo "[APPLIED] $label"
-    elif git -C "$tree" apply --reverse --check "$patch" >/dev/null 2>&1; then
+    elif git -C "$tree" apply "${apply_args[@]}" --reverse --check "$patch" >/dev/null 2>&1; then
         echo "[PRESENT]  $label"
     else
         echo "Error: patch does not apply cleanly: $patch" >&2
         return 1
     fi
 }
+
+# Preflight every patch before changing the checkout. One of the historical
+# SurfaceFlinger patches intentionally has zero-context hunks, so it must use
+# Git's explicit --unidiff-zero mode just as the CI audit does.
+check_patch() {
+    local tree="$1"
+    local patch="$2"
+    local label="$3"
+    local zero_context="${4:-false}"
+    local -a apply_args=()
+    if [[ "$zero_context" == "true" ]]; then
+        apply_args+=(--unidiff-zero)
+    fi
+    if git -C "$tree" apply "${apply_args[@]}" --check "$patch" >/dev/null 2>&1; then
+        return 0
+    fi
+    if git -C "$tree" apply "${apply_args[@]}" --reverse --check "$patch" >/dev/null 2>&1; then
+        return 0
+    fi
+    echo "Error: preflight failed for $label ($patch)" >&2
+    return 1
+}
+
+check_patch "$AOSP_ROOT/frameworks/native" "$PROJECT_ROOT/patches/frameworks-native/0001-umi-select-libagl-software-renderer.patch" "EGL software renderer selection"
+check_patch "$AOSP_ROOT/frameworks/native" "$PROJECT_ROOT/patches/frameworks-native/0002-umi-software-layer-buffer-usage.patch" "SurfaceFlinger software layer usage"
+check_patch "$AOSP_ROOT/frameworks/native" "$PROJECT_ROOT/patches/frameworks-native/0003-umi-software-framebuffer-usage.patch" "SurfaceFlinger framebuffer usage" true
+check_patch "$AOSP_ROOT/frameworks/native" "$PROJECT_ROOT/patches/frameworks-native/0004-umi-disable-callstack-for-disabled-region-validation.patch" "legacy CallStack compatibility"
+check_patch "$AOSP_ROOT/frameworks/base" "$PROJECT_ROOT/patches/frameworks-base/0001-disable-systemui-hwui-for-software-first-boot.patch" "SystemUI software rendering"
+check_patch "$AOSP_ROOT/frameworks/base" "$PROJECT_ROOT/patches/frameworks-base/0002-umi-software-wallpaper-service.patch" "CPU wallpaper service"
+check_patch "$AOSP_ROOT/packages/apps/Launcher2" "$PROJECT_ROOT/patches/launcher2/0001-disable-hwui-for-software-first-boot.patch" "Launcher2 software rendering"
+
 
 mkdir -p "$AOSP_ROOT/device/xiaomi" "$AOSP_ROOT/hardware/xiaomi"
 cp -a "$PROJECT_ROOT/device/xiaomi/umi" "$AOSP_ROOT/device/xiaomi/umi"
@@ -69,7 +105,7 @@ apply_patch "$AOSP_ROOT/frameworks/native" \
     "SurfaceFlinger software layer usage"
 apply_patch "$AOSP_ROOT/frameworks/native" \
     "$PROJECT_ROOT/patches/frameworks-native/0003-umi-software-framebuffer-usage.patch" \
-    "SurfaceFlinger framebuffer usage"
+    "SurfaceFlinger framebuffer usage" true
 apply_patch "$AOSP_ROOT/frameworks/native" \
     "$PROJECT_ROOT/patches/frameworks-native/0004-umi-disable-callstack-for-disabled-region-validation.patch" \
     "legacy CallStack compatibility"
