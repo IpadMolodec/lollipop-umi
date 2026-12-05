@@ -1393,7 +1393,7 @@ jobs:
             echo "Relinked libhardware against the corrected libcutils/liblog/libdl provider set for $ABI"
           }
           relink_hardware armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
-          relink_hardware arm64 /tmp/aarch64-linux-android-g++ AArch64
+          relink_hardware arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
 
       - name: Upload dependency-corrected Android 5.0 libcutils ELFs
         uses: actions/upload-artifact@v4
