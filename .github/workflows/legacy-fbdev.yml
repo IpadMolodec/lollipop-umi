@@ -811,8 +811,7 @@ jobs:
             for symbol in __android_log_print __android_log_assert __android_log_write; do
               nm -D --defined-only "$OUT/liblog.so" | grep -q " $symbol$"
             done
-            "$CXX" -shared -nostdlib -Wl,-soname,libhardware.so -L"$OUT" -Wl,--no-as-needed
-              "/tmp/libhardware-$ABI.o" -lcutils -llog -ldl -o "/tmp/libhardware.$ABI.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libhardware.so -L"$OUT" -Wl,--no-as-needed "/tmp/libhardware-$ABI.o" -lcutils -llog -ldl -o "/tmp/libhardware.$ABI.so"
             readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libcutils.so'
             readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*liblog.so'
             readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libdl.so'
