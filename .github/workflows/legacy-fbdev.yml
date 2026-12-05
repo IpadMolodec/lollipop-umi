@@ -1094,6 +1094,52 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Link Android 5.0 libui shared-library shape for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          link_libui_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            test -s "/tmp/libui-$ABI-aggregate.o"
+            test -s "$OUT/libcutils.so"
+            test -s "$OUT/liblog.so"
+            test -s "/tmp/libhardware.$ABI.so"
+            test -s "/tmp/libsync.$ABI.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" \
+              -Wl,--no-as-needed "/tmp/libui-$ABI-aggregate.o" \
+              -lcutils -llog "/tmp/libhardware.$ABI.so" \
+              "/tmp/libsync.$ABI.so" -o "/tmp/libui.$ABI.so"
+            readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
+            for dependency in libcutils.so liblog.so libhardware.so libsync.so; do
+              readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"
+            done
+            nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
+            if nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::'; then
+              echo "Unresolved internal Android C++ symbol remains in libui ($ABI)"
+              nm -D --undefined-only "/tmp/libui.$ABI.so" | c++filt
+              return 1
+            fi
+            nm -D --undefined-only "/tmp/libui.$ABI.so" | tee "/tmp/libui-$ABI-dynamic-imports.txt"
+            file "/tmp/libui.$ABI.so"
+          }
+          link_libui_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          link_libui_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload Android 5.0 libui shared-library shape
+        uses: actions/upload-artifact@v4
+        with:
+          name: libui-aosp-r1-shared-elf-armv7-arm64
+          path: |
+            /tmp/libui.armv7.so
+            /tmp/libui.arm64.so
+            /tmp/libui-armv7-dynamic-imports.txt
+            /tmp/libui-arm64-dynamic-imports.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Compile-check HAL sources against Android 5.0 headers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
