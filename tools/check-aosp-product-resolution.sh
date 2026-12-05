@@ -116,6 +116,25 @@ resolved_brand := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_BRAND)
 resolved_device := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_DEVICE)
 resolved_model := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_MODEL)
 resolved_packages := $(PRODUCTS.$(INTERNAL_PRODUCT).PRODUCT_PACKAGES)
+TARGET_DEVICE := $(resolved_device)
+
+# Mirror the board-config discovery and inclusion logic from AOSP r1
+# core/envsetup.mk (lines 146-166). This checks the actual device tree path
+# and parses the project's BoardConfig.mk with GNU make.
+board_config_mk := \\
+    $(strip $(wildcard \\
+        $(SRC_TARGET_DIR)/board/$(TARGET_DEVICE)/BoardConfig.mk \\
+        $(shell test -d device && find device -maxdepth 4 -path '*/$(TARGET_DEVICE)/BoardConfig.mk') \\
+        $(shell test -d vendor && find vendor -maxdepth 4 -path '*/$(TARGET_DEVICE)/BoardConfig.mk') \\
+    ))
+ifeq ($(board_config_mk),)
+$(error AOSP r1 board discovery cannot find BoardConfig.mk for $(TARGET_DEVICE))
+endif
+ifneq (1,$(words $(board_config_mk)))
+$(error AOSP r1 board discovery found multiple BoardConfig.mk files: $(board_config_mk))
+endif
+include $(board_config_mk)
+TARGET_DEVICE_DIR := $(patsubst %/,%,$(dir $(board_config_mk)))
 
 ifneq ($(resolved_name),aosp_umi)
 $(error Unexpected PRODUCT_NAME: "$(resolved_name)")
@@ -129,8 +148,25 @@ endif
 ifeq ($(filter Launcher2,$(resolved_packages)),)
 $(error Launcher2 is absent from the resolved product package set)
 endif
+ifneq ($(TARGET_ARCH),arm64)
+$(error Expected TARGET_ARCH=arm64, got "$(TARGET_ARCH)")
+endif
+ifneq ($(TARGET_2ND_ARCH),arm)
+$(error Expected TARGET_2ND_ARCH=arm, got "$(TARGET_2ND_ARCH)")
+endif
+ifneq ($(TARGET_USES_64_BIT_BINDER),true)
+$(error Expected 64-bit Binder, got "$(TARGET_USES_64_BIT_BINDER)")
+endif
+ifeq ($(TARGET_DEVICE_DIR),)
+$(error TARGET_DEVICE_DIR was not set by BoardConfig discovery)
+endif
 
 $(info AOSP_R1_PRODUCT_RESOLUTION=PASS)
+$(info BOARD_CONFIG=$(board_config_mk))
+$(info TARGET_DEVICE_DIR=$(TARGET_DEVICE_DIR))
+$(info TARGET_ARCH=$(TARGET_ARCH))
+$(info TARGET_2ND_ARCH=$(TARGET_2ND_ARCH))
+$(info TARGET_USES_64_BIT_BINDER=$(TARGET_USES_64_BIT_BINDER))
 $(info PRODUCT_MAKEFILE=$(current_product_makefile))
 $(info PRODUCT_NAME=$(resolved_name))
 $(info PRODUCT_BRAND=$(resolved_brand))
