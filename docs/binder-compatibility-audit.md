@@ -90,3 +90,8 @@ It does not issue Binder transactions, register services, or change device state
 The source is being cross-compiled for ARMv7 and ARM64 in CI #213. This is a
 prepared diagnostic executable, not a completed runtime test; the first
 execution must wait until a safe temporary boot environment exists.
+
+
+## Runtime diagnostic utility
+
+A small `umi-binder-device-probe` executable is now included in the `aosp_umi` product. It opens `/dev/binder` read-only and issues only `BINDER_VERSION`, then compares the returned protocol version with the userspace header. It does not submit Binder transactions or register services. The source is cross-compiled for ARMv7 and ARM64 in CI; the first attempt exposed a GCC 4.8 `-Wmissing-field-initializers` warning promoted by `-Werror`, which has been fixed. A successful cross-compile still does not establish that `/dev/binder` exists or that the ioctl works on the phone.
