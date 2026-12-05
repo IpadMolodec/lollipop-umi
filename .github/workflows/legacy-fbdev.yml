@@ -133,8 +133,8 @@ jobs:
           grep -q 'ro.hardware.gralloc=umi' "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/build /tmp/aosp-build
-          grep -q 'LOCAL_MODULE := libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
-          grep -q 'LOCAL_MODULE_RELATIVE_PATH := egl' /tmp/frameworks-native/opengl/libagl/Android.mk
+          grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
+          grep -Eq 'LOCAL_MODULE_RELATIVE_PATH[[:space:]]*:?=[[:space:]]*egl' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -q 'LOCAL_32_BIT_ONLY' /tmp/frameworks-native/services/surfaceflinger/Android.mk
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
