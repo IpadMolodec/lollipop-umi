@@ -364,6 +364,9 @@ printf 'CONFIG_MK_2ND_TARGET_CC=%s\n' "$actual_2nd_cc"
 echo "Running exact AOSP r1 lunch aosp_umi-eng..."
 (
   cd "$ROOT"
+  # AOSP's interactive envsetup assumes an ordinary user shell, not the
+  # harness's strict nounset mode. Match the shell semantics of a real lunch.
+  set +u
   source build/envsetup.sh
   lunch aosp_umi-eng
   [[ "$TARGET_PRODUCT" == "aosp_umi" ]]
