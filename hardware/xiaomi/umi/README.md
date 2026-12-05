@@ -85,10 +85,15 @@ CI passes host pixel tests and gralloc-handle metadata tests under
 ASan/UBSan, exact-header host compilation plus a host shared-object link using
 test stubs, and ARM64/ARMv7 cross-compilation of the HAL translation units
 with the pinned AOSP Android 5.0 GCC prebuilts and matching Bionic headers.
-CI run #101 completed successfully and produced ARM64 and ARMv7 ELF
-shared-object artifacts with the expected `gralloc.umi.so` SONAME. Those
-first artifacts were verified independently with `readelf`; they were only
-link-shape checks and intentionally left platform imports unresolved.
+CI run #101 produced ARM64 and ARMv7 gralloc ELF shared objects with
+the expected `gralloc.umi.so` SONAME. CI run #103 then compiled the Android
+5.0 `ashmem-dev.c` and `native_handle.c` sources for both target ABIs and
+linked them as a focused `libcutils.so` subset. It linked the gralloc
+objects against that subset and checked the ELF machine type, SONAME,
+DT_NEEDED entry, and absence of unresolved Ashmem/Native Handle imports.
+This is still not the complete platform `libcutils.so`: it contains only
+the two required source files, and Bionic/liblog/C++ runtime imports remain
+for the final AOSP link.
 
 **Important boundary:** this focused job does not build the real Android
 `libc.so`/`libcutils.so` platform libraries. The ELF link-shape check
