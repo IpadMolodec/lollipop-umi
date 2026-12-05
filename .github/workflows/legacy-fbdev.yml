@@ -586,11 +586,16 @@ jobs:
             FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -fstrict-aliasing -fomit-frame-pointer -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
             for src in $COMMON_SOURCES $ARCH_SOURCES; do
               source="$src"
-              mode_flags="-mthumb"
+              mode_flags=""
+              if [ "$ABI" = armv7 ]; then
+                mode_flags="-mthumb"
+              fi
               case "$src" in
                 *.cpp.arm)
                   source="${src%.arm}"
-                  mode_flags="-marm"
+                  if [ "$ABI" = armv7 ]; then
+                    mode_flags="-marm"
+                  fi
                   ;;
               esac
               test -f "$CORE/libpixelflinger/$source"
@@ -621,6 +626,63 @@ jobs:
             /tmp/pixelflinger-arm64-*.o
           if-no-files-found: error
           retention-days: 7
+
+      - name: Integrate AOSP pixelflinger and ETC1 into libGLES_android
+        run: |
+          set -euxo pipefail
+          link_graphics_abi() {
+            ABI="$1"
+            CXX="$2"
+            GLES="$3"
+            OBJECTS=()
+            if [ "$ABI" = armv7 ]; then
+              for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+                OBJECTS+=("/tmp/libagl-$src.o")
+              done
+              OBJECTS+=(/tmp/libagl-fixed_asm.S.o /tmp/libagl-iterators.S.o)
+            else
+              for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+                OBJECTS+=("/tmp/libagl-arm64-$src.o")
+              done
+            fi
+            PIXEL_OBJECTS=(/tmp/pixelflinger-"$ABI"-*.o)
+            test "${#PIXEL_OBJECTS[@]}" -gt 10
+            "$CXX" -shared -nostdlib -Wl,-soname,libpixelflinger.so \
+              "${PIXEL_OBJECTS[@]}" \
+              -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed -lcutils \
+              -o "/tmp/libpixelflinger.$ABI.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libGLES_android.so \
+              -Wl,--version-script=/tmp/libagl-exports.map "${OBJECTS[@]}" \
+              -L/tmp -Wl,--no-as-needed -lpixelflinger \
+              -l:libETC1."$ABI".so -o "$GLES"
+            readelf -h "/tmp/libpixelflinger.$ABI.so" | grep -q "Machine:"
+            readelf -d "/tmp/libpixelflinger.$ABI.so" | grep -q "SONAME.*libpixelflinger.so"
+            readelf -d "$GLES" | grep -q "NEEDED.*libpixelflinger.so"
+            readelf -d "$GLES" | grep -q "NEEDED.*libETC1.so"
+            ! nm -D --undefined-only "$GLES" | grep -E 'ggl[A-Za-z0-9_]*|etc1_[A-Za-z0-9_]*'
+            echo "=== $ABI remaining unresolved imports in pixelflinger (platform runtime closure pending) ==="
+            nm -D --undefined-only "/tmp/libpixelflinger.$ABI.so"
+            echo "=== $ABI remaining unresolved imports in libGLES_android (libui/libhardware/libutils/liblog closure pending) ==="
+            nm -D --undefined-only "$GLES" | tee "/tmp/libGLES_android-$ABI-integrated-undefined.txt"
+          }
+          link_graphics_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/libGLES_android.integrated.armv7.so
+          link_graphics_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/libGLES_android.integrated.arm64.so
+          file /tmp/libpixelflinger.armv7.so /tmp/libpixelflinger.arm64.so
+          file /tmp/libGLES_android.integrated.armv7.so /tmp/libGLES_android.integrated.arm64.so
+
+      - name: Upload integrated software graphics link artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lollipop-umi-integrated-software-graphics
+          path: |
+            /tmp/libpixelflinger.armv7.so
+            /tmp/libpixelflinger.arm64.so
+            /tmp/libGLES_android.integrated.armv7.so
+            /tmp/libGLES_android.integrated.arm64.so
+            /tmp/libGLES_android-armv7-integrated-undefined.txt
+            /tmp/libGLES_android-arm64-integrated-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Compare exact Lollipop and Mi 10 Binder UAPI layouts
         run: |
