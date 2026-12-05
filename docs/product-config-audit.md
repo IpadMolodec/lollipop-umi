@@ -177,3 +177,25 @@ CI [run #9](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564149911
 
 The exact r1 `TARGET_linux-arm64.mk` and `TARGET_linux-arm.mk` select these versions, and the matching prebuilt projects are present in `platform/manifest`'s `default.xml`. This validates manifest selection, not the actual download, execution, or successful use of the toolchain binaries.
 
+
+## Exact AOSP r1 combo selector and ABI flag isolation
+
+The harness now includes the exact AOSP r1 `core/combo/select.mk` twice, using the same primary/secondary prefixes and target combo makefiles as `core/config.mk`.
+
+CI [run #10](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564335303) resolved the expected compiler commands:
+
+| ABI | Compiler | Toolchain root |
+|---|---|---|
+| ARM64 | `aarch64-linux-android-gcc` | `prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9` |
+| ARMv7 secondary | `arm-linux-androideabi-gcc` | `prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8` |
+
+That first run also exposed a make-variable expansion hazard: the exact r1 combo files share the unprefixed `arch_variant_cflags` variable, while the primary target CFLAGS were deferred. When the secondary ARM combo overwrote the shared variable, the deferred ARM64 flags inherited ARMv7 `-march=armv7-a`, `-mfpu=neon`, and soft-float settings.
+
+The UMI `BoardConfig.mk` now snapshots any pre-existing primary `TARGET_GLOBAL_CFLAGS` before combo selection, preserving supplied flags while making the primary list immediate. CI [run #11](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564441363) passed the corresponding assertions:
+
+- ARM64 CFLAGS contain no ARMv7 `-march`, `-mfpu`, or `-msoft-float` flags.
+- ARMv7 secondary CFLAGS retain `-march=armv7-a`, `-mfloat-abi=softfp`, and `-mfpu=neon`.
+- Both ABI-specific AndroidConfig headers and compiler path selections resolve.
+
+This validates Make-level configuration and path selection only. The GCC binaries have not been downloaded or executed by this harness, and this is not a full `lunch` or platform build.
+
