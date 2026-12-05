@@ -216,11 +216,16 @@ jobs:
             includes="-I/tmp/system-core/include -I/tmp/system-core/libcutils -I/tmp/bionic/libc/private -I/tmp/bionic/libc/arch-$arch_include/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-$arch_include -I/tmp/bionic/libc/kernel/uapi/asm-generic"
             if [ "$abi" = armv7 ]; then
               config=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+              arch_flags="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
             else
               config=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+              arch_flags="-march=armv8-a"
             fi
             test -s "$config"
-            flags="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $gcc_include -isystem $gcc_fixed -DANDROID_SMP=1 -DHAVE_LIBC_SYSTEM_PROPERTIES -include $config"
+            # atomic.c uses ARMv7 exclusive-access/barrier instructions. The
+            # standalone GCC 4.8 default is older ARM, so pass the product ABI
+            # architecture explicitly to every C translation unit.
+            flags="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $gcc_include -isystem $gcc_fixed $arch_flags -DANDROID_SMP=1 -DHAVE_LIBC_SYSTEM_PROPERTIES -include $config"
             test -s /tmp/system-core/libcutils/Android.mk
             grep -q 'atomic.c.arm' /tmp/system-core/libcutils/Android.mk
             grep -q 'ashmem-dev.c' /tmp/system-core/libcutils/Android.mk
