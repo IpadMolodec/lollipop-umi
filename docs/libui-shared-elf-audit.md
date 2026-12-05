@@ -56,3 +56,46 @@ Do not label the current set as runtime-closed. The next work is to build the ac
 5. Validate both ABIs' dynamic dependency graph and undefined symbols against the Android 5.0 Bionic exports.
 
 No system image, boot image, or device boot is implied by this audit.
+
+## Exact Android 5.0.0_r1 module makefile findings
+
+The following declarations were checked against the `android-5.0.0_r1` tag in the AOSP `platform/system/core` mirror.
+
+### `liblog`
+
+The target source set is selected by `TARGET_USES_LOGD`:
+
+- With logd enabled: `logd_write.c`, `logprint.c`, `event_tag_map.c`, `log_time.cpp`, and `log_read.c`.
+- Without logd: the corresponding `logd_write_kern.c` and `log_read_kern.c` alternatives replace the logd-specific sources.
+
+The current CI artifact compiles only `logd_write.c` as a provider object. It must not be called the complete target `liblog`.
+
+### `libcutils`
+
+The exact target module includes the common source set:
+
+`hashmap.c`, `atomic.c.arm`, `native_handle.c`, `config_utils.c`, `cpu_info.c`, `load_file.c`, `open_memstream.c`, `strdup16to8.c`, `strdup8to16.c`, `record_stream.c`, `process_name.c`, `threads.c`, `sched_policy.c`, `iosched_policy.c`, and `str_parms.c`.
+
+It additionally includes target sources:
+
+`android_reboot.c`, `ashmem-dev.c`, `debugger.c`, `klog.c`, `memory.c`, `partition_utils.c`, `properties.c`, `qtaguid.c`, `trace.c`, `uevent.c`, plus architecture-specific memory assembly. The target shared module whole-archives `libcutils` and `liblog`, and also declares `liblog` as a shared dependency.
+
+This confirms the current CI libcutils subset is intentionally incomplete.
+
+### `libsync`
+
+The exact target module consists of `sync.c` and declares `liblog` as a shared dependency. The next proper link must therefore produce a `DT_NEEDED: liblog.so` entry rather than relying on a dependency-free smoke link.
+
+### `libutils`
+
+The device source set is the common source list plus `Looper.cpp` and `Trace.cpp`. The common list includes:
+
+`BasicHashtable.cpp`, `BlobCache.cpp`, `CallStack.cpp`, `FileMap.cpp`, `JenkinsHash.cpp`, `LinearAllocator.cpp`, `LinearTransform.cpp`, `Log.cpp`, `NativeHandle.cpp`, `Printer.cpp`, `ProcessCallStack.cpp`, `PropertyMap.cpp`, `RefBase.cpp`, `SharedBuffer.cpp`, `Static.cpp`, `StopWatch.cpp`, `String8.cpp`, `String16.cpp`, `SystemClock.cpp`, `Threads.cpp`, `Timers.cpp`, `Tokenizer.cpp`, `Unicode.cpp`, `VectorImpl.cpp`, and `misc.cpp`.
+
+The shared module whole-archives the static `libutils` implementation and declares `libbacktrace`, `libcutils`, `libdl`, and `liblog`; it also includes the platform STLPort configuration. The current CI provider list is only a focused subset of these sources.
+
+### `libbacktrace)
+
+The target makefile selects `BacktraceImpl.cpp`, `BacktraceMap.cpp`, `BacktraceThread.cpp`, `thread_utils.c`, `UnwindCurrent.cpp`, `UnwindMap.cpp`, and `UnwindPtrace.cpp`. Its target dependency declarations include `libcutils`, `libgccdemangle`, `libunwind`, and `libunwind-ptrace`. Therefore completing `libutils` faithfully also requires resolving this backtrace/unwind subtree, or making a deliberate product-level source/configuration decision that is validated against actual Lollipop usage.
+
+These makefile facts define the next implementation scope. They do not mean those modules have been compiled or linked yet.
