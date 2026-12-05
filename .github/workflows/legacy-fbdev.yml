@@ -25,7 +25,7 @@ jobs:
       - name: Install compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ git
+          sudo apt-get install -y g++ git autoconf automake libtool libtool-bin pkg-config
 
       - name: Verify Kona DRM fbdev-emulation kernel patch
         run: |
@@ -1528,6 +1528,69 @@ jobs:
           }
           build_backtrace_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
           build_backtrace_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Build exact Android 5.0 libunwind and libunwind-ptrace for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          UNWIND=/tmp/libunwind
+          BIONIC=/tmp/bionic
+          test -s "$UNWIND/Makefile.am"
+          test -s "$UNWIND/src/Makefile.am"
+          autoreconf -fi -Wno-portability "$UNWIND"
+          build_unwind_abi() {
+            ABI="$1"
+            CC="$2"
+            ARCH="$3"
+            HOST="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            SYS_INCLUDES="-I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            BUILD_DIR="/tmp/libunwind-build-$ABI"
+            mkdir -p "$BUILD_DIR" "/tmp/umi-platform-libs/$ABI"
+            (
+              cd "$BUILD_DIR"
+              "$UNWIND/configure" --host="$HOST" --enable-shared --disable-static \
+                CC="$CC" \
+                CFLAGS="-O2 -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ $SYS_INCLUDES" \
+                CPPFLAGS="-I$UNWIND/include -I$UNWIND/include/tdep-$([ "$ABI" = armv7 ] && echo arm || echo aarch64) $SYS_INCLUDES" \
+                LDFLAGS="-shared"
+              make -C src -j2
+            )
+            LIB_DIR="$BUILD_DIR/src/.libs"
+            test -d "$LIB_DIR"
+            LIBUNWIND="$(find "$LIB_DIR" -maxdepth 1 -type f -name 'libunwind.so*' | head -n 1)"
+            LIBPTRACE="$(find "$LIB_DIR" -maxdepth 1 -type f -name 'libunwind-ptrace.so*' | head -n 1)"
+            test -n "$LIBUNWIND" && test -s "$LIBUNWIND"
+            test -n "$LIBPTRACE" && test -s "$LIBPTRACE"
+            cp "$LIBUNWIND" "/tmp/umi-platform-libs/$ABI/libunwind.so"
+            cp "$LIBPTRACE" "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so"
+            readelf -h "/tmp/umi-platform-libs/$ABI/libunwind.so" | grep -q "Machine:.*$ARCH"
+            readelf -h "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/umi-platform-libs/$ABI/libunwind.so" | grep -q 'SONAME'
+            readelf -d "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so" | grep -q 'SONAME'
+            file "/tmp/umi-platform-libs/$ABI/libunwind.so" "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so"
+          }
+          build_unwind_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM arm-linux-androideabi
+          build_unwind_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64 aarch64-linux-android
+
+      - name: Upload Android 5.0 libunwind target ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libunwind-aosp-r1-target-elf-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libunwind.so
+            /tmp/umi-platform-libs/armv7/libunwind-ptrace.so
+            /tmp/umi-platform-libs/arm64/libunwind.so
+            /tmp/umi-platform-libs/arm64/libunwind-ptrace.so
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Android 5.0 libbacktrace target objects
         uses: actions/upload-artifact@v4
