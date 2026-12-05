@@ -145,3 +145,24 @@ python3 tools/inspect_bootimg.py boot.img --extract-dir out/boot-inspected
 The parser intentionally rejects header versions 3 and 4 rather than treating `vendor_boot` layouts as legacy images. It has been exercised against a synthetic version-2 image with a 4096-byte page and known kernel, ramdisk, and DTB section sizes. This validates parser arithmetic only; it is not evidence about the stock Mi 10 image.
 
 The exact stock `boot.img` is still not present in the repository or available working files. The next binary milestone remains inspection of the original Mi 10 Global Android 10 image, followed by a comparison against the live device tree and kernel/DTB arrangement. No device image has been assembled or booted.
+
+## AOSP 5.0.0_r1 boot-image build-rule audit
+
+After the real `lunch aosp_umi-eng` milestone, the next blocker was checked against the exact AOSP r1 `core/Makefile` rather than inferred from modern Android documentation.
+
+Source: [AOSP android-5.0.0_r1 core/Makefile](https://android.googlesource.com/platform/build/+/android-5.0.0_r1/core/Makefile)
+
+The relevant build logic establishes:
+
+- `TARGET_NO_BOOTLOADER := true` suppresses the bootloader output target. It does **not** disable kernel or boot-image generation.
+- Unless `TARGET_NO_KERNEL := true`, AOSP sets `INSTALLED_KERNEL_TARGET := $(PRODUCT_OUT)/kernel`.
+- The boot-image argument list includes both `--kernel $(INSTALLED_KERNEL_TARGET)` and `--ramdisk $(INSTALLED_RAMDISK_TARGET)`.
+- `BOARD_KERNEL_CMDLINE`, `BOARD_KERNEL_BASE`, and `BOARD_KERNEL_PAGESIZE` are appended to mkbootimg arguments only when defined.
+- `BOARD_MKBOOTIMG_ARGS` is appended to the mkbootimg invocation. The build then applies the configured boot-image partition-size assertion.
+
+The current UMI tree has only `AndroidProducts.mk`, `BoardConfig.mk`, `aosp_umi.mk`, and `vendorsetup.sh`; it has no `device.mk`, kernel source integration, kernel defconfig declaration, or verified prebuilt kernel. The current `TARGET_NO_BOOTLOADER := true` is therefore not a substitute for kernel integration.
+
+**Decision:** do not set `TARGET_NO_KERNEL := true` just to make a nominal boot target appear. In AOSP r1 that changes the boot-image target into a ramdisk-only placeholder, not a bootable Android kernel image. Do not invent kernel command line, base address, page size, header arguments, or partition sizes from a different firmware generation.
+
+The next real boot-image milestone is blocked on obtaining and validating the exact stock Mi 10 boot image and identifying a compatible kernel source/configuration. The Android 10 launch-generation header-v2 expectation documented above remains an inference until the image bytes are inspected. The first-boot target remains a temporary diagnostic boot only; no partition writes are part of this project.
+
