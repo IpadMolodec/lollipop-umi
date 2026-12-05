@@ -101,6 +101,10 @@ jobs:
             "$GITHUB_WORKSPACE/patches/frameworks-native/0003-umi-software-framebuffer-usage.patch"
           git -C /tmp/frameworks-native apply --unidiff-zero \
             "$GITHUB_WORKSPACE/patches/frameworks-native/0003-umi-software-framebuffer-usage.patch"
+          git -C /tmp/frameworks-native apply --check \
+            "$GITHUB_WORKSPACE/patches/frameworks-native/0004-umi-disable-callstack-for-disabled-region-validation.patch"
+          git -C /tmp/frameworks-native apply \
+            "$GITHUB_WORKSPACE/patches/frameworks-native/0004-umi-disable-callstack-for-disabled-region-validation.patch"
           grep -q 'ro.umi.software_renderer' /tmp/frameworks-native/services/surfaceflinger/Layer.cpp
           grep -q 'GRALLOC_USAGE_SW_READ_OFTEN' /tmp/frameworks-native/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
 
@@ -407,10 +411,7 @@ jobs:
           BIONIC=/tmp/bionic
           SYSTEM_CORE=/tmp/system-core
           LIBHARDWARE=/tmp/libhardware
-          # FrameStats pulls in CallStack/libbacktrace, which is not part of the
-          # first-boot software-display dependency closure. Keep diagnostics out
-          # of this minimal libui target until the backtrace stack is integrated.
-          SOURCES="Fence.cpp FramebufferNativeWindow.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
           build_libui_abi() {
             ABI="$1"
             CXX="$2"

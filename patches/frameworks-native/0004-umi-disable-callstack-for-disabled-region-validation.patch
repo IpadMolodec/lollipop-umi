@@ -1,0 +1,13 @@
+diff --git a/libs/ui/Region.cpp b/libs/ui/Region.cpp
+--- a/libs/ui/Region.cpp
++++ b/libs/ui/Region.cpp
+@@ -494,7 +494,9 @@ bool Region::validate(const Region& reg, const char* name, bool silent)
+     }
+     if (result == false && !silent) {
+         reg.dump(name);
++#if VALIDATE_REGIONS
+         CallStack stack(LOG_TAG);
++#endif
+     }
+     return result;
+ }
