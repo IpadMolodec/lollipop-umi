@@ -511,6 +511,54 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Compile complete Android 5.0 libutils device source set for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          git clone --depth 1 --branch android-5.0.0_r1 https://android.googlesource.com/platform/external/stlport /tmp/stlport
+          build_libutils_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/libutils -I$CORE/libutils/include -I$CORE/libcutils/include -I$CORE/libbacktrace/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include -I/tmp/stlport/stlport $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -Werror -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H"
+            SOURCES="BasicHashtable BlobCache CallStack FileMap JenkinsHash LinearAllocator LinearTransform Log NativeHandle Printer ProcessCallStack PropertyMap RefBase SharedBuffer Static StopWatch String8 String16 SystemClock Threads Timers Tokenizer Unicode VectorImpl misc Looper Trace"
+            mkdir -p "/tmp/libutils-full/$ABI"
+            for src in $SOURCES; do
+              test -s "$CORE/libutils/$src.cpp"
+              echo "=== compiling complete AOSP r1 libutils/$src.cpp for $ABI ==="
+              "$CXX" $FLAGS $INCLUDES -c "$CORE/libutils/$src.cpp" -o "/tmp/libutils-full/$ABI/$src.o"
+            done
+            printf '%s\\n' $SOURCES > "/tmp/libutils-full/$ABI/source-list.txt"
+            test "$(find "/tmp/libutils-full/$ABI" -name '*.o' | wc -l)" -eq 27
+            for obj in "/tmp/libutils-full/$ABI"/*.o; do
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+            echo "Compiled 27 of 27 exact AOSP r1 device libutils translation units for $ABI"
+          }
+          build_libutils_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_libutils_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload complete Android 5.0 libutils target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libutils-aosp-r1-complete-target-objects-armv7-arm64
+          path: |
+            /tmp/libutils-full/armv7/
+            /tmp/libutils-full/arm64/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build exact Android 5.0 liblog write provider for ARMv7 and ARM64
         run: |
           set -euxo pipefail
