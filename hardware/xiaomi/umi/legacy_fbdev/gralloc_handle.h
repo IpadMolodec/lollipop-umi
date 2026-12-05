@@ -27,10 +27,24 @@ enum {
  * allocations must be rejected until a real GPU allocator/import path exists.
  */
 static inline int umi_gralloc_usage_supported(int usage) {
-    const int allowed = GRALLOC_USAGE_SW_READ_MASK |
-                        GRALLOC_USAGE_SW_WRITE_MASK |
-                        GRALLOC_USAGE_HW_FB;
-    return usage != 0 && (usage & ~allowed) == 0;
+    const int software = GRALLOC_USAGE_SW_READ_MASK |
+                         GRALLOC_USAGE_SW_WRITE_MASK;
+    const int framebuffer_compat = GRALLOC_USAGE_HW_FB |
+                                   GRALLOC_USAGE_HW_RENDER |
+                                   GRALLOC_USAGE_HW_COMPOSER;
+    const int allowed = software | framebuffer_compat;
+    if (usage == 0 || (usage & ~allowed) != 0) return 0;
+
+    /*
+     * SurfaceFlinger’s Lollipop FramebufferSurface requests HW_FB together
+     * with HW_RENDER and HW_COMPOSER. This CPU allocator can satisfy that
+     * legacy framebuffer-copy path, but must not advertise texture, protected
+     * or standalone GPU allocations.
+     */
+    if ((usage & (GRALLOC_USAGE_HW_RENDER | GRALLOC_USAGE_HW_COMPOSER)) &&
+        !(usage & GRALLOC_USAGE_HW_FB))
+        return 0;
+    return 1;
 }
 
 static inline int umi_gralloc_lock_usage_supported(int usage) {
