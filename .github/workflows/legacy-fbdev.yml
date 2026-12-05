@@ -304,6 +304,52 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Build exact AOSP libETC1 target ELF for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          NATIVE=/tmp/frameworks-native
+          BIONIC=/tmp/bionic
+          build_etc1() {
+            ABI="$1"
+            CXX="$2"
+            ARCH_FLAGS="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            ARCH_INCLUDE="$4"
+            INCLUDES="-I$NATIVE/opengl/libs -I$NATIVE/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libc/kernel/uapi/$ARCH_INCLUDE"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            SRC="$NATIVE/opengl/libs/ETC1/etc1.cpp"
+            OBJ="/tmp/libETC1.$ABI.o"
+            SO="/tmp/libETC1.$ABI.so"
+            "$CXX" $FLAGS $INCLUDES -c "$SRC" -o "$OBJ"
+            "$CXX" -shared -nostdlib -Wl,-soname,libETC1.so "$OBJ" -o "$SO"
+            readelf -h "$SO" | grep -q "$5"
+            readelf -d "$SO" | grep -q "SONAME.*libETC1.so"
+            nm -D --defined-only "$SO" | tee "/tmp/libETC1.$ABI.exports.txt"
+            nm -D --undefined-only "$SO" | tee "/tmp/libETC1.$ABI.undefined.txt"
+            grep -q 'etc1_decode_image' "/tmp/libETC1.$ABI.exports.txt"
+            grep -q 'etc1_get_encoded_data_size' "/tmp/libETC1.$ABI.exports.txt"
+            file "$OBJ" "$SO"
+          }
+          build_etc1 armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ "-march=armv7-a -marm -mfpu=neon -mfloat-abi=softfp" arm "ARM"
+          build_etc1 arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ "-march=armv8-a" arm64 "AArch64"
+
+      - name: Upload exact AOSP libETC1 target ELF artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: libetc1-target-elf-smoke
+          path: |
+            /tmp/libETC1.armv7.o
+            /tmp/libETC1.armv7.so
+            /tmp/libETC1.armv7.exports.txt
+            /tmp/libETC1.armv7.undefined.txt
+            /tmp/libETC1.arm64.o
+            /tmp/libETC1.arm64.so
+            /tmp/libETC1.arm64.exports.txt
+            /tmp/libETC1.arm64.undefined.txt
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
         run: |
           set -euxo pipefail
