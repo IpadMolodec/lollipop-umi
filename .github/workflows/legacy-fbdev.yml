@@ -951,6 +951,9 @@ jobs:
             ! nm -D --undefined-only "$OUT" | grep -Fq ' __android_log_buf_print'
             nm -D --undefined-only "$OUT" > "/tmp/libcutils-$ABI-undefined.txt"
             echo "Relinked AOSP libcutils shared target with static liblog objects and DT_NEEDED liblog.so for $ABI"
+          }
+          relink_cutils armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          relink_cutils arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
 
       - name: Upload dependency-corrected Android 5 libcutils ELFs
         uses: actions/upload-artifact@v4
