@@ -485,10 +485,14 @@ jobs:
             if [ "$ABI" = armv7 ]; then
               ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
               ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
             else
               ARCH_FLAGS="-march=armv8-a"
               ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
             fi
+            test -s "$CONFIG_HEADER"
+            grep -q '^#define HAVE_OFF64_T' "$CONFIG_HEADER"
             INCLUDES="-I$CORE/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
             FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
             for src in SharedBuffer.cpp VectorImpl.cpp; do
@@ -543,7 +547,7 @@ jobs:
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
             INCLUDES="-I$CORE/include -I$CORE/include/utils -I$LIBCORE/include -I$CORE/libutils -I$CORE/libutils/include -I$CORE/libcutils/include -I$CORE/libbacktrace/include -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include -I/tmp/stlport/stlport $ARCH_INCLUDES"
-            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -Werror -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_FILE_OFFSET_BITS=64 -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -Werror -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_FILE_OFFSET_BITS=64 -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H -include $CONFIG_HEADER"
             SOURCES="BasicHashtable BlobCache CallStack FileMap JenkinsHash LinearAllocator LinearTransform Log NativeHandle Printer ProcessCallStack PropertyMap RefBase SharedBuffer Static StopWatch String8 String16 SystemClock Threads Timers Tokenizer Unicode VectorImpl misc Looper Trace"
             mkdir -p "/tmp/libutils-full/$ABI"
             for src in $SOURCES; do
