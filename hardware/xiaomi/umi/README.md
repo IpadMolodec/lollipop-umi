@@ -85,9 +85,10 @@ CI passes host pixel tests and gralloc-handle metadata tests under
 ASan/UBSan, exact-header host compilation plus a host shared-object link using
 test stubs, and ARM64/ARMv7 cross-compilation of the HAL translation units
 with the pinned AOSP Android 5.0 GCC prebuilts and matching Bionic headers.
-A separate link-shape step now combines those target objects into ARM64 and
-ARMv7 ELF shared objects with the expected `gralloc.umi.so` SONAME; the
-artifacts are retained briefly for inspection.
+CI run #101 completed successfully and produced ARM64 and ARMv7 ELF
+shared-object artifacts with the expected `gralloc.umi.so` SONAME. Those
+first artifacts were verified independently with `readelf`; they were only
+link-shape checks and intentionally left platform imports unresolved.
 
 **Important boundary:** this focused job does not build the real Android
 `libc.so`/`libcutils.so` platform libraries. The ELF link-shape check
