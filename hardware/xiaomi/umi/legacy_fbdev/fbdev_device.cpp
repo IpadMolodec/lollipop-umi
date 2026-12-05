@@ -10,7 +10,6 @@
 #include <errno.h>
 #include <limits.h>
 #include <new>
-#include <type_traits>
 #include <linux/fb.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -25,7 +24,7 @@
 namespace {
 
 struct FbdevContext {
-    std::aligned_storage<sizeof(framebuffer_device_t), alignof(framebuffer_device_t)>::type device_storage;
+    alignas(framebuffer_device_t) uint8_t device_storage[sizeof(framebuffer_device_t)];
     int fd;
     uint8_t* mapping;
     size_t mapping_size;
@@ -36,7 +35,7 @@ struct FbdevContext {
     pthread_mutex_t post_lock;
 };
 
-static framebuffer_device_t* fbdev_device(FbdevContext* ctx) { return reinterpret_cast<framebuffer_device_t*>(&ctx->device_storage); }
+static framebuffer_device_t* fbdev_device(FbdevContext* ctx) { return reinterpret_cast<framebuffer_device_t*>(ctx->device_storage); }
 
 static bool field_is(const struct fb_bitfield& field,
                      uint32_t offset, uint32_t length) {
