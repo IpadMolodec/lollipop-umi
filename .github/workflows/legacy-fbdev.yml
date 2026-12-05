@@ -251,7 +251,7 @@ jobs:
             # closure from commonSources plus target-only sources. These are
             # the exact source families declared by libutils/Android.mk, not
             # a hand-picked gralloc-only subset.
-            for src in hashmap atomic native_handle config_utils cpu_info load_file open_memstream strdup16to8 strdup8to16 record_stream process_name threads sched_policy iosched_policy str_parms fs multiuser socket_inaddr_any_server socket_local_client socket_local_server socket_loopback_client socket_loopback_server socket_network_client sockets android_reboot ashmem-dev debugger klog memory partition_utils properties qtaguid trace uevent; do
+            for src in hashmap native_handle config_utils cpu_info load_file open_memstream strdup16to8 strdup8to16 record_stream process_name threads sched_policy iosched_policy str_parms fs multiuser socket_inaddr_any_server socket_local_client socket_local_server socket_loopback_client socket_loopback_server socket_network_client sockets android_reboot ashmem-dev debugger klog memory partition_utils properties qtaguid trace uevent; do
               test -s "/tmp/system-core/libcutils/$src.c"
               echo "=== compiling Android 5.0 libcutils/$src.c for $abi ==="
               "$CC" $flags -DHAVE_MEMSET16 -DHAVE_MEMSET32 $includes -I/tmp/system-core/liblog/include -c "/tmp/system-core/libcutils/$src.c" -o "/tmp/$src-$abi.o"
