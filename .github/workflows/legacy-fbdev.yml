@@ -1472,6 +1472,13 @@ jobs:
           BIONIC=/tmp/bionic
           test -s "$UNWIND/Makefile.am"
           test -s "$UNWIND/src/Makefile.am"
+          # Android extends libunwind with map-cursor APIs consumed by
+          # system/core/libbacktrace. The upstream Autotools source list
+          # omits the Android implementation files, so add them explicitly.
+          grep -q 'mi/Lmap.c' "$UNWIND/src/Makefile.am" || \
+            sed -i 's@mi/init.c mi/flush_cache.c mi/mempool.c mi/strerror.c@& \\n  mi/map.c mi/Lmap.c@' "$UNWIND/src/Makefile.am"
+          grep -q 'mi/map.c' "$UNWIND/src/Makefile.am"
+          grep -q 'mi/Lmap.c' "$UNWIND/src/Makefile.am"
           autoreconf -fi -Wno-portability "$UNWIND"
           build_unwind_abi() {
             ABI="$1"
@@ -1538,6 +1545,15 @@ jobs:
             test -n "$LIBPTRACE" && test -s "$LIBPTRACE"
             cp "$LIBUNWIND" "/tmp/umi-platform-libs/$ABI/libunwind.so"
             cp "$LIBPTRACE" "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so"
+            # Fail closed if any Android map-cursor API is still absent.
+            for symbol in \
+              unw_map_local_cursor_valid unw_map_local_cursor_get \
+              unw_map_local_cursor_get_next unw_map_local_create \
+              unw_map_local_destroy unw_map_set unw_map_cursor_reset \
+              unw_map_cursor_clear unw_map_cursor_create \
+              unw_map_cursor_destroy unw_map_cursor_get_next; do
+              nm -D --defined-only "$LIBUNWIND" | awk '{print $3}' | grep -Fx "$symbol"
+            done
             readelf -h "/tmp/umi-platform-libs/$ABI/libunwind.so" | grep -q "Machine:.*$ARCH"
             readelf -h "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so" | grep -q "Machine:.*$ARCH"
             readelf -d "/tmp/umi-platform-libs/$ABI/libunwind.so" | grep -q 'SONAME'
