@@ -45,6 +45,20 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 
 **Общий прогресс: 32%.**
 
+## CI #192: libutils source set and libgccdemangle provider checkpoint (2026-12-05)
+
+- GitHub Actions [#192](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47527871638) completed successfully on commit `9542742d080ee385f6d9188c6f1d72f3a9fed74b`.
+- Compiled all 27 exact AOSP `android-5.0.0_r1` device `libutils` translation units for ARMv7 and ARM64. These are object files, not a linked `libutils.so`.
+- Compiled the exact AOSP r1 `gcc-demangle/cp-demangle.c` provider for both target ABIs and checked ELF machine type plus the `__cxa_demangle` export.
+- The resulting `libutils` and `libgccdemangle` artifacts are retained by the workflow. The next required dependency in the AOSP `libutils` graph is `libbacktrace`, which itself requires `libunwind` and `libunwind-ptrace`.
+- No linked `libutils.so`, complete runtime dependency closure, system image, boot image, or device boot has been produced. Overall project estimate remains **32%**; first desktop remains 0%.
+
+## CI #193: exact AOSP r1 libbacktrace cross-compile queued (2026-12-05)
+
+- Added a dual-ABI cross-compilation step for the seven exact AOSP r1 `libbacktrace` translation units, with architecture checks and an artifact upload.
+- The source revision is [`616b51a`](https://github.com/IpadMolodec/lollipop-umi/commit/616b51add62cd2dc017ed7e2b1f37ae31ca2982b). GitHub Actions [#193](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47528071432) is still running through earlier graphics/library gates; the new backtrace step has not yet been reached.
+- The workflow pins `platform/external/libunwind` to the Android 5.0.0_r1 tag and checks for both public unwind headers before compiling. This is a source/compile checkpoint only, not a linked `libbacktrace.so`.
+
 ## CI #174: Android 5.0 libcutils and liblog dual-ABI source milestone (2026-12-05)
 
 - GitHub Actions [#174](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47518762992) completed successfully on commit `6ea198f361fcf217f3c45834662c5248eac0bd9a`.
