@@ -407,7 +407,10 @@ jobs:
           BIONIC=/tmp/bionic
           SYSTEM_CORE=/tmp/system-core
           LIBHARDWARE=/tmp/libhardware
-          SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          # FrameStats pulls in CallStack/libbacktrace, which is not part of the
+          # first-boot software-display dependency closure. Keep diagnostics out
+          # of this minimal libui target until the backtrace stack is integrated.
+          SOURCES="Fence.cpp FramebufferNativeWindow.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
           build_libui_abi() {
             ABI="$1"
             CXX="$2"
@@ -426,7 +429,7 @@ jobs:
             test -s "$CONFIG_HEADER"
             test -f "$NATIVE/opengl/include/EGL/egl.h"
             INCLUDES="-I$NATIVE/opengl/include -I$BIONIC/libstdc++/include -I$NATIVE/include -I$NATIVE/include/ui -I$NATIVE/include/gui -I$NATIVE/include/nativebase -I$NATIVE/libs/ui/include -I$NATIVE/libs/gui/include -I$NATIVE/libs/nativebase/include -I$NATIVE/libs/arect/include -I$SYSTEM_CORE/include -I$SYSTEM_CORE/libsync/include -I$LIBHARDWARE/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
-            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -include $CONFIG_HEADER"
             for src in $SOURCES; do
               test -f "$NATIVE/libs/ui/$src"
               echo "=== $ABI libui/$src ==="
