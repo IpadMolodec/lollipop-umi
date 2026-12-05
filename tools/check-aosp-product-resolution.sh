@@ -160,6 +160,12 @@ endif
 ifeq ($(TARGET_DEVICE_DIR),)
 $(error TARGET_DEVICE_DIR was not set by BoardConfig discovery)
 endif
+ifeq ($(wildcard $(BUILD_SYSTEM)/combo/arch/$(TARGET_ARCH)/$(TARGET_ARCH_VARIANT).mk),)
+$(error AOSP r1 has no ARM64 arch variant file for $(TARGET_ARCH)/$(TARGET_ARCH_VARIANT))
+endif
+ifeq ($(wildcard $(BUILD_SYSTEM)/combo/arch/$(TARGET_2ND_ARCH)/$(TARGET_2ND_ARCH_VARIANT).mk),)
+$(error AOSP r1 has no secondary ARM arch variant file for $(TARGET_2ND_ARCH)/$(TARGET_2ND_ARCH_VARIANT))
+endif
 
 $(info AOSP_R1_PRODUCT_RESOLUTION=PASS)
 $(info BOARD_CONFIG=$(board_config_mk))
@@ -167,6 +173,8 @@ $(info TARGET_DEVICE_DIR=$(TARGET_DEVICE_DIR))
 $(info TARGET_ARCH=$(TARGET_ARCH))
 $(info TARGET_2ND_ARCH=$(TARGET_2ND_ARCH))
 $(info TARGET_USES_64_BIT_BINDER=$(TARGET_USES_64_BIT_BINDER))
+$(info ARM64_ARCH_VARIANT_MAKEFILE=$(BUILD_SYSTEM)/combo/arch/$(TARGET_ARCH)/$(TARGET_ARCH_VARIANT).mk)
+$(info ARM32_ARCH_VARIANT_MAKEFILE=$(BUILD_SYSTEM)/combo/arch/$(TARGET_2ND_ARCH)/$(TARGET_2ND_ARCH_VARIANT).mk)
 $(info PRODUCT_MAKEFILE=$(current_product_makefile))
 $(info PRODUCT_NAME=$(resolved_name))
 $(info PRODUCT_BRAND=$(resolved_brand))
