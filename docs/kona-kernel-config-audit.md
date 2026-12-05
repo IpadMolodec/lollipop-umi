@@ -30,9 +30,11 @@ ION selects `DMA_SHARED_BUFFER`. The base defconfigs do not explicitly enable th
 
 The pinned tree contains `techpack/display/config/konadisp.conf`, which exports `CONFIG_SYNC_FILE=y` and several MSM DRM/SDE options. However, `techpack/display/Makefile` includes this file from the display subdirectory's Kbuild Makefile. This is not the kernel's `merge_config.sh` flow and does not prove that `CONFIG_SYNC_FILE` is present in the generated `.config` or in generated `autoconf.h`. The independent `drivers/dma-buf/Makefile` builds `sync_file.o` only when `CONFIG_SYNC_FILE` is set in the effective Kconfig configuration. Since both base defconfigs omit it and the Kconfig default is `n`, sync-file support remains unconfirmed and is likely absent unless another config stage enables it. A real merged `.config` is required to settle this.
 
-## Binder device names
+## Binder device names and 32-bit compatibility override
 
 The reviewed kernel Kconfig gives `ANDROID_BINDER_DEVICES` the default value `binder,hwbinder,vndbinder` when Binder IPC is enabled. The base defconfigs do not override this string. This is the kernel's configured default, not yet proof that the final booted kernel creates all three device nodes or that the ramdisk applies suitable permissions.
+
+The pinned `AndroidKernel.mk` contains a conditional `CONFIG_ANDROID_BINDER_IPC_32BIT=y` override only when `KERNEL_ARCH=arm64` **and** `TARGET_ARCH=arm` (64-bit kernel with 32-bit userspace). The intended Lollipop target is 64-bit userspace (`TARGET_ARCH=arm64`), so that conditional should not apply. This is important: the 32-bit compatibility mode must not be enabled for the primary 64-bit userspace build.
 
 ## First-boot implications
 
