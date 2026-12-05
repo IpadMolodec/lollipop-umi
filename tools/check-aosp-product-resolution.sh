@@ -347,10 +347,10 @@ actual_2nd_cc="$(run_aosp_dumpvar 2ND_TARGET_CC)"
 [[ "$actual_cc" == "prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc" ]] || { echo "config.mk ARM64 compiler mismatch: $actual_cc" >&2; exit 1; }
 [[ "$actual_2nd_cc" == "prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8/bin/arm-linux-androideabi-gcc" ]] || { echo "config.mk ARMv7 compiler mismatch: $actual_2nd_cc" >&2; exit 1; }
 
-printf 'AOSP_R1_CONFIG_MK=PASS\\n'
-printf 'CONFIG_MK_TARGET_DEVICE=%s\\n' "$actual_device"
-printf 'CONFIG_MK_TARGET_ARCH=%s\\n' "$actual_arch"
-printf 'CONFIG_MK_TARGET_2ND_ARCH=%s\\n' "$actual_2nd_arch"
-printf 'CONFIG_MK_TARGET_CPU_ABI_LIST=%s\\n' "$actual_abi_list"
-printf 'CONFIG_MK_TARGET_CC=%s\\n' "$actual_cc"
-printf 'CONFIG_MK_2ND_TARGET_CC=%s\\n' "$actual_2nd_cc"
+printf 'AOSP_R1_CONFIG_MK=PASS\n'
+printf 'CONFIG_MK_TARGET_DEVICE=%s\n' "$actual_device"
+printf 'CONFIG_MK_TARGET_ARCH=%s\n' "$actual_arch"
+printf 'CONFIG_MK_TARGET_2ND_ARCH=%s\n' "$actual_2nd_arch"
+printf 'CONFIG_MK_TARGET_CPU_ABI_LIST=%s\n' "$actual_abi_list"
+printf 'CONFIG_MK_TARGET_CC=%s\n' "$actual_cc"
+printf 'CONFIG_MK_2ND_TARGET_CC=%s\n' "$actual_2nd_cc"
