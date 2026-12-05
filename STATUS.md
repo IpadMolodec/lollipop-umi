@@ -3,6 +3,7 @@
 - Dedicated CI [run #5](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47563788317) passed on commit `a562e88ea014d7bfa10bdba446e2f95cd2de5253`.
 - The new harness runs AOSP `android-5.0.0_r1`'s own `get-all-product-makefiles`, product selection logic from `core/product_config.mk`, `import-products`, `check-all-products`, and `resolve-short-product-name`.
 - The resolver selected `device/xiaomi/umi/aosp_umi.mk`, validated `PRODUCT_NAME=aosp_umi`, `PRODUCT_BRAND=Xiaomi`, and `PRODUCT_DEVICE=umi`, and resolved 337 product package entries including `Launcher2`.
+- CI [#246](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47563397652) also passed the full legacy HAL workflow, including the new exact-tag module declaration audit for the first-boot package set.
 - The harness creates a temporary `build/target` symlink because the exact r1 `locales_full.mk` contains a legacy relative include of `build/target/product/languages_full.mk`; it removes that symlink on exit.
 - This is a successful real AOSP product-graph import/validation, not a full `product_config.mk` invocation or `lunch aosp_umi-eng`. It does not parse the complete device BoardConfig, resolve every module in a full source tree, build an image, or prove bootability.
 - First boot remains **0%**. No phone partitions were modified.
