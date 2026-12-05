@@ -159,6 +159,1696 @@ jobs:
             grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$PRODUCT_MK"
           done
           ! grep -Eq '^[[:space:]]+(umi-fbdev-smoke|umi-binder-device-probe|umi-fbdev-probe)([[:space:]\\\\]|$)' "$PRODUCT_MK"
+          # The Android 5.0 multilib build installs both HAL ABIs into their
+          # matching /system/lib{,64}/hw directories via relative path.
+          GRALLOC_MK="$GITHUB_WORKSPACE/hardware/xiaomi/umi/legacy_fbdev/Android.mk"
+          grep -q '^LOCAL_MODULE_RELATIVE_PATH := hw
+          grep -q 'ro.hardware.gralloc=umi' "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/build /tmp/aosp-build
+          grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
+          grep -Eq 'LOCAL_MODULE_RELATIVE_PATH[[:space:]]*:?=[[:space:]]*egl' /tmp/frameworks-native/opengl/libagl/Android.mk
+          grep -q 'LOCAL_32_BIT_ONLY' /tmp/frameworks-native/services/surfaceflinger/Android.mk
+          test -f /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+          test -f /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+
+      - name: Validate framebuffer geometry with sanitizers
+        working-directory: hardware/xiaomi/umi/legacy_fbdev
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -g -I. \
+            tests/fbdev_geometry_test.cpp -o /tmp/fbdev-geometry-test
+          /tmp/fbdev-geometry-test
+
+      - name: Validate gralloc handle metadata with sanitizers
+        working-directory: hardware/xiaomi/umi/legacy_fbdev
+        run: |
+          INCLUDES="-I. -I/tmp/libhardware/include -I/tmp/system-core/include"
+          g++ -std=gnu++11 -Wall -Wextra -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -g $INCLUDES \
+            tests/gralloc_handle_test.cpp -o /tmp/gralloc-handle-test
+          /tmp/gralloc-handle-test
+
+      - name: Cross-compile HAL objects for Android 5.0 ARM64
+        run: |
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 \
+            /tmp/aarch64-toolchain
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/bionic /tmp/bionic
+          CXX=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          "$CXX" --version
+          GCC_INCLUDE=$("$CXX" -print-file-name=include)
+          GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
+          INCLUDES="-I/tmp/bionic/libstdc++/include -Ihardware/xiaomi/umi/legacy_fbdev -I/tmp/libhardware/include -I/tmp/system-core/include -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv8-a -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED"
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/gralloc.cpp -o /tmp/gralloc.arm64.o
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/fbdev_device.cpp -o /tmp/fbdev_device.arm64.o
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/fbdev_blit.cpp -o /tmp/fbdev_blit.arm64.o
+          readelf -h /tmp/gralloc.arm64.o | grep -q "AArch64"
+          readelf -h /tmp/fbdev_device.arm64.o | grep -q "AArch64"
+          readelf -h /tmp/fbdev_blit.arm64.o | grep -q "AArch64"
+          file /tmp/gralloc.arm64.o /tmp/fbdev_device.arm64.o /tmp/fbdev_blit.arm64.o
+
+      - name: Cross-compile HAL objects for Android 5.0 ARMv7 secondary ABI
+        run: |
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8 \
+            /tmp/armv7-toolchain
+          CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          "$CXX" --version
+          GCC_INCLUDE=$("$CXX" -print-file-name=include)
+          GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
+          INCLUDES="-I/tmp/bionic/libstdc++/include -Ihardware/xiaomi/umi/legacy_fbdev -I/tmp/libhardware/include -I/tmp/system-core/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED"
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/gralloc.cpp -o /tmp/gralloc.armv7.o
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/fbdev_device.cpp -o /tmp/fbdev_device.armv7.o
+          "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/fbdev_blit.cpp -o /tmp/fbdev_blit.armv7.o
+          readelf -h /tmp/gralloc.armv7.o | grep -q "ARM"
+          readelf -h /tmp/fbdev_device.armv7.o | grep -q "ARM"
+          readelf -h /tmp/fbdev_blit.armv7.o | grep -q "ARM"
+          file /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o /tmp/fbdev_blit.armv7.o
+
+      - name: Build exact Android 5 libcutils subset and link gralloc
+        run: |
+          set -euxo pipefail
+          AARCH64=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          ARMV7=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          AARCH64_CC=/tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc
+          ARMV7_CC=/tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc
+          mkdir -p /tmp/umi-platform-libs/arm64 /tmp/umi-platform-libs/armv7
+          build_cutils_subset() {
+            abi="$1"
+            CC="$2"
+            CXX="$3"
+            arch_include="$4"
+            gcc_include="$("$CC" -print-file-name=include)"
+            gcc_fixed="$("$CC" -print-file-name=include-fixed)"
+            includes="-I/tmp/system-core/include -I/tmp/system-core/libcutils -I/tmp/bionic/libc/private -I/tmp/bionic/libc/arch-$arch_include/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-$arch_include -I/tmp/bionic/libc/kernel/uapi/asm-generic"
+            if [ "$abi" = armv7 ]; then
+              config=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+              arch_flags="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+            else
+              config=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+              arch_flags="-march=armv8-a"
+            fi
+            test -s "$config"
+            # atomic.c uses ARMv7 exclusive-access/barrier instructions. The
+            # standalone GCC 4.8 default is older ARM, so pass the product ABI
+            # architecture explicitly to every C translation unit.
+            flags="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $gcc_include -isystem $gcc_fixed $arch_flags -DANDROID_SMP=1 -DHAVE_LIBC_SYSTEM_PROPERTIES -include $config"
+            test -s /tmp/system-core/libcutils/Android.mk
+            grep -q 'atomic.c.arm' /tmp/system-core/libcutils/Android.mk
+            grep -q 'ashmem-dev.c' /tmp/system-core/libcutils/Android.mk
+            grep -q 'native_handle.c' /tmp/system-core/libcutils/Android.mk
+            grep -q 'hashmap.c' /tmp/system-core/libcutils/Android.mk
+            grep -q 'config_utils.c' /tmp/system-core/libcutils/Android.mk
+            grep -q 'load_file.c' /tmp/system-core/libcutils/Android.mk
+            objects=()
+            # Android.mk selects atomic.c.arm only for the 32-bit ARM target.
+            if [ "$abi" = armv7 ]; then
+              "$CC" $flags $includes -c /tmp/system-core/libcutils/atomic.c -o "/tmp/atomic-$abi.o"
+              "$CC" -fPIC -march=armv7-a -c /tmp/system-core/libcutils/arch-arm/memset32.S -o "/tmp/memset32-$abi.o"
+              objects+=("/tmp/atomic-$abi.o" "/tmp/memset32-$abi.o")
+            else
+              "$CC" -fPIC -march=armv8-a -c /tmp/system-core/libcutils/arch-arm64/android_memset.S -o "/tmp/android_memset-$abi.o"
+              objects+=("/tmp/android_memset-$abi.o")
+            fi
+            # Compile the complete Android 5.0.0_r1 target libcutils source
+            # closure from commonSources plus target-only sources. These are
+            # the exact source families declared by libutils/Android.mk, not
+            # a hand-picked gralloc-only subset.
+            for src in hashmap native_handle config_utils cpu_info load_file open_memstream strdup16to8 strdup8to16 record_stream process_name threads sched_policy iosched_policy str_parms fs multiuser socket_inaddr_any_server socket_local_client socket_local_server socket_loopback_client socket_loopback_server socket_network_client sockets android_reboot ashmem-dev debugger klog memory partition_utils properties qtaguid trace uevent; do
+              test -s "/tmp/system-core/libcutils/$src.c"
+              echo "=== compiling Android 5.0 libcutils/$src.c for $abi ==="
+              extra_flags=()
+              # This Android 5.0 source leaves an IPv6-only local unused in
+              # the IPv4-only compile branch. Keep -Werror for the full source
+              # set and suppress only this legacy source's harmless warning.
+              if [ "$src" = socket_network_client ]; then
+                extra_flags+=("-Wno-unused-variable")
+              fi
+              "$CC" $flags "${extra_flags[@]}" -DHAVE_MEMSET16 -DHAVE_MEMSET32 $includes -I/tmp/system-core/liblog/include -c "/tmp/system-core/libcutils/$src.c" -o "/tmp/$src-$abi.o"
+              objects+=("/tmp/$src-$abi.o")
+            done
+            for obj in "${objects[@]}"; do
+              readelf -h "$obj" | grep -q "Machine:"
+            done
+            echo "=== $abi libcutils architecture-specific memory symbols ==="
+            nm --defined-only "${objects[@]}" | grep -E 'android_memset|memset' || true
+            "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
+              "${objects[@]}" -o "/tmp/umi-platform-libs/$abi/libcutils.so"
+            test -s "/tmp/umi-platform-libs/$abi/libcutils.so"
+            file "/tmp/umi-platform-libs/$abi/libcutils.so"
+            readelf -h "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "Machine:"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "ashmem_create_region"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "native_handle_create"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "property_get"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "property_set"
+            if [ "$abi" = armv7 ]; then
+              nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_inc"
+              nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "android_atomic_dec"
+            fi
+          }
+          build_cutils_subset arm64 "$AARCH64_CC" "$AARCH64" arm64
+          build_cutils_subset armv7 "$ARMV7_CC" "$ARMV7" arm
+          "$AARCH64" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
+            -L/tmp/umi-platform-libs/arm64 -Wl,--no-as-needed \
+            /tmp/gralloc.arm64.o /tmp/fbdev_device.arm64.o \
+            /tmp/fbdev_blit.arm64.o -lcutils \
+            -o /tmp/gralloc.umi.arm64.so
+          "$ARMV7" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
+            -L/tmp/umi-platform-libs/armv7 -Wl,--no-as-needed \
+            /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o \
+            /tmp/fbdev_blit.armv7.o -lcutils \
+            -o /tmp/gralloc.umi.armv7.so
+          readelf -h /tmp/gralloc.umi.arm64.so | grep -q "AArch64"
+          readelf -h /tmp/gralloc.umi.armv7.so | grep -q "ARM"
+          readelf -d /tmp/gralloc.umi.arm64.so | grep -q "SONAME.*gralloc.umi.so"
+          readelf -d /tmp/gralloc.umi.armv7.so | grep -q "SONAME.*gralloc.umi.so"
+          readelf -d /tmp/gralloc.umi.arm64.so | grep -q "NEEDED.*libcutils.so"
+          readelf -d /tmp/gralloc.umi.armv7.so | grep -q "NEEDED.*libcutils.so"
+          test -s /tmp/gralloc.umi.arm64.so
+          test -s /tmp/gralloc.umi.armv7.so
+          nm -D --undefined-only /tmp/umi-platform-libs/arm64/libcutils.so
+          nm -D --undefined-only /tmp/umi-platform-libs/armv7/libcutils.so
+          ! nm -D --undefined-only /tmp/gralloc.umi.arm64.so | grep -E "ashmem_|native_handle_"
+          ! nm -D --undefined-only /tmp/gralloc.umi.armv7.so | grep -E "ashmem_|native_handle_"
+          echo "=== ARM64 remaining dynamic imports (Bionic/system runtime) ==="
+          nm -D --undefined-only /tmp/gralloc.umi.arm64.so
+          echo "=== ARMv7 remaining dynamic imports (Bionic/system runtime) ==="
+          nm -D --undefined-only /tmp/gralloc.umi.armv7.so
+          file /tmp/gralloc.umi.arm64.so /tmp/gralloc.umi.armv7.so
+
+      - name: Upload target-architecture gralloc ELF artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gralloc-umi-target-elf-link-smoke
+          path: |
+            /tmp/gralloc.umi.arm64.so
+            /tmp/gralloc.umi.armv7.so
+            /tmp/umi-platform-libs/arm64/libcutils.so
+            /tmp/umi-platform-libs/armv7/libcutils.so
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Audit exact AOSP r1 libETC1 and libui module declarations
+        run: |
+          set -euxo pipefail
+          NATIVE=/tmp/frameworks-native
+          ETC_MK="$NATIVE/opengl/libs/Android.mk"
+          UI_MK="$NATIVE/libs/ui/Android.mk"
+          test -s "$ETC_MK"
+          test -s "$UI_MK"
+          grep -q 'ETC1/etc1.cpp' "$ETC_MK"
+          grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libui' "$UI_MK"
+          awk '/Build the ETC1 device library/ { emit=1 } emit { print } emit && /BUILD_SHARED_LIBRARY/ { exit }' "$ETC_MK" | tee /tmp/aosp-r1-libETC1-module.txt
+          grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libETC1' /tmp/aosp-r1-libETC1-module.txt
+          grep -q 'ETC1/etc1.cpp' /tmp/aosp-r1-libETC1-module.txt
+          grep -q 'BUILD_SHARED_LIBRARY' /tmp/aosp-r1-libETC1-module.txt
+          grep -n -B24 -A12 -E 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libui' "$UI_MK" | tee /tmp/aosp-r1-libui-module-context.txt
+          git -C "$NATIVE" rev-parse HEAD | tee /tmp/aosp-r1-frameworks-native-commit.txt
+          {
+            echo "=== frameworks/native exact checkout ==="
+            cat /tmp/aosp-r1-frameworks-native-commit.txt
+            echo "=== libETC1 device module ==="
+            cat /tmp/aosp-r1-libETC1-module.txt
+            echo "=== libui module context ==="
+            cat /tmp/aosp-r1-libui-module-context.txt
+          } > /tmp/aosp-r1-gles-module-audit.txt
+          echo "Exact Android 5.0.0_r1 makefiles confirm device libETC1 is a shared module and expose the libui module's actual source/dependency declarations."
+
+      - name: Upload exact AOSP r1 GLES module audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: aosp-r1-gles-module-audit
+          path: |
+            /tmp/aosp-r1-gles-module-audit.txt
+            /tmp/aosp-r1-frameworks-native-commit.txt
+            /tmp/aosp-r1-libETC1-module.txt
+            /tmp/aosp-r1-libui-module-context.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build exact AOSP libETC1 target ELF for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          NATIVE=/tmp/frameworks-native
+          BIONIC=/tmp/bionic
+          build_etc1() {
+            ABI="$1"
+            CXX="$2"
+            ARCH_FLAGS="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            ARCH_INCLUDE="$4"
+            INCLUDES="-I$NATIVE/opengl/libs -I$NATIVE/opengl/include -I$NATIVE/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libc/kernel/uapi/$ARCH_INCLUDE"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            SRC="$NATIVE/opengl/libs/ETC1/etc1.cpp"
+            OBJ="/tmp/libETC1.$ABI.o"
+            SO="/tmp/libETC1.$ABI.so"
+            "$CXX" $FLAGS $INCLUDES -c "$SRC" -o "$OBJ"
+            "$CXX" -shared -nostdlib -Wl,-soname,libETC1.so "$OBJ" -o "$SO"
+            readelf -h "$SO" | grep -q "$5"
+            readelf -d "$SO" | grep -q "SONAME.*libETC1.so"
+            nm -D --defined-only "$SO" | tee "/tmp/libETC1.$ABI.exports.txt"
+            nm -D --undefined-only "$SO" | tee "/tmp/libETC1.$ABI.undefined.txt"
+            grep -q 'etc1_decode_image' "/tmp/libETC1.$ABI.exports.txt"
+            grep -q 'etc1_get_encoded_data_size' "/tmp/libETC1.$ABI.exports.txt"
+            file "$OBJ" "$SO"
+          }
+          build_etc1 armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ "-march=armv7-a -marm -mfpu=neon -mfloat-abi=softfp" arm "ARM"
+          build_etc1 arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ "-march=armv8-a" arm64 "AArch64"
+
+      - name: Upload exact AOSP libETC1 target ELF artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: libetc1-target-elf-smoke
+          path: |
+            /tmp/libETC1.armv7.o
+            /tmp/libETC1.armv7.so
+            /tmp/libETC1.armv7.exports.txt
+            /tmp/libETC1.armv7.undefined.txt
+            /tmp/libETC1.arm64.o
+            /tmp/libETC1.arm64.so
+            /tmp/libETC1.arm64.exports.txt
+            /tmp/libETC1.arm64.undefined.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Cross-compile exact AOSP libui sources for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          NATIVE=/tmp/frameworks-native
+          BIONIC=/tmp/bionic
+          SYSTEM_CORE=/tmp/system-core
+          LIBHARDWARE=/tmp/libhardware
+          SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          build_libui_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            test -s "$CONFIG_HEADER"
+            test -f "$NATIVE/opengl/include/EGL/egl.h"
+            INCLUDES="-I$NATIVE/opengl/include -I$BIONIC/libstdc++/include -I$NATIVE/include -I$NATIVE/include/ui -I$NATIVE/include/gui -I$NATIVE/include/nativebase -I$NATIVE/libs/ui/include -I$NATIVE/libs/gui/include -I$NATIVE/libs/nativebase/include -I$NATIVE/libs/arect/include -I$SYSTEM_CORE/include -I$SYSTEM_CORE/libsync/include -I$LIBHARDWARE/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -include $CONFIG_HEADER"
+            for src in $SOURCES; do
+              test -f "$NATIVE/libs/ui/$src"
+              echo "=== $ABI libui/$src ==="
+              if ! "$CXX" $FLAGS $INCLUDES -c "$NATIVE/libs/ui/$src" -o "/tmp/libui-$ABI-${src%.cpp}.o" >"/tmp/libui-$ABI-${src%.cpp}.log" 2>&1; then
+                cat "/tmp/libui-$ABI-${src%.cpp}.log"
+                return 1
+              fi
+              cat "/tmp/libui-$ABI-${src%.cpp}.log"
+              readelf -h "/tmp/libui-$ABI-${src%.cpp}.o" | grep -q "Machine:.*$ARCH"
+            done
+          }
+          build_libui_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_libui_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload exact AOSP libui target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libui-aosp-r1-target-objects
+          path: |
+            /tmp/libui-armv7-*.o
+            /tmp/libui-arm64-*.o
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build Android 5.0 libutils vector provider objects for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          build_libutils_vector_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            test -s "$CONFIG_HEADER"
+            grep -q '^#define HAVE_OFF64_T' "$CONFIG_HEADER"
+            INCLUDES="-I$CORE/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            for src in SharedBuffer.cpp VectorImpl.cpp; do
+              test -s "$CORE/libutils/$src"
+              echo "=== compiling exact AOSP r1 libutils/$src for $ABI ==="
+              "$CXX" $FLAGS $INCLUDES -c "$CORE/libutils/$src" -o "/tmp/libutils-$ABI-${src%.cpp}.o"
+            done
+            "$CXX" -nostdlib -Wl,-r /tmp/libutils-$ABI-SharedBuffer.o /tmp/libutils-$ABI-VectorImpl.o -o "/tmp/libutils-$ABI-vector-provider.o"
+            readelf -h "/tmp/libutils-$ABI-vector-provider.o" | grep -q "Machine:.*$ARCH"
+            nm -C --defined-only "/tmp/libutils-$ABI-vector-provider.o" | tee "/tmp/libutils-$ABI-vector-exports.txt"
+            grep -q 'android::VectorImpl::finish_vector()' "/tmp/libutils-$ABI-vector-exports.txt"
+            grep -q 'android::SortedVectorImpl::add' "/tmp/libutils-$ABI-vector-exports.txt"
+            grep -q 'android::SharedBuffer::alloc' "/tmp/libutils-$ABI-vector-exports.txt"
+            nm -C --undefined-only "/tmp/libutils-$ABI-vector-provider.o" | tee "/tmp/libutils-$ABI-vector-imports.txt"
+            file "/tmp/libutils-$ABI-vector-provider.o"
+          }
+          build_libutils_vector_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_libutils_vector_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload Android 5.0 libutils vector provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libutils-aosp-r1-vector-provider-objects
+          path: |
+            /tmp/libutils-armv7-vector-provider.o
+            /tmp/libutils-arm64-vector-provider.o
+            /tmp/libutils-armv7-vector-exports.txt
+            /tmp/libutils-arm64-vector-exports.txt
+            /tmp/libutils-armv7-vector-imports.txt
+            /tmp/libutils-arm64-vector-imports.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compile complete Android 5.0 libutils device source set for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          LIBCORE=/tmp/libcore
+          git clone --depth 1 --branch android-5.0.0_r1 https://android.googlesource.com/platform/external/stlport /tmp/stlport
+          build_libutils_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            test -s "$CONFIG_HEADER"
+            grep -q '^#define HAVE_OFF64_T' "$CONFIG_HEADER"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/include/utils -I$LIBCORE/include -I$CORE/libutils -I$CORE/libutils/include -I$CORE/libcutils/include -I$CORE/libbacktrace/include -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include -I/tmp/stlport/stlport $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -Werror -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_FILE_OFFSET_BITS=64 -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H -include $CONFIG_HEADER"
+            SOURCES="BasicHashtable BlobCache CallStack FileMap JenkinsHash LinearAllocator LinearTransform Log NativeHandle Printer ProcessCallStack PropertyMap RefBase SharedBuffer Static StopWatch String8 String16 SystemClock Threads Timers Tokenizer Unicode VectorImpl misc Looper Trace"
+            mkdir -p "/tmp/libutils-full/$ABI"
+            for src in $SOURCES; do
+              test -s "$CORE/libutils/$src.cpp"
+              echo "=== compiling complete AOSP r1 libutils/$src.cpp for $ABI ==="
+              "$CXX" $FLAGS $INCLUDES -c "$CORE/libutils/$src.cpp" -o "/tmp/libutils-full/$ABI/$src.o"
+            done
+            printf '%s\\n' $SOURCES > "/tmp/libutils-full/$ABI/source-list.txt"
+            test "$(find "/tmp/libutils-full/$ABI" -name '*.o' | wc -l)" -eq 27
+            for obj in "/tmp/libutils-full/$ABI"/*.o; do
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+            echo "Compiled 27 of 27 exact AOSP r1 device libutils translation units for $ABI"
+          }
+          build_libutils_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_libutils_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload complete Android 5.0 libutils target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libutils-aosp-r1-complete-target-objects-armv7-arm64
+          path: |
+            /tmp/libutils-full/armv7/
+            /tmp/libutils-full/arm64/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compile exact Android 5.0 libgccdemangle provider for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/external/gcc-demangle /tmp/gcc-demangle
+          test -s /tmp/gcc-demangle/cp-demangle.c
+          build_gccdemangle_abi() {
+            ABI="$1"
+            CC="$2"
+            ARCH="$3"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            INCLUDES="-I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DHAVE_STRING_H -DHAVE_STDLIB_H -DIN_GLIBCPP_V3 -include $CONFIG_HEADER"
+            OBJ="/tmp/libgccdemangle-$ABI.o"
+            "$CC" $FLAGS $INCLUDES -c /tmp/gcc-demangle/cp-demangle.c -o "$OBJ"
+            readelf -h "$OBJ" | grep -q "Machine:.*$ARCH"
+            nm --defined-only "$OBJ" | tee "/tmp/libgccdemangle-$ABI.exports.txt"
+            grep -q '__cxa_demangle' "/tmp/libgccdemangle-$ABI.exports.txt"
+            file "$OBJ"
+          }
+          build_gccdemangle_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          build_gccdemangle_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 libgccdemangle provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libgccdemangle-aosp-r1-target-objects-armv7-arm64
+          path: |
+            /tmp/libgccdemangle-armv7.o
+            /tmp/libgccdemangle-arm64.o
+            /tmp/libgccdemangle-armv7.exports.txt
+            /tmp/libgccdemangle-arm64.exports.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build exact Android 5.0 liblog write provider for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          AOSP_BUILD=/tmp/aosp-build
+          build_liblog_abi() {
+            ABI="$1"
+            CC="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER="$AOSP_BUILD/core/combo/include/arch/linux-arm/AndroidConfig.h"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER="$AOSP_BUILD/core/combo/include/arch/linux-arm64/AndroidConfig.h"
+            fi
+            INCLUDES="-I$CORE/include -I$CORE/liblog/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -DFAKE_LOG_DEVICE=0 -DHAVE_PTHREADS=1 -include $CONFIG_HEADER"
+            test -s "$CORE/liblog/Android.mk"
+            grep -q 'liblog_sources := logd_write.c' "$CORE/liblog/Android.mk"
+            echo "=== compiling exact AOSP r1 liblog/logd_write.c for $ABI ==="
+            "$CC" $FLAGS $INCLUDES -c "$CORE/liblog/logd_write.c" -o "/tmp/liblog-$ABI-logd_write.o"
+            readelf -h "/tmp/liblog-$ABI-logd_write.o" | grep -q "Machine:.*$ARCH"
+            nm --defined-only "/tmp/liblog-$ABI-logd_write.o" | tee "/tmp/liblog-$ABI-exports.txt"
+            nm --undefined-only "/tmp/liblog-$ABI-logd_write.o" | tee "/tmp/liblog-$ABI-imports.txt"
+            grep -q '__android_log_print' "/tmp/liblog-$ABI-exports.txt"
+            grep -q '__android_log_assert' "/tmp/liblog-$ABI-exports.txt"
+            grep -q '__android_log_write' "/tmp/liblog-$ABI-exports.txt"
+            file "/tmp/liblog-$ABI-logd_write.o"
+          }
+          build_liblog_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          build_liblog_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 liblog write provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: liblog-aosp-r1-write-provider-objects
+          path: |
+            /tmp/liblog-armv7-logd_write.o
+            /tmp/liblog-arm64-logd_write.o
+            /tmp/liblog-armv7-exports.txt
+            /tmp/liblog-arm64-exports.txt
+            /tmp/liblog-armv7-imports.txt
+            /tmp/liblog-arm64-imports.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Cross-compile libGLES_android sources for Android 5.0 ARMv7
+        run: |
+          set -euxo pipefail
+          CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          GCC_INCLUDE=$("$CXX" -print-file-name=include)
+          GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
+          SRC=/tmp/frameworks-native/opengl/libagl
+          # Android 5.0's minimal system C++ headers live in bionic, not in
+          # the standalone GCC 4.8 prebuilt. Mirror the platform build's
+          # implicit bionic/libstdc++ include path without importing host STL.
+          test -f /tmp/bionic/libstdc++/include/new
+          # The ARM target's AndroidConfig declares HAVE_SYS_UIO_H; without
+          # it log/uio.h takes its desktop fallback and redefines iovec.
+          test -f /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+          INCLUDES="-I/tmp/bionic/libstdc++/include -I$SRC -I/tmp/frameworks-native/opengl/include -I/tmp/frameworks-native/include -I/tmp/frameworks-native/include/ui -I/tmp/frameworks-native/include/gui -I/tmp/frameworks-native/include/nativebase -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/nativebase/include -I/tmp/frameworks-native/libs/arect/include -I/tmp/system-core/include -I/tmp/system-core/include/pixelflinger -I/tmp/libhardware/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/private -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv7-a -mfpu=neon -mfloat-abi=softfp -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES -fstrict-aliasing"
+          echo "=== compiler C++ include search path ==="
+          printf '' | "$CXX" -v -E -x c++ - 2>&1 | sed -n '/#include <...> search starts here:/,/End of search list./p'
+          compile_one() {
+            src="$1"
+            source="$src"
+            mode_flags="-mthumb"
+            case "$src" in
+              *.cpp.arm)
+                source="${src%.arm}"
+                mode_flags="-marm"
+                ;;
+            esac
+            test -f "$SRC/$source"
+            source_visibility="-fvisibility=hidden"
+            # egl.cpp defines the public EGL driver entry points. Compile that
+            # TU with default visibility, then restrict the DSO ABI at link.
+            if [ "$source" = "egl.cpp" ]; then
+              source_visibility="-fvisibility=default"
+            fi
+            echo "=== compiling $src from $source ($mode_flags, $source_visibility) ==="
+            if ! "$CXX" $FLAGS $source_visibility $mode_flags -include /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" $INCLUDES -x c++ -c "$SRC/$source" -o "/tmp/libagl-$src.o" >"/tmp/libagl-$src.log" 2>&1; then
+              cat "/tmp/libagl-$src.log"
+              return 1
+            fi
+            cat "/tmp/libagl-$src.log"
+            file "/tmp/libagl-$src.o"
+            readelf -h "/tmp/libagl-$src.o" | grep -E "Class:|Machine:"
+          }
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+            compile_one "$src"
+          done
+          for src in fixed_asm.S iterators.S; do
+            test -f "$SRC/$src"
+            echo "=== assembling $src ==="
+            "$CXX" -march=armv7-a -marm -mfpu=neon -mfloat-abi=softfp -fPIC $INCLUDES -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" -c "$SRC/$src" -o "/tmp/libagl-$src.o"
+            file "/tmp/libagl-$src.o"
+            readelf -h "/tmp/libagl-$src.o" | grep -E "Class:|Machine:"
+          done
+
+      - name: Cross-compile libGLES_android sources for Android 5.0 ARM64
+        run: |
+          set -euxo pipefail
+          CXX=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          GCC_INCLUDE=$("$CXX" -print-file-name=include)
+          GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
+          SRC=/tmp/frameworks-native/opengl/libagl
+          test -f /tmp/bionic/libstdc++/include/new
+          test -f /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+          INCLUDES="-I/tmp/bionic/libstdc++/include -I$SRC -I/tmp/frameworks-native/opengl/include -I/tmp/frameworks-native/include -I/tmp/frameworks-native/include/ui -I/tmp/frameworks-native/include/gui -I/tmp/frameworks-native/include/nativebase -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/nativebase/include -I/tmp/frameworks-native/libs/arect/include -I/tmp/system-core/include -I/tmp/system-core/include/pixelflinger -I/tmp/libhardware/include -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/private -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fvisibility=hidden -fno-exceptions -fno-rtti -march=armv8-a -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES"
+          compile_one() {
+            src="$1"
+            source="$src"
+            case "$src" in
+              *.cpp.arm) source="${src%.arm}" ;;
+            esac
+            test -f "$SRC/$source"
+            source_visibility="-fvisibility=hidden"
+            if [ "$source" = "egl.cpp" ]; then
+              source_visibility="-fvisibility=default"
+            fi
+            echo "=== compiling ARM64 $src from $source ($source_visibility) ==="
+            if ! "$CXX" $FLAGS $source_visibility -include /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h -DLOG_TAG='"libagl"' -isystem "$GCC_INCLUDE" -isystem "$GCC_FIXED" $INCLUDES -x c++ -c "$SRC/$source" -o "/tmp/libagl-arm64-$src.o" >"/tmp/libagl-arm64-$src.log" 2>&1; then
+              cat "/tmp/libagl-arm64-$src.log"
+              return 1
+            fi
+            cat "/tmp/libagl-arm64-$src.log"
+            file "/tmp/libagl-arm64-$src.o"
+            readelf -h "/tmp/libagl-arm64-$src.o" | grep -E "Class:|Machine:"
+          }
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+            compile_one "$src"
+          done
+
+      - name: Link libGLES_android target ELF modules
+        run: |
+          set -euxo pipefail
+          ARMV7=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          ARM64=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          ARMV7_OBJECTS=""
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+            ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-$src.o"
+          done
+          ARMV7_OBJECTS="$ARMV7_OBJECTS /tmp/libagl-fixed_asm.S.o /tmp/libagl-iterators.S.o"
+          ARM64_OBJECTS=""
+          for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+            ARM64_OBJECTS="$ARM64_OBJECTS /tmp/libagl-arm64-$src.o"
+          done
+          # Keep the exported ABI narrow: egl.cpp is compiled with default
+          # visibility so the public EGL entry points survive -fvisibility=hidden
+          # used by the rest of libagl; all non-EGL symbols stay local.
+          cat > /tmp/libagl-exports.map <<'EOF'
+          {
+            global: egl*;
+            local: *;
+          };
+          EOF
+          # Platform imports remain unresolved intentionally until the matching
+          # AOSP shared-library dependency closure is built.
+          "$ARMV7" -shared -nostdlib -Wl,-soname,libGLES_android.so -Wl,--version-script=/tmp/libagl-exports.map $ARMV7_OBJECTS -o /tmp/libGLES_android.armv7.so
+          "$ARM64" -shared -nostdlib -Wl,-soname,libGLES_android.so -Wl,--version-script=/tmp/libagl-exports.map $ARM64_OBJECTS -o /tmp/libGLES_android.arm64.so
+          for spec in "armv7:/tmp/libGLES_android.armv7.so:ARM" "arm64:/tmp/libGLES_android.arm64.so:AArch64"; do
+            IFS=: read -r abi image machine <<< "$spec"
+            test -s "$image"
+            readelf -h "$image" | grep -q "Machine:.*$machine"
+            readelf -d "$image" | grep -q "SONAME.*libGLES_android.so"
+            # Inspect both the full and dynamic symbol tables before asserting
+            # the driver ABI. This distinguishes missing code from hidden exports.
+            echo "=== $abi EGL symbols in full symbol table ==="
+            nm --defined-only "$image" | grep -E "egl(GetDisplay|GetProcAddress|Initialize)" || true
+            echo "=== $abi EGL symbols in dynamic symbol table ==="
+            readelf --dyn-syms --wide "$image" | grep -E "egl(GetDisplay|GetProcAddress|Initialize)" || true
+            # The EGL loader uses dlsym(), so these must be dynamic exports.
+            nm -D --defined-only "$image" | grep -q "eglGetDisplay"
+            nm -D --defined-only "$image" | grep -q "eglGetProcAddress"
+            nm -D --defined-only "$image" | grep -q "eglInitialize"
+            echo "=== $abi unresolved platform imports (expected before AOSP dependency link) ==="
+            nm -D --undefined-only "$image" | tee "/tmp/libGLES_android-$abi-undefined.txt"
+          done
+          file /tmp/libGLES_android.armv7.so /tmp/libGLES_android.arm64.so
+
+      - name: Upload target libGLES_android ELF link-shape artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: libgles-android-target-elf-link-smoke
+          path: |
+            /tmp/libGLES_android.armv7.so
+            /tmp/libGLES_android.arm64.so
+            /tmp/libGLES_android-armv7-undefined.txt
+            /tmp/libGLES_android-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build exact Android 5.0 libsync for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          SRC=/tmp/system-core/libsync/sync.c
+          MK=/tmp/system-core/libsync/Android.mk
+          test -s "$SRC"
+          grep -q 'LOCAL_SRC_FILES := sync.c' "$MK"
+          grep -q 'LOCAL_MODULE := libsync' "$MK"
+          build_sync_abi() {
+            ABI="$1"
+            CC="$2"
+            CXX="$3"
+            ARCH="$4"
+            CONFIG="$5"
+            GCC_INCLUDE=$("$CC" -print-file-name=include)
+            GCC_FIXED=$("$CC" -print-file-name=include-fixed)
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libm/include/arm64"
+            fi
+            INCLUDES="-I/tmp/system-core/libsync/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -include $CONFIG -include stdlib.h"
+            "$CC" $FLAGS $INCLUDES -c "$SRC" -o "/tmp/libsync-$ABI.o"
+            readelf -h "/tmp/libsync-$ABI.o" | grep -q "Machine:.*$ARCH"
+            "$CXX" -shared -nostdlib -Wl,-soname,libsync.so "/tmp/libsync-$ABI.o" -o "/tmp/libsync.$ABI.so"
+            test -s "/tmp/libsync.$ABI.so"
+            readelf -h "/tmp/libsync.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libsync.$ABI.so" | grep -q "SONAME.*libsync.so"
+            for symbol in sync_wait sync_merge sync_fence_info sync_pt_info sync_fence_info_free sw_sync_timeline_create sw_sync_timeline_inc sw_sync_fence_create; do
+              nm -D --defined-only "/tmp/libsync.$ABI.so" | grep -q " $symbol$"
+            done
+            echo "Built Android 5.0 libsync target ELF for $ABI"
+          }
+          build_sync_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+          build_sync_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+      - name: Build exact Android 5.0 libhardware for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          SRC=/tmp/libhardware/hardware.c
+          MK=/tmp/libhardware/Android.mk
+          test -s "$SRC"
+          grep -q 'LOCAL_SRC_FILES += hardware.c' "$MK"
+          grep -q 'LOCAL_MODULE:= libhardware' "$MK"
+          build_hardware_abi() {
+            ABI="$1"
+            CC="$2"
+            CXX="$3"
+            ARCH="$4"
+            CONFIG="$5"
+            GCC_INCLUDE=$("$CC" -print-file-name=include)
+            GCC_FIXED=$("$CC" -print-file-name=include-fixed)
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libm/include/arm64"
+            fi
+            INCLUDES="-I/tmp/libhardware/include -I/tmp/system-core/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/private -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DQEMU_HARDWARE -include $CONFIG"
+            "$CC" $FLAGS $INCLUDES -c "$SRC" -o "/tmp/libhardware-$ABI.o"
+            readelf -h "/tmp/libhardware-$ABI.o" | grep -q "Machine:.*$ARCH"
+            "$CXX" -shared -nostdlib -Wl,-soname,libhardware.so "/tmp/libhardware-$ABI.o" -o "/tmp/libhardware.$ABI.so"
+            test -s "/tmp/libhardware.$ABI.so"
+            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q "SONAME.*libhardware.so"
+            for symbol in hw_get_module hw_get_module_by_class; do
+              nm -D --defined-only "/tmp/libhardware.$ABI.so" | grep -q " $symbol$"
+            done
+            nm -D --undefined-only "/tmp/libhardware.$ABI.so" | tee "/tmp/libhardware-$ABI-undefined.txt"
+            echo "Built Android 5.0 libhardware target ELF for $ABI; platform imports remain for dependency closure"
+          }
+          build_hardware_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+          build_hardware_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+      - name: Close Android 5 libhardware shared-library dependencies
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          LIBDL="$BIONIC/libdl/libdl.c"
+          test -s "$LIBDL"
+          grep -q 'LOCAL_MODULE := libdl' "$BIONIC/libdl/Android.mk"
+          build_platform_deps() {
+            ABI="$1"
+            CC="$2"
+            CXX="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE=$("$CC" -print-file-name=include)
+            GCC_FIXED=$("$CC" -print-file-name=include-fixed)
+            INCLUDES="-I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            FLAGS="-Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            mkdir -p "$OUT"
+            "$CC" $FLAGS $INCLUDES -c "$LIBDL" -o "/tmp/libdl-$ABI.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libdl.so "/tmp/libdl-$ABI.o" -o "$OUT/libdl.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,liblog.so "/tmp/liblog-$ABI-logd_write.o" -o "$OUT/liblog.so"
+            for symbol in dlopen dlerror dlsym dlclose; do
+              nm -D --defined-only "$OUT/libdl.so" | grep -q " $symbol$"
+            done
+            for symbol in __android_log_print __android_log_assert __android_log_write; do
+              nm -D --defined-only "$OUT/liblog.so" | grep -q " $symbol$"
+            done
+            "$CXX" -shared -nostdlib -Wl,-soname,libhardware.so -L"$OUT" -Wl,--no-as-needed "/tmp/libhardware-$ABI.o" -lcutils -llog -ldl -o "/tmp/libhardware.$ABI.so"
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libcutils.so'
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*liblog.so'
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'NEEDED.*libdl.so'
+            nm -D --defined-only "$OUT/libcutils.so" | grep -q "property_get"
+            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
+          }
+          build_platform_deps armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_platform_deps arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+      - name: Upload Android 5 platform library target ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-5-platform-libs-armv7-arm64
+          path: |
+            /tmp/libsync.armv7.so
+            /tmp/libsync.arm64.so
+            /tmp/libhardware.armv7.so
+            /tmp/libhardware.arm64.so
+            /tmp/libhardware-armv7-undefined.txt
+            /tmp/libhardware-arm64-undefined.txt
+            /tmp/umi-platform-libs/armv7/libdl.so
+            /tmp/umi-platform-libs/arm64/libdl.so
+            /tmp/umi-platform-libs/armv7/liblog.so
+            /tmp/umi-platform-libs/arm64/liblog.so
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compile complete Android 5.0 liblog target source set for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          build_liblog_abi() {
+            ABI="$1"
+            CC="$2"
+            CXX="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/liblog/include -I$CORE/libcutils/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            CFLAGS="-Wall -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -DFAKE_LOG_DEVICE=0 -DHAVE_PTHREADS=1 -include $CONFIG"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            mkdir -p "$OUT"
+            OBJECTS=""
+            for src in logprint.c event_tag_map.c log_read.c; do
+              obj="/tmp/liblog-$ABI-${src%.c}.o"
+              "$CC" $CFLAGS $INCLUDES -c "$CORE/liblog/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            "$CXX" $CFLAGS $INCLUDES -std=gnu++11 -c "$CORE/liblog/log_time.cpp" -o "/tmp/liblog-$ABI-log_time.o"
+            OBJECTS="$OBJECTS /tmp/liblog-$ABI-log_time.o /tmp/liblog-$ABI-logd_write.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,liblog.so $OBJECTS -o "$OUT/liblog.so"
+            readelf -h "$OUT/liblog.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/liblog.so" | grep -q 'SONAME.*liblog.so'
+            for symbol in __android_log_print __android_log_assert __android_log_write android_log_formatLogLine android_log_processLogBuffer android_logger_list_read android_logger_open; do
+              nm -D --defined-only "$OUT/liblog.so" | grep -q " $symbol$"
+            done
+            nm -D --undefined-only "$OUT/liblog.so" | tee "/tmp/liblog-$ABI-undefined.txt"
+            echo "Compiled complete Android 5.0 logd-enabled liblog target source set for $ABI; external Bionic/libcutils imports remain for closure."
+          }
+          build_liblog_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_liblog_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload complete Android 5.0 liblog target ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: liblog-aosp-r1-complete-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/liblog.so
+            /tmp/umi-platform-libs/arm64/liblog.so
+            /tmp/liblog-armv7-undefined.txt
+            /tmp/liblog-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Relink Android 5.0 libcutils with AOSP static and shared liblog
+        run: |
+          set -euxo pipefail
+          relink_cutils() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            OBJECTS=()
+            for src in hashmap native_handle config_utils cpu_info load_file open_memstream strdup16to8 strdup8to16 record_stream process_name threads sched_policy iosched_policy str_parms fs multiuser socket_inaddr_any_server socket_local_client socket_local_server socket_loopback_client socket_loopback_server socket_network_client sockets android_reboot ashmem-dev debugger klog memory partition_utils properties qtaguid trace uevent; do
+              OBJECTS+=("/tmp/$src-$ABI.o")
+            done
+            if [ "$ABI" = armv7 ]; then
+              OBJECTS+=("/tmp/atomic-$ABI.o" "/tmp/memset32-$ABI.o")
+            else
+              OBJECTS+=("/tmp/android_memset-$ABI.o")
+            fi
+            LOG_OBJECTS=(
+              "/tmp/liblog-$ABI-logd_write.o"
+              "/tmp/liblog-$ABI-logprint.o"
+              "/tmp/liblog-$ABI-event_tag_map.o"
+              "/tmp/liblog-$ABI-log_read.o"
+              "/tmp/liblog-$ABI-log_time.o"
+            )
+            for obj in "${OBJECTS[@]}" "${LOG_OBJECTS[@]}"; do
+              test -s "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+            test -s "$OUT/liblog.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
+              "${OBJECTS[@]}" "${LOG_OBJECTS[@]}" \
+              -L"$OUT" -Wl,--no-as-needed -llog \
+              -o "$OUT/libcutils.so"
+            readelf -h "$OUT/libcutils.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/libcutils.so" | grep -q 'SONAME.*libcutils.so'
+            readelf -d "$OUT/libcutils.so" | grep -q 'NEEDED.*liblog.so'
+            for symbol in ashmem_create_region native_handle_create property_get property_set __android_log_print __android_log_buf_print android_logger_list_read; do
+              nm -D --defined-only "$OUT/libcutils.so" | grep -q " $symbol$"
+            done
+            ! nm -D --undefined-only "$OUT/libcutils.so" | grep -Fq ' __android_log_print'
+            ! nm -D --undefined-only "$OUT/libcutils.so" | grep -Fq ' __android_log_buf_print'
+            nm -D --undefined-only "$OUT/libcutils.so" > "/tmp/libcutils-$ABI-undefined.txt"
+            echo "Verified AOSP libcutils static-liblog exports and shared liblog dependency for $ABI"
+          }
+          relink_cutils armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          relink_cutils arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+          relink_sync() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            test -s "/tmp/libsync-$ABI.o"
+            test -s "$OUT/liblog.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libsync.so \
+              "/tmp/libsync-$ABI.o" -L"$OUT" -Wl,--no-as-needed -llog \
+              -o "/tmp/libsync.$ABI.so"
+            readelf -h "/tmp/libsync.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libsync.$ABI.so" | grep -q 'SONAME.*libsync.so'
+            readelf -d "/tmp/libsync.$ABI.so" | grep -q 'NEEDED.*liblog.so'
+            for symbol in sync_wait sync_merge sync_fence_info sync_pt_info sync_fence_info_free sw_sync_timeline_create sw_sync_timeline_inc sw_sync_fence_create; do
+              nm -D --defined-only "/tmp/libsync.$ABI.so" | grep -q " $symbol$"
+            done
+            nm -D --undefined-only "/tmp/libsync.$ABI.so" > "/tmp/libsync-$ABI-undefined.txt"
+            echo "Relinked Android 5.0 libsync with declared shared liblog dependency for $ABI"
+          }
+          relink_sync armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          relink_sync arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+          relink_hardware() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            test -s "/tmp/libhardware-$ABI.o"
+            for dep in libcutils.so liblog.so libdl.so; do
+              test -s "$OUT/$dep"
+            done
+            "$CXX" -shared -nostdlib -Wl,-soname,libhardware.so -L"$OUT" \
+              -Wl,--no-as-needed "/tmp/libhardware-$ABI.o" -lcutils -llog -ldl \
+              -o "/tmp/libhardware.$ABI.so"
+            readelf -h "/tmp/libhardware.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libhardware.$ABI.so" | grep -q 'SONAME.*libhardware.so'
+            for dep in libcutils.so liblog.so libdl.so; do
+              readelf -d "/tmp/libhardware.$ABI.so" | grep -q "NEEDED.*$dep"
+            done
+            for symbol in hw_get_module hw_get_module_by_class; do
+              nm -D --defined-only "/tmp/libhardware.$ABI.so" | grep -q " $symbol$"
+            done
+            nm -D --defined-only "$OUT/libcutils.so" | grep -q " property_get$"
+            nm -D --undefined-only "/tmp/libhardware.$ABI.so" > "/tmp/libhardware-$ABI-final-undefined.txt"
+            echo "Relinked libhardware against the corrected libcutils/liblog/libdl provider set for $ABI"
+          }
+          relink_hardware armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          relink_hardware arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload dependency-corrected Android 5.0 libcutils ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libcutils-aosp-r1-static-and-shared-liblog-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libcutils.so
+            /tmp/umi-platform-libs/arm64/libcutils.so
+            /tmp/libcutils-armv7-undefined.txt
+            /tmp/libcutils-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android 5.0 libsync shared-log dependency ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libsync-aosp-r1-liblog-dependency-armv7-arm64
+          path: |
+            /tmp/libsync.armv7.so
+            /tmp/libsync.arm64.so
+            /tmp/libsync-armv7-undefined.txt
+            /tmp/libsync-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android 5.0 libhardware corrected-provider ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libhardware-aosp-r1-corrected-provider-dependencies-armv7-arm64
+          path: |
+            /tmp/libhardware.armv7.so
+            /tmp/libhardware.arm64.so
+            /tmp/libhardware-armv7-final-undefined.txt
+            /tmp/libhardware-arm64-final-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Cross-compile exact AOSP libpixelflinger sources for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          LEGACY=/tmp/hardware-legacy
+          PIXELFLINGER_MK="$CORE/libpixelflinger/Android.mk"
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/hardware/libhardware_legacy \
+            "$LEGACY"
+          # Keep source and dependency checks aligned with the actual android-5.0.0_r1 makefile.
+          grep -Fq 'codeflinger/tinyutils/SharedBuffer.cpp' "$PIXELFLINGER_MK"
+          grep -Fq 'codeflinger/tinyutils/VectorImpl.cpp' "$PIXELFLINGER_MK"
+          grep -Fq 'LOCAL_SHARED_LIBRARIES := libcutils liblog' "$PIXELFLINGER_MK"
+          grep -Fq 'LOCAL_SHARED_LIBRARIES += libhardware_legacy' "$PIXELFLINGER_MK"
+          grep -Fq 'codeflinger/Arm64Assembler.cpp' "$PIXELFLINGER_MK"
+          COMMON_SOURCES="codeflinger/ARMAssemblerInterface.cpp codeflinger/ARMAssemblerProxy.cpp codeflinger/CodeCache.cpp codeflinger/GGLAssembler.cpp codeflinger/load_store.cpp codeflinger/blending.cpp codeflinger/texturing.cpp codeflinger/tinyutils/SharedBuffer.cpp codeflinger/tinyutils/VectorImpl.cpp fixed.cpp.arm picker.cpp.arm pixelflinger.cpp.arm trap.cpp.arm scanline.cpp.arm format.cpp clear.cpp raster.cpp buffer.cpp"
+          build_pixelflinger_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              ARCH_SOURCES="codeflinger/ARMAssembler.cpp codeflinger/disassem.c col32cb16blend.S t32cb16blend.S col32cb16blend_neon.S"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              ARCH_SOURCES="codeflinger/Arm64Assembler.cpp codeflinger/Arm64Disassembler.cpp arch-arm64/col32cb16blend.S arch-arm64/t32cb16blend.S"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            test -f "$CONFIG"
+            INCLUDES="-I$CORE/include -I$CORE/include/pixelflinger -I$CORE/libpixelflinger -I$LEGACY/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -fstrict-aliasing -fomit-frame-pointer -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            for src in $COMMON_SOURCES $ARCH_SOURCES; do
+              source="$src"
+              mode_flags=""
+              if [ "$ABI" = armv7 ]; then
+                mode_flags="-mthumb"
+              fi
+              case "$src" in
+                *.cpp.arm)
+                  source="${src%.arm}"
+                  if [ "$ABI" = armv7 ]; then
+                    mode_flags="-marm"
+                  fi
+                  ;;
+              esac
+              test -f "$CORE/libpixelflinger/$source"
+              obj="/tmp/pixelflinger-$ABI-$(echo "$src" | tr '/.' '__').o"
+              echo "=== $ABI libpixelflinger/$src (source: $source) ==="
+              case "$src" in
+                *.S)
+                  "$CXX" $ARCH_FLAGS -fPIC -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -c "$CORE/libpixelflinger/$source" -o "$obj"
+                  ;;
+                *.c)
+                  "$CXX" $FLAGS $mode_flags -include "$CONFIG" -DWITH_LIB_HARDWARE -I"$CORE/include" -I"$CORE/include/pixelflinger" -I"$LEGACY/include" -I"$BIONIC/libc/include" -I"$BIONIC/libc/kernel/uapi" -I"$BIONIC/libc/kernel/uapi/asm-generic" $ARCH_INCLUDES -x c -c "$CORE/libpixelflinger/$source" -o "$obj"
+                  ;;
+                *)
+                  "$CXX" $FLAGS $mode_flags -include "$CONFIG" -DWITH_LIB_HARDWARE $INCLUDES -x c++ -c "$CORE/libpixelflinger/$source" -o "$obj"
+                  ;;
+              esac
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+          }
+          build_pixelflinger_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_pixelflinger_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+      - name: Upload AOSP libpixelflinger target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libpixelflinger-aosp-r1-target-objects
+          path: |
+            /tmp/pixelflinger-armv7-*.o
+            /tmp/pixelflinger-arm64-*.o
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Combine AOSP software graphics into target relocatable objects
+        run: |
+          set -euxo pipefail
+          combine_graphics_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            PIXEL_OBJECTS=(/tmp/pixelflinger-"$ABI"-*.o)
+            GLES_OBJECTS=()
+            if [ "$ABI" = armv7 ]; then
+              for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+                GLES_OBJECTS+=("/tmp/libagl-$src.o")
+              done
+              GLES_OBJECTS+=(/tmp/libagl-fixed_asm.S.o /tmp/libagl-iterators.S.o)
+            else
+              for src in egl.cpp state.cpp texture.cpp Tokenizer.cpp TokenManager.cpp TextureObjectManager.cpp BufferObjectManager.cpp array.cpp.arm fp.cpp.arm light.cpp.arm matrix.cpp.arm mipmap.cpp.arm primitives.cpp.arm vertex.cpp.arm; do
+                GLES_OBJECTS+=("/tmp/libagl-arm64-$src.o")
+              done
+            fi
+            test "${#PIXEL_OBJECTS[@]}" -gt 10
+            test -s "/tmp/libETC1.$ABI.o"
+            # First combine pixelflinger itself, then combine it with libagl and
+            # ETC1. Keep this relocatable: platform runtime imports (libui,
+            # libcutils, libutils, libhardware, liblog and Bionic) are not yet
+            # closed, so emitting a shared object here would be misleading.
+            "$CXX" -nostdlib -Wl,-r "${PIXEL_OBJECTS[@]}" \
+              -o "/tmp/libpixelflinger.$ABI.combined.o"
+            "$CXX" -nostdlib -Wl,-r "${GLES_OBJECTS[@]}" \
+              "/tmp/libpixelflinger.$ABI.combined.o" "/tmp/libETC1.$ABI.o" \
+              -o "/tmp/libGLES_android.$ABI.combined.o"
+            readelf -h "/tmp/libpixelflinger.$ABI.combined.o" | grep -q "Machine:.*$ARCH"
+            readelf -h "/tmp/libGLES_android.$ABI.combined.o" | grep -q "Machine:.*$ARCH"
+            ! nm --undefined-only "/tmp/libGLES_android.$ABI.combined.o" | grep -E 'ggl[A-Za-z0-9_]*|etc1_[A-Za-z0-9_]*'
+            echo "=== $ABI remaining external imports for later AOSP runtime closure ==="
+            nm --undefined-only "/tmp/libGLES_android.$ABI.combined.o" \
+              | tee "/tmp/libGLES_android-$ABI-platform-undefined.txt"
+            echo "=== $ABI combined software renderer object ==="
+            file "/tmp/libGLES_android.$ABI.combined.o"
+          }
+          combine_graphics_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          combine_graphics_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload combined software graphics target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: lollipop-umi-combined-software-graphics
+          path: |
+            /tmp/libpixelflinger.armv7.combined.o
+            /tmp/libpixelflinger.arm64.combined.o
+            /tmp/libGLES_android.armv7.combined.o
+            /tmp/libGLES_android.arm64.combined.o
+            /tmp/libGLES_android-armv7-platform-undefined.txt
+            /tmp/libGLES_android-arm64-platform-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compare exact Lollipop and Mi 10 Binder UAPI layouts
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/kernel-uapi/linux/android
+          curl -fsSL "https://raw.githubusercontent.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/f3d39dae3253e7f8bb623eb83a146088f3174148/include/uapi/linux/android/binder.h" -o /tmp/kernel-uapi/linux/android/binder.h
+          test -s /tmp/bionic/libc/kernel/uapi/linux/binder.h
+          grep -q "BINDER_CURRENT_PROTOCOL_VERSION 8" /tmp/bionic/libc/kernel/uapi/linux/binder.h
+          grep -q "BINDER_CURRENT_PROTOCOL_VERSION 8" /tmp/kernel-uapi/linux/android/binder.h
+          COMMON="-I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi"
+          ARM_INCLUDES="$COMMON -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
+          ARM_CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          ARM_GCC_INCLUDE=$("$ARM_CXX" -print-file-name=include)
+          ARM_GCC_FIXED=$("$ARM_CXX" -print-file-name=include-fixed)
+          ARM_FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $ARM_GCC_INCLUDE -isystem $ARM_GCC_FIXED"
+          "$ARM_CXX" $ARM_FLAGS $ARM_INCLUDES -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-lollipop-armv7.o
+          "$ARM_CXX" $ARM_FLAGS $ARM_INCLUDES -I/tmp/kernel-uapi -DUMI_USE_KERNEL_BINDER -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-kernel-armv7.o
+          ARM64_INCLUDES="$COMMON -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
+          ARM64_CXX=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          ARM64_GCC_INCLUDE=$("$ARM64_CXX" -print-file-name=include)
+          ARM64_GCC_FIXED=$("$ARM64_CXX" -print-file-name=include-fixed)
+          ARM64_FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv8-a -nostdinc -isystem $ARM64_GCC_INCLUDE -isystem $ARM64_GCC_FIXED"
+          "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-lollipop-arm64.o
+          "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -I/tmp/kernel-uapi -DUMI_USE_KERNEL_BINDER -c hardware/xiaomi/umi/tests/binder_abi_probe.cpp -o /tmp/binder-kernel-arm64.o
+          file /tmp/binder-*.o
+          "$ARM_CXX" $ARM_FLAGS $ARM_INCLUDES -c hardware/xiaomi/umi/tests/binder_device_probe.cpp -o /tmp/binder-device-probe-armv7.o
+          "$ARM64_CXX" $ARM64_FLAGS $ARM64_INCLUDES -c hardware/xiaomi/umi/tests/binder_device_probe.cpp -o /tmp/binder-device-probe-arm64.o
+          readelf -h /tmp/binder-device-probe-armv7.o | grep -q "Machine:.*ARM"
+          readelf -h /tmp/binder-device-probe-arm64.o | grep -q "Machine:.*AArch64"
+          file /tmp/binder-device-probe-armv7.o /tmp/binder-device-probe-arm64.o
+          echo "Binder UAPI and runtime probe compile for ARMv7 and ARM64."
+
+      - name: Cross-compile explicit framebuffer smoke client for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          SRC=hardware/xiaomi/umi/legacy_fbdev/fbdev_smoke.cpp
+          COMMON="-I/tmp/libhardware/include -I/tmp/system-core/include"
+          ARM_INCLUDES="$COMMON -I/tmp/bionic/libc/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
+          ARM_CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          ARM_GCC_INCLUDE=$("$ARM_CXX" -print-file-name=include)
+          ARM_GCC_FIXED=$("$ARM_CXX" -print-file-name=include-fixed)
+          "$ARM_CXX" -std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem "$ARM_GCC_INCLUDE" -isystem "$ARM_GCC_FIXED" $ARM_INCLUDES -c "$SRC" -o /tmp/fbdev-smoke.armv7.o
+          readelf -h /tmp/fbdev-smoke.armv7.o | grep -q "Machine:.*ARM"
+          ARM64_INCLUDES="$COMMON -I/tmp/bionic/libc/include -I/tmp/bionic/libc/arch-arm64/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm64 -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm64"
+          ARM64_CXX=/tmp/aarch64-toolchain/bin/aarch64-linux-android-g++
+          ARM64_GCC_INCLUDE=$("$ARM64_CXX" -print-file-name=include)
+          ARM64_GCC_FIXED=$("$ARM64_CXX" -print-file-name=include-fixed)
+          "$ARM64_CXX" -std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv8-a -nostdinc -isystem "$ARM64_GCC_INCLUDE" -isystem "$ARM64_GCC_FIXED" $ARM64_INCLUDES -c "$SRC" -o /tmp/fbdev-smoke.arm64.o
+          readelf -h /tmp/fbdev-smoke.arm64.o | grep -q "Machine:.*AArch64"
+          file /tmp/fbdev-smoke.armv7.o /tmp/fbdev-smoke.arm64.o
+
+      - name: Build Android 5.0 libutils providers and aggregate libui for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          build_ui_runtime_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            test -s "$CONFIG_HEADER"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/include/utils -I$CORE/libutils/include -I$CORE/libbacktrace/include -I$CORE/libcutils/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H -include $CONFIG_HEADER"
+            PROVIDERS="RefBase SharedBuffer String8 String16 Threads Unicode Static VectorImpl"
+            for src in $PROVIDERS; do
+              test -s "$CORE/libutils/$src.cpp"
+              echo "=== exact AOSP r1 libutils/$src.cpp ($ABI) ==="
+              if ! "$CXX" $FLAGS $INCLUDES -c "$CORE/libutils/$src.cpp" -o "/tmp/libutils-$ABI-$src.o" >"/tmp/libutils-$ABI-$src.log" 2>&1; then
+                cat "/tmp/libutils-$ABI-$src.log"
+                return 1
+              fi
+              cat "/tmp/libutils-$ABI-$src.log"
+              readelf -h "/tmp/libutils-$ABI-$src.o" | grep -q "Machine:.*$ARCH"
+            done
+            UI_OBJECTS=""
+            for obj in /tmp/libui-"$ABI"-*.o; do UI_OBJECTS="$UI_OBJECTS $obj"; done
+            RUNTIME_OBJECTS=""
+            for src in $PROVIDERS; do RUNTIME_OBJECTS="$RUNTIME_OBJECTS /tmp/libutils-$ABI-$src.o"; done
+            # Keep the aggregate relocatable: libcutils, liblog, libhardware, libsync,
+            # Bionic and backtrace imports are intentionally audited at the next link stage.
+            "$CXX" -nostdlib -Wl,-r $UI_OBJECTS $RUNTIME_OBJECTS -o "/tmp/libui-$ABI-aggregate.o"
+            readelf -h "/tmp/libui-$ABI-aggregate.o" | grep -q "Machine:.*$ARCH"
+            nm -C --defined-only "/tmp/libui-$ABI-aggregate.o" > "/tmp/libui-$ABI-aggregate-exports.txt"
+            nm -C -u "/tmp/libui-$ABI-aggregate.o" > "/tmp/libui-$ABI-aggregate-undefined.txt"
+            grep -q 'android::RefBase::incStrong' "/tmp/libui-$ABI-aggregate-exports.txt"
+            grep -q 'android::Mutex::lock' "/tmp/libui-$ABI-aggregate-exports.txt"
+            grep -q 'android::String8::append' "/tmp/libui-$ABI-aggregate-exports.txt"
+            if grep -q 'android::VectorImpl::finish_vector' "/tmp/libui-$ABI-aggregate-undefined.txt"; then
+              echo "VectorImpl provider was not resolved in $ABI aggregate"
+              exit 1
+            fi
+          }
+          build_ui_runtime_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM
+          build_ui_runtime_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64
+
+      - name: Upload aggregated libui and libutils provider objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libui-libutils-aggregate-armv7-arm64
+          path: |
+            /tmp/libui-armv7-aggregate.o
+            /tmp/libui-arm64-aggregate.o
+            /tmp/libui-armv7-aggregate-exports.txt
+            /tmp/libui-arm64-aggregate-exports.txt
+            /tmp/libui-armv7-aggregate-undefined.txt
+            /tmp/libui-arm64-aggregate-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Cross-compile exact Android 5.0 libbacktrace sources for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          CORE=/tmp/system-core
+          BIONIC=/tmp/bionic
+          UNWIND=/tmp/libunwind
+          git ls-remote --exit-code https://android.googlesource.com/platform/external/libunwind refs/tags/android-5.0.0_r1
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/external/libunwind "$UNWIND"
+          test -s "$UNWIND/include/libunwind.h"
+          test -s "$UNWIND/include/libunwind-ptrace.h"
+          SOURCES="BacktraceImpl.cpp BacktraceMap.cpp BacktraceThread.cpp UnwindCurrent.cpp UnwindMap.cpp UnwindPtrace.cpp"
+          build_backtrace_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$CORE/include -I$CORE/libbacktrace/include -I$CORE/libbacktrace -I$CORE/libcutils/include -I$CORE/liblog/include -I$UNWIND/include -I/tmp/stlport/stlport -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            CXXFLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -include $CONFIG"
+            CFLAGS="-std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -include $CONFIG"
+            mkdir -p "/tmp/libbacktrace-$ABI"
+            for src in $SOURCES; do
+              obj="/tmp/libbacktrace-$ABI-${src%.cpp}.o"
+              echo "=== exact AOSP r1 libbacktrace/$src ($ABI) ==="
+              "$CXX" $CXXFLAGS $INCLUDES -c "$CORE/libbacktrace/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+            done
+            "$CC" $CFLAGS $INCLUDES -c "$CORE/libbacktrace/thread_utils.c" -o "/tmp/libbacktrace-$ABI-thread_utils.o"
+            readelf -h "/tmp/libbacktrace-$ABI-thread_utils.o" | grep -q "Machine:.*$ARCH"
+            test "$(find "/tmp" -maxdepth 1 -name "libbacktrace-$ABI-*.o" | wc -l)" -eq 7
+            file /tmp/libbacktrace-"$ABI"-*.o
+          }
+          build_backtrace_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          build_backtrace_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Build exact Android 5.0 libunwind and libunwind-ptrace for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          UNWIND=/tmp/libunwind
+          BIONIC=/tmp/bionic
+          test -s "$UNWIND/Makefile.am"
+          test -s "$UNWIND/src/Makefile.am"
+          autoreconf -fi -Wno-portability "$UNWIND"
+          build_unwind_abi() {
+            ABI="$1"
+            CC="$2"
+            ARCH="$3"
+            HOST="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            SYS_INCLUDES="-I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            BUILD_DIR="/tmp/libunwind-build-$ABI"
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include -I$CRT_DIR $ARCH_FLAGS"
+            mkdir -p "$BUILD_DIR" "/tmp/umi-platform-libs/$ABI"
+            CRTBEGIN="$BUILD_DIR/crtbegin_so.o"
+            CRTEND="$BUILD_DIR/crtend_so.o"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$CRTBEGIN"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$CRTEND"
+            test -s "$CRTBEGIN" && test -s "$CRTEND"
+            # libtool's generated link command drops LDFLAGS for this legacy
+            # libunwind release and falls back to the host CRT/libc search.
+            # Wrap only shared-link invocations so target Bionic CRT objects
+            # are used and GCC does not inject unavailable crtbegin/libc.
+            WRAPPER="$BUILD_DIR/android-cc"
+            printf '%s\n' \
+              '#!/bin/bash' \
+              "REAL_CC=\"$CC\"" \
+              "CRTBEGIN=\"$CRTBEGIN\"" \
+              "CRTEND=\"$CRTEND\"" \
+              'for arg do' \
+              '  if [ "$arg" = "-shared" ]; then' \
+              '    args=()' \
+              '    for item do' \
+              '      [ "$item" = "-lc" ] || args+=("$item")' \
+              '    done' \
+              '    exec "$REAL_CC" -nostdlib "$CRTBEGIN" "${args[@]}" "$CRTEND"' \
+              '  fi' \
+              'done' \
+              'exec "$REAL_CC" "$@"' > "$WRAPPER"
+            chmod +x "$WRAPPER"
+            test "$(head -n 1 "$WRAPPER")" = '#!/bin/bash'
+            (
+              cd "$BUILD_DIR"
+              # Cross-build against Bionic headers without a complete sysroot.
+              ac_cv_prog_cc_works=yes ac_cv_prog_cc_cross=yes \
+              "$UNWIND/configure" --host="$HOST" --enable-shared --disable-static --disable-coredump \
+                CC="$WRAPPER" \
+                CFLAGS="-O2 -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ $SYS_INCLUDES" \
+                CPPFLAGS="-I$UNWIND/include -I$UNWIND/include/tdep-$([ "$ABI" = armv7 ] && echo arm || echo aarch64) $SYS_INCLUDES" \
+                LDFLAGS="-nostdlib -shared"
+              make -C src -j2
+            )
+            LIB_DIR="$BUILD_DIR/src/.libs"
+            test -d "$LIB_DIR"
+            LIBUNWIND="$(find "$LIB_DIR" -maxdepth 1 -type f -name 'libunwind.so*' | head -n 1)"
+            LIBPTRACE="$(find "$LIB_DIR" -maxdepth 1 -type f -name 'libunwind-ptrace.so*' | head -n 1)"
+            test -n "$LIBUNWIND" && test -s "$LIBUNWIND"
+            test -n "$LIBPTRACE" && test -s "$LIBPTRACE"
+            cp "$LIBUNWIND" "/tmp/umi-platform-libs/$ABI/libunwind.so"
+            cp "$LIBPTRACE" "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so"
+            readelf -h "/tmp/umi-platform-libs/$ABI/libunwind.so" | grep -q "Machine:.*$ARCH"
+            readelf -h "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/umi-platform-libs/$ABI/libunwind.so" | grep -q 'SONAME'
+            readelf -d "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so" | grep -q 'SONAME'
+            file "/tmp/umi-platform-libs/$ABI/libunwind.so" "/tmp/umi-platform-libs/$ABI/libunwind-ptrace.so"
+          }
+          build_unwind_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM arm-linux-androideabi
+          build_unwind_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64 aarch64-linux-android
+
+      - name: Upload Android 5.0 libunwind target ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libunwind-aosp-r1-target-elf-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libunwind.so
+            /tmp/umi-platform-libs/armv7/libunwind-ptrace.so
+            /tmp/umi-platform-libs/arm64/libunwind.so
+            /tmp/umi-platform-libs/arm64/libunwind-ptrace.so
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android 5.0 libbacktrace target objects
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbacktrace-aosp-r1-target-objects-armv7-arm64
+          path: |
+            /tmp/libbacktrace-armv7-*.o
+            /tmp/libbacktrace-arm64-*.o
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build STLport and link Android 5.0 libbacktrace for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          STLPORT=/tmp/stlport
+          test -s "$STLPORT/Android.mk"
+          STLPORT_SOURCES="dll_main.cpp fstream.cpp strstream.cpp sstream.cpp ios.cpp stdio_streambuf.cpp istream.cpp ostream.cpp iostream.cpp codecvt.cpp collate.cpp ctype.cpp monetary.cpp num_get.cpp num_put.cpp num_get_float.cpp num_put_float.cpp numpunct.cpp time_facets.cpp messages.cpp locale.cpp locale_impl.cpp locale_catalog.cpp facets_byname.cpp complex.cpp complex_io.cpp complex_trig.cpp string.cpp bitset.cpp allocators.cpp"
+          build_stlport_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$STLPORT/stlport -I$BIONIC/libm/include -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            CXXFLAGS="-O2 -Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_GNU_SOURCE -fuse-cxa-atexit"
+            CFLAGS="-O2 -Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_GNU_SOURCE"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            BUILD="/tmp/stlport-build-$ABI"
+            mkdir -p "$OUT" "$BUILD"
+            OBJECTS=""
+            for src in $STLPORT_SOURCES; do
+              obj="$BUILD/${src%.cpp}.o"
+              "$CXX" $CXXFLAGS $INCLUDES -c "$STLPORT/src/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            for src in c_locale.c cxa.c; do
+              obj="$BUILD/${src%.c}.o"
+              "$CC" $CFLAGS $INCLUDES -c "$STLPORT/src/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            test "$(echo "$OBJECTS" | wc -w)" -eq 32
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include $ARCH_FLAGS"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$BUILD/crtbegin_so.o"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$BUILD/crtend_so.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libstlport.so \
+              "$BUILD/crtbegin_so.o" $OBJECTS "$BUILD/crtend_so.o" \
+              -o "$OUT/libstlport.so"
+            readelf -h "$OUT/libstlport.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/libstlport.so" | grep -q 'SONAME.*libstlport.so'
+            nm -D --defined-only "$OUT/libstlport.so" > "$BUILD/exports.txt"
+            c++filt < "$BUILD/exports.txt" | grep -q 'std::'
+            echo "Built exact AOSP r1 libstlport.so for $ABI"
+          }
+          link_backtrace_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+            fi
+            build_stlport_abi "$ABI" "$CXX" "$CC" "$ARCH"
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include -I$CRT_DIR $ARCH_FLAGS"
+            CRTBEGIN="/tmp/umi-platform-libs/$ABI/crtbegin_so.o"
+            CRTEND="/tmp/umi-platform-libs/$ABI/crtend_so.o"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$CRTBEGIN"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$CRTEND"
+            DEMANGLE="/tmp/umi-platform-libs/$ABI/libgccdemangle.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libgccdemangle.so \
+              "/tmp/libgccdemangle-$ABI.o" -o "$DEMANGLE"
+            OBJECTS=""
+            for obj in /tmp/libbacktrace-$ABI-*.o; do OBJECTS="$OBJECTS $obj"; done
+            test "$(echo "$OBJECTS" | wc -w)" -eq 7
+            OUT="/tmp/umi-platform-libs/$ABI/libbacktrace.so"
+            "$CXX" -shared -nostdlib -Wl,-soname,libbacktrace.so \
+              "$CRTBEGIN" $OBJECTS \
+              -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed \
+              -lunwind-ptrace -lunwind -lcutils -llog -ldl -lgccdemangle -lstlport \
+              "$CRTEND" -o "$OUT"
+            readelf -h "$OUT" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT" | grep -q 'SONAME.*libbacktrace.so'
+            for dep in libunwind-ptrace.so libunwind.so libcutils.so liblog.so libdl.so libgccdemangle.so libstlport.so; do
+              readelf -d "$OUT" | grep -q "NEEDED.*$dep"
+            done
+            nm -D --undefined-only "$OUT" > "/tmp/libbacktrace-$ABI-undefined.txt"
+            nm -D --defined-only "$OUT" > "/tmp/libbacktrace-$ABI-exports.txt"
+            grep -q 'Backtrace' "/tmp/libbacktrace-$ABI-exports.txt"
+            file "$OUT"
+            echo "=== $ABI remaining external imports ==="
+            cat "/tmp/libbacktrace-$ABI-undefined.txt"
+          }
+          link_backtrace_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          link_backtrace_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 libbacktrace shared ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbacktrace-aosp-r1-shared-elf-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libbacktrace.so
+            /tmp/umi-platform-libs/arm64/libbacktrace.so
+            /tmp/libbacktrace-armv7-undefined.txt
+            /tmp/libbacktrace-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Link exact Android 5.0 libutils against target providers for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          link_libutils_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+            fi
+            OBJECT_DIR="/tmp/libutils-full/$ABI"
+            test "$(find "$OBJECT_DIR" -maxdepth 1 -name '*.o' | wc -l)" -eq 27
+            OBJECTS=""
+            for obj in "$OBJECT_DIR"/*.o; do
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            OUT="/tmp/umi-platform-libs/$ABI"
+            test -s "$OUT/libbacktrace.so"
+            test -s "$OUT/libcutils.so"
+            test -s "$OUT/liblog.so"
+            test -s "$OUT/libdl.so"
+            test -s "$OUT/libstlport.so"
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include -I$CRT_DIR $ARCH_FLAGS"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "/tmp/libutils-$ABI-crtbegin_so.o"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "/tmp/libutils-$ABI-crtend_so.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libutils.so \
+              "/tmp/libutils-$ABI-crtbegin_so.o" $OBJECTS \
+              -L"$OUT" -Wl,--no-as-needed \
+              -lbacktrace -lcutils -ldl -llog -lstlport \
+              "/tmp/libutils-$ABI-crtend_so.o" \
+              -o "$OUT/libutils.so"
+            readelf -h "$OUT/libutils.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/libutils.so" | grep -q 'SONAME.*libutils.so'
+            for dep in libbacktrace.so libcutils.so libdl.so liblog.so libstlport.so; do
+              readelf -d "$OUT/libutils.so" | grep -q "NEEDED.*$dep"
+            done
+            nm -D --defined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-exports.txt"
+            nm -D --undefined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-undefined.txt"
+            for symbol in '_ZNK7android7RefBase9incStrongEPKv'; do
+              grep -q "$symbol" "/tmp/libutils-$ABI-exports.txt"
+            done
+            file "$OUT/libutils.so"
+            echo "=== $ABI libutils unresolved imports (Bionic/runtime closure remains) ==="
+            cat "/tmp/libutils-$ABI-undefined.txt"
+          }
+          link_libutils_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          link_libutils_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 libutils shared ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libutils-aosp-r1-shared-elf-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libutils.so
+            /tmp/umi-platform-libs/arm64/libutils.so
+            /tmp/libutils-armv7-exports.txt
+            /tmp/libutils-arm64-exports.txt
+            /tmp/libutils-armv7-undefined.txt
+            /tmp/libutils-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Link exact Android 5.0 libui against linked platform providers for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          link_libui_abi() {
+            ABI="$1"
+            CXX="$2"
+            ARCH="$3"
+            CC="$4"
+            ARCH_FLAGS="$5"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            CRT_DIR=/tmp/bionic/libc/arch-common/bionic
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I/tmp/bionic/libc/include -I$CRT_DIR $ARCH_FLAGS"
+            CRTBEGIN="/tmp/libui-$ABI-crtbegin_so.o"
+            CRTEND="/tmp/libui-$ABI-crtend_so.o"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$CRTBEGIN"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$CRTEND"
+            for provider in libcutils.so liblog.so libutils.so; do test -s "$OUT/$provider"; done
+            test -s "/tmp/libhardware.$ABI.so"
+            test -s "/tmp/libsync.$ABI.so"
+            UI_OBJECTS=""
+            for obj in /tmp/libui-"$ABI"-*.o; do case "$obj" in "/tmp/libui-$ABI-aggregate.o"|"$CRTBEGIN"|"$CRTEND") continue ;; esac; UI_OBJECTS="$UI_OBJECTS $obj"; done
+            test "$(echo "$UI_OBJECTS" | wc -w)" -ge 10
+            "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" "$CRTBEGIN" $UI_OBJECTS -Wl,--no-as-needed -lcutils -llog -lutils "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" "$CRTEND" -o "/tmp/libui.$ABI.so"
+            readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
+            for dependency in libcutils.so liblog.so libutils.so libhardware.so libsync.so; do readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"; done
+            nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
+            # Undefined entries are normal for a DSO: the dynamic linker resolves them
+            # from DT_NEEDED providers. Reject only Android C++ imports absent from
+            # every direct provider, not imports that libutils/libcutils legitimately export.
+            PROVIDER_EXPORTS="/tmp/libui-$ABI-provider-exports.txt"
+            ANDROID_IMPORTS="/tmp/libui-$ABI-android-imports.txt"
+            ANDROID_UNRESOLVED="/tmp/libui-$ABI-android-unresolved.txt"
+            : > "$PROVIDER_EXPORTS"
+            for provider in "$OUT/libcutils.so" "$OUT/liblog.so" "$OUT/libutils.so" "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so"; do
+              nm -D --defined-only "$provider" | awk '{print $NF}' >> "$PROVIDER_EXPORTS"
+            done
+            sort -u "$PROVIDER_EXPORTS" -o "$PROVIDER_EXPORTS"
+            nm -D --undefined-only "/tmp/libui.$ABI.so" | awk '$NF ~ /^_ZN/ {print $NF}' | sort -u > "$ANDROID_IMPORTS"
+            comm -23 "$ANDROID_IMPORTS" "$PROVIDER_EXPORTS" > "$ANDROID_UNRESOLVED"
+            if [ -s "$ANDROID_UNRESOLVED" ]; then
+              echo "Android C++ imports have no direct DT_NEEDED provider in libui ($ABI)"
+              c++filt < "$ANDROID_UNRESOLVED"
+              return 1
+            fi
+            echo "All Android C++ imports are exported by declared libui providers ($ABI)"
+            nm -D --undefined-only "/tmp/libui.$ABI.so" | tee "/tmp/libui-$ABI-dynamic-imports.txt"
+            file "/tmp/libui.$ABI.so"
+          }
+          link_libui_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ ARM /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc "-march=armv7-a -mfpu=neon -mfloat-abi=softfp -mthumb-interwork"
+          link_libui_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ AArch64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc "-march=armv8-a"
+
+      - name: Upload Android 5.0 libui shared ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libui-aosp-r1-shared-elf-armv7-arm64
+          path: |
+            /tmp/libui.armv7.so
+            /tmp/libui.arm64.so
+            /tmp/libui-armv7-dynamic-imports.txt
+            /tmp/libui-arm64-dynamic-imports.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compile-check HAL sources against Android 5.0 headers
+        working-directory: hardware/xiaomi/umi/legacy_fbdev
+        run: |
+          INCLUDES="-I. -I/tmp/libhardware/include -I/tmp/system-core/include"
+          g++ -std=gnu++11 -Wall -Wextra -Werror -fPIC $INCLUDES \
+            -c gralloc.cpp -o /tmp/gralloc.o
+          g++ -std=gnu++11 -Wall -Wextra -Werror -fPIC $INCLUDES \
+            -c fbdev_device.cpp -o /tmp/fbdev_device.o
+          g++ -std=gnu++11 -Wall -Wextra -Werror -fPIC $INCLUDES \
+            -c fbdev_blit.cpp -o /tmp/fbdev_blit.o
+          cat > /tmp/libcutils-ci-stubs.cpp <<'EOF'
+          #include <cutils/ashmem.h>
+          #include <cutils/native_handle.h>
+          extern "C" int ashmem_create_region(const char*, size_t) { return -1; }
+          extern "C" int ashmem_get_size_region(int) { return -1; }
+          extern "C" native_handle_t* native_handle_create(int, int) { return 0; }
+          extern "C" int native_handle_close(const native_handle_t*) { return 0; }
+          extern "C" int native_handle_delete(native_handle_t*) { return 0; }
+          EOF
+          g++ -std=gnu++11 -Wall -Wextra -Werror -fPIC $INCLUDES \
+            -c /tmp/libcutils-ci-stubs.cpp -o /tmp/libcutils-ci-stubs.o
+          g++ -shared -Wl,--no-undefined -pthread \
+            /tmp/gralloc.o /tmp/fbdev_device.o /tmp/fbdev_blit.o \
+            /tmp/libcutils-ci-stubs.o -o /tmp/gralloc.umi.host.so
+          file /tmp/gralloc.umi.host.so
+
+ "$GRALLOC_MK"
+          ! grep -q '^LOCAL_MODULE_PATH *:=' "$GRALLOC_MK"
+          grep -q 'include $(call all-makefiles-under, $(LOCAL_PATH))' "$GITHUB_WORKSPACE/hardware/xiaomi/umi/Android.mk"
           grep -q 'ro.umi.software_renderer=1' "$PRODUCT_MK"
           grep -q 'ro.hardware.gralloc=umi' "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
           git clone --depth 1 --branch android-5.0.0_r1 \
