@@ -326,3 +326,11 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Commit `ee52e3c766f03b7c357d18b3fe11b25d43fd9901` reduces the Lollipop display integration audit from 190 lines to 56 by removing repeated source dumps and duplicate inventory scans while retaining source-patch application and product integration assertions.
 - Commit `ea4fa809a2aec04459b0f307d2b01f1991649783` corrects the audit's Make variable matcher to accept the exact AOSP `LOCAL_MODULE:=` spelling.
 - CI #113 and #114 are the validation runs for this cleanup; their final conclusions are pending at the time of this note.
+
+## CI checkpoint #114 (2026-12-05)
+
+- GitHub Actions run [#114](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47507051137) completed successfully. The corrected exact-Lollipop display integration audit passed, including the product/software-renderer wiring and the ARM32-only SurfaceFlinger check.
+- The same run passed framebuffer geometry and gralloc-handle sanitizer tests; ARM64 and ARMv7 HAL object compilation; the focused Android 5.0 libcutils subset build and gralloc ELF link; ARMv7 and ARM64 libGLES_android source compilation and ELF link-shape/export checks; Binder UAPI comparison; and framebuffer smoke-client cross-compilation.
+- The successful GLES artifacts remain `-nostdlib` link-shape outputs with unresolved Android platform imports. They are not complete shared libraries. The limited source list also still needs reconciliation with the exact AOSP Android.mk Copybit configuration.
+- The next substantive gate is to build real Android 5.0 dependency libraries for the GLES import closure (starting with libpixelflinger, libutils, libui, libETC1, libhardware, liblog and the remaining libcutils symbols), then replace the unresolved-import smoke link with a genuine target shared-library link. Do not add duplicate audit-only CI runs or claim progress from the #114 success alone.
+- No complete AOSP build, system image, boot image, or device boot exists. No phone-side action or partition write has been performed. Overall engineering progress remains 28%; first desktop remains 0%.
