@@ -35,6 +35,25 @@ Then, only after the check passes:
    32-bit x86 host tools.
 4. Build a generic ARM64 AOSP target before attempting the Mi 10 product.
 
+## Product source integration
+
+After the exact AOSP tag has been synced, prepare the UMI product and apply its source patches with:
+
+```sh
+bash build/legacy/prepare-source.sh /path/to/aosp-5.0
+```
+
+The script copies `device/xiaomi/umi` and `hardware/xiaomi/umi`, then applies the four `frameworks/native` patches, two `frameworks/base` patches, and the Launcher2 patch. It refuses to overwrite existing device or hardware directories and recognizes patches that are already applied. It does not download the multi-gigabyte AOSP tree or start a build.
+
+Then, inside the AOSP tree:
+
+```sh
+source build/envsetup.sh
+lunch aosp_umi-eng
+```
+
+A successful `lunch` is only product-configuration validation. The complete AOSP build, kernel integration, stock boot-image inspection, and safe temporary-boot review remain separate gates.
+
 The Android 5.0 source selects bundled x86_64 host GCC with `-m64`, and also
 builds 32-bit host tools with `-m32`. A 64-bit container therefore still
 needs the 32-bit development/runtime libraries.
