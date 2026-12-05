@@ -29,7 +29,7 @@ jobs:
           set -euxo pipefail
           bash -n build/legacy/prepare-source.sh
           grep -q 'check_patch .*0003-umi-software-framebuffer-usage.patch.* true' build/legacy/prepare-source.sh
-          grep -q 'apply_patch .*0003-umi-software-framebuffer-usage.patch' build/legacy/prepare-source.sh
+          grep -Fq '"SurfaceFlinger framebuffer usage" true' build/legacy/prepare-source.sh
           grep -q 'apply_args+=(--unidiff-zero)' build/legacy/prepare-source.sh
           grep -q 'refusing to overwrite existing path' build/legacy/prepare-source.sh
           echo "Source preparation script syntax and zero-context patch handling verified."
