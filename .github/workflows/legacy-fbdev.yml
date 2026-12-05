@@ -1702,7 +1702,7 @@ jobs:
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
             INCLUDES="-I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
-            FLAGS="-O2 -std=gnu++11 -Wall -Wextra -Wunused -Werror -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast -Werror=type-limits -D_LIBC=1 -DTARGET_USES_LOGD -DANDROID_SMP=1 $ARCH_CFLAGS -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
+            FLAGS="-O2 -Wall -Wextra -Wunused -Werror -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast -Werror=type-limits -D_LIBC=1 -DTARGET_USES_LOGD -DANDROID_SMP=1 $ARCH_CFLAGS -fvisibility-inlines-hidden -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
             BUILD="/tmp/libstdcxx-build-$ABI"
             OUT="/tmp/umi-platform-libs/$ABI"
             mkdir -p "$BUILD" "$OUT"
