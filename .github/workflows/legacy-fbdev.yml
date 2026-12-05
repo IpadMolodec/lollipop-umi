@@ -417,10 +417,13 @@ jobs:
             if [ "$ABI" = armv7 ]; then
               ARCH_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp"
               ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
             else
               ARCH_FLAGS="-march=armv8-a"
               ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+              CONFIG_HEADER=/tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
             fi
+            test -s "$CONFIG_HEADER"
             test -f "$NATIVE/opengl/include/EGL/egl.h"
             INCLUDES="-I$NATIVE/opengl/include -I$BIONIC/libstdc++/include -I$NATIVE/include -I$NATIVE/include/ui -I$NATIVE/include/gui -I$NATIVE/include/nativebase -I$NATIVE/libs/ui/include -I$NATIVE/libs/gui/include -I$NATIVE/libs/nativebase/include -I$NATIVE/libs/arect/include -I$SYSTEM_CORE/include -I$SYSTEM_CORE/libsync/include -I$LIBHARDWARE/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
             FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
@@ -1037,7 +1040,7 @@ jobs:
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
             INCLUDES="-I$CORE/include -I$CORE/libutils/include -I$CORE/libbacktrace/include -I$CORE/libcutils/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
-            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H"
+            FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H -include $CONFIG_HEADER"
             PROVIDERS="RefBase SharedBuffer String8 String16 Threads Unicode Static CallStack VectorImpl"
             for src in $PROVIDERS; do
               test -s "$CORE/libutils/$src.cpp"
