@@ -392,3 +392,13 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Corrected the target compile flags to define `HAVE_SYS_UIO_H`, selecting the Bionic `sys/uio.h` interface that the Android target actually provides. The undefined-symbol report is also now demangled with `nm -C`.
 - Fix commit: `943cef82ec0518688c6baca1867791b236bb96c8`. A follow-up Actions run for this exact commit has not yet been confirmed, so the libutils/libui aggregate remains unverified.
 - No new `libui.so`, boot image, or device boot was produced. Overall engineering progress remains 28%; first desktop remains 0%.
+
+## libui/libutils aggregate checkpoint (2026-12-05, CI #163)
+
+- CI [#163](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47516159926) completed successfully: all 41 substantive workflow steps passed.
+- The new ARMv7 and ARM64 aggregate artifacts were downloaded and inspected. Both are valid relocatable ELF objects (ARM EABI / AArch64), not shared libraries.
+- The aggregate now contains the selected AOSP r1 `libui` objects and exact `libutils` provider objects. `VectorImpl::finish_vector` is defined in both outputs, so the earlier missing VectorImpl provider is resolved.
+- The symbol audit exposed remaining dependencies: `android::CallStack` (pulled by `FrameStats.cpp`), `android::Mutex` constructor variants, C++ runtime, Bionic libc/pthread, logging, hardware, and libcutils interfaces. These are not silently treated as resolved.
+- Follow-up commit `f7f7d0be28f7dd9c64254c9267cf53c6ded01c14` adjusts the libui target compile to force-include the correct ARM/ARM64 AOSP `AndroidConfig.h`, so target pthread feature configuration is consistent. It also defers `FrameStats.cpp` from the first-boot minimal display subset because it pulls in the separate CallStack/libbacktrace stack.
+- CI #164 is building this corrected minimal subset. Its outcome and symbol audit are still pending.
+- No complete `libui.so`, boot image, or device boot exists yet. Overall engineering progress remains 29%; first desktop remains 0%.
