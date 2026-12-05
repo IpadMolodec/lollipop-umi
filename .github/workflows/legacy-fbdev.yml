@@ -1785,6 +1785,8 @@ jobs:
             /tmp/umi-platform-libs/arm64/libbacktrace.so
             /tmp/umi-platform-libs/armv7/libstlport.so
             /tmp/umi-platform-libs/arm64/libstlport.so
+            /tmp/umi-platform-libs/armv7/libstdc++.so
+            /tmp/umi-platform-libs/arm64/libstdc++.so
             /tmp/umi-platform-libs/armv7/libgccdemangle.so
             /tmp/umi-platform-libs/arm64/libgccdemangle.so
             /tmp/libbacktrace-armv7-undefined.txt
