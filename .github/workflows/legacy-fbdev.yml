@@ -247,18 +247,16 @@ jobs:
               "$CC" -fPIC -march=armv8-a -c /tmp/system-core/libcutils/arch-arm64/android_memset.S -o "/tmp/android_memset-$abi.o"
               objects+=("/tmp/android_memset-$abi.o")
             fi
-            "$CC" $flags $includes -c /tmp/system-core/libcutils/ashmem-dev.c -o "/tmp/ashmem-$abi.o"
-            "$CC" $flags $includes -c /tmp/system-core/libcutils/native_handle.c -o "/tmp/native_handle-$abi.o"
-            # Property access is part of the boot-time platform ABI. Compile the
-            # device implementation (not the host environment fallback).
-            "$CC" $flags $includes -c /tmp/system-core/libcutils/properties.c -o "/tmp/properties-$abi.o"
-            # Core container/config/file helpers are commonSources in the exact
-            # Android 5.0 target module and are used by early platform services.
-            for src in hashmap config_utils load_file; do
-              "$CC" $flags $includes -c "/tmp/system-core/libcutils/$src.c" -o "/tmp/$src-$abi.o"
+            # Compile the complete Android 5.0.0_r1 target libcutils source
+            # closure from commonSources plus target-only sources. These are
+            # the exact source families declared by libutils/Android.mk, not
+            # a hand-picked gralloc-only subset.
+            for src in hashmap atomic native_handle config_utils cpu_info load_file open_memstream strdup16to8 strdup8to16 record_stream process_name threads sched_policy iosched_policy str_parms fs multiuser socket_inaddr_any_server socket_local_client socket_local_server socket_loopback_client socket_loopback_server socket_network_client sockets android_reboot ashmem-dev debugger klog memory partition_utils properties qtaguid trace uevent; do
+              test -s "/tmp/system-core/libcutils/$src.c"
+              echo "=== compiling Android 5.0 libcutils/$src.c for $abi ==="
+              "$CC" $flags -DHAVE_MEMSET16 -DHAVE_MEMSET32 $includes -I/tmp/system-core/liblog/include -c "/tmp/system-core/libcutils/$src.c" -o "/tmp/$src-$abi.o"
               objects+=("/tmp/$src-$abi.o")
             done
-            objects+=("/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o" "/tmp/properties-$abi.o")
             for obj in "${objects[@]}"; do
               readelf -h "$obj" | grep -q "Machine:"
             done
