@@ -1713,7 +1713,7 @@ jobs:
             NDK_STUB_ARCH=arm
             if [ "$ABI" = arm64 ]; then NDK_STUB_ARCH=arm64; fi
             for runtime_lib in libc.so libm.so; do
-              curl -fsSL "https://android.googlesource.com/platform/prebuilts/ndk/+/800f383/9/platforms/android-21/arch-$NDK_STUB_ARCH/usr/lib/$runtime_lib?format=TEXT" \
+              curl -fsSL "https://android.googlesource.com/platform/prebuilts/ndk/+/26ddca175e31ab3391cbc67fdb2cfbbac4fa08be/9/platforms/android-21/arch-$NDK_STUB_ARCH/usr/lib/$runtime_lib?format=TEXT" \
                 | base64 --decode > "$OUT/$runtime_lib"
               test -s "$OUT/$runtime_lib"
               readelf -d "$OUT/$runtime_lib" | grep -q "SONAME.*$runtime_lib"
