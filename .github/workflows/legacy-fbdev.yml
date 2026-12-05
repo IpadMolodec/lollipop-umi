@@ -316,7 +316,7 @@ jobs:
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
             ARCH_INCLUDE="$4"
-            INCLUDES="-I$NATIVE/opengl/libs -I$NATIVE/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libc/kernel/uapi/$ARCH_INCLUDE"
+            INCLUDES="-I$NATIVE/opengl/libs -I$NATIVE/opengl/include -I$NATIVE/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libc/kernel/uapi/$ARCH_INCLUDE"
             FLAGS="-std=gnu++11 -Wall -Wextra -Werror -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS"
             SRC="$NATIVE/opengl/libs/ETC1/etc1.cpp"
             OBJ="/tmp/libETC1.$ABI.o"
