@@ -17,6 +17,10 @@ PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := Mi 10
 PRODUCT_MANUFACTURER := Xiaomi
 
+# Optional shared dependencies are not installed just because another
+# module lists them in LOCAL_SHARED_LIBRARIES. Keep libutils' backtrace,
+# unwind, and demangler runtime chain explicit in this minimal product.
+
 # First-boot UI and the software display stack.
 # SurfaceFlinger is explicitly 32-bit in the Android 5.0.0_r1 build, so
 # libGLES_android is loaded from /system/lib/egl.
@@ -38,6 +42,10 @@ PRODUCT_PACKAGES += \
     libhardware \
     libsync \
     libutils \
+    libbacktrace \
+    libunwind \
+    libunwind-ptrace \
+    libgccdemangle \
     libcutils \
     liblog
 

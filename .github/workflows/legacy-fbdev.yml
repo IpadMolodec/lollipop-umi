@@ -155,7 +155,7 @@ jobs:
 
           # Product selection and exact Lollipop build-system architecture.
           PRODUCT_MK="$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
-          for module in Launcher2 gralloc.umi libEGL libGLESv1_CM libGLESv2 libGLES_android libGLES_trace libETC1 libpixelflinger libui libhardware libsync libutils libcutils liblog; do
+          for module in Launcher2 gralloc.umi libEGL libGLESv1_CM libGLESv2 libGLES_android libGLES_trace libETC1 libpixelflinger libui libhardware libsync libutils libbacktrace libunwind libunwind-ptrace libgccdemangle libcutils liblog; do
             grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$PRODUCT_MK"
           done
           ! grep -Eq '^[[:space:]]+(umi-fbdev-smoke|umi-binder-device-probe|umi-fbdev-probe)([[:space:]\\\\]|$)' "$PRODUCT_MK"
@@ -163,6 +163,15 @@ jobs:
           grep -q 'ro.hardware.gralloc=umi' "$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
           git clone --depth 1 --branch android-5.0.0_r1 \
             https://android.googlesource.com/platform/build /tmp/aosp-build
+          EMBEDDED_MK=/tmp/aosp-build/target/product/embedded.mk
+          # The generic embedded product already installs the common C++ runtime
+          # and base platform providers, but not these optional backtrace DSOs.
+          for module in libstdc++ libstlport libcutils liblog libdl; do
+            grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$EMBEDDED_MK"
+          done
+          for module in libbacktrace libunwind libunwind-ptrace libgccdemangle; do
+            grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$PRODUCT_MK"
+          done
           grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -Eq 'LOCAL_MODULE_RELATIVE_PATH[[:space:]]*:?=[[:space:]]*egl' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -q 'LOCAL_32_BIT_ONLY' /tmp/frameworks-native/services/surfaceflinger/Android.mk
