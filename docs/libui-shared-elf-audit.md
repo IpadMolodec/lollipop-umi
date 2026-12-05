@@ -45,6 +45,19 @@ The same CI run produced target ELFs for `libhardware`, `libsync`, `liblog`, and
 - The current `liblog.so` artifact is built from the selected `logd_write` provider object and exports the needed `__android_log_print` / `__android_log_assert` symbols. It still imports Bionic APIs. It is not the complete AOSP `liblog` target.
 - The current `libcutils.so` is a focused subset used in the HAL and library smoke links, not the complete AOSP module.
 
+
+## CI #174 provider audit: libcutils and liblog (2026-12-05)
+
+Workflow: [GitHub Actions #174](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47518762992), commit `6ea198f361fcf217f3c45834662c5248eac0bd9a`.
+
+The run compiled and smoke-linked the expanded Android 5.0.0_r1 target `libcutils` source closure for ARMv7 and ARM64, and built the complete logd-enabled `liblog` source set as separate shared ELF outputs. It verified the expected public exports, including Ashmem, Native Handle, property accessors, Android atomics, log writers, and log reader APIs.
+
+The dynamic import dump from the newly linked `libcutils.so` shows that its remaining non-platform imports are Bionic/system interfaces. It also still has unresolved `__android_log_print` and `__android_log_buf_print`. The current smoke-linked `libcutils.so` does not yet declare `DT_NEEDED: liblog.so`.
+
+This is a known mismatch with the exact AOSP r1 `libcutils/Android.mk`: its shared target uses `LOCAL_WHOLE_STATIC_LIBRARIES := libcutils liblog` and `LOCAL_SHARED_LIBRARIES := liblog`. The makefile comment explicitly says the static `liblog` inclusion is retained for compatibility with prebuilts that expect log symbols to be present in `libcutils`.
+
+**Next link-closure task:** rebuild the shared `libcutils.so` using both the full target libcutils objects and the full static liblog object set, while retaining a real `DT_NEEDED: liblog.so` dependency. Then audit the remaining imports against the Android 5.0 Bionic exports. This exact dependency correction is not yet implemented or validated.
+
 ## Next engineering gate
 
 Do not label the current set as runtime-closed. The next work is to build the actual Android 5.0 module source sets and dependency declarations for the provider libraries, then produce a coherent target library set whose DT_NEEDED graph is complete and whose undefined symbols are supplied by the correct Bionic or platform SONAME. In particular:
