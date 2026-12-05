@@ -648,14 +648,13 @@ jobs:
             PIXEL_OBJECTS=(/tmp/pixelflinger-"$ABI"-*.o)
             test "${#PIXEL_OBJECTS[@]}" -gt 10
             "$CXX" -shared -nostdlib -Wl,-soname,libpixelflinger.so \
-              "${PIXEL_OBJECTS[@]}" \
-              -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed -lcutils \
-              -o "/tmp/libpixelflinger.$ABI.so"
+              "${PIXEL_OBJECTS[@]}" -o "/tmp/libpixelflinger.$ABI.so"
             "$CXX" -shared -nostdlib -Wl,-soname,libGLES_android.so \
               -Wl,--version-script=/tmp/libagl-exports.map "${OBJECTS[@]}" \
-              -L/tmp -Wl,--no-as-needed -lpixelflinger \
-              -l:libETC1."$ABI".so -o "$GLES"
-            readelf -h "/tmp/libpixelflinger.$ABI.so" | grep -q "Machine:"
+              -L/tmp -Wl,--no-as-needed \
+              -l:libpixelflinger."$ABI".so -l:libETC1."$ABI".so -o "$GLES"
+            if [ "$ABI" = armv7 ]; then MACHINE="ARM"; else MACHINE="AArch64"; fi
+            readelf -h "/tmp/libpixelflinger.$ABI.so" | grep -q "Machine:.*$MACHINE"
             readelf -d "/tmp/libpixelflinger.$ABI.so" | grep -q "SONAME.*libpixelflinger.so"
             readelf -d "$GLES" | grep -q "NEEDED.*libpixelflinger.so"
             readelf -d "$GLES" | grep -q "NEEDED.*libETC1.so"
