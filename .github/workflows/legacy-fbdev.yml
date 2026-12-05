@@ -337,7 +337,7 @@ jobs:
           ARMV7=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
           AARCH64_CC=/tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc
           ARMV7_CC=/tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc
-          mkdir -p /tmp/umi-platform-libs
+          mkdir -p /tmp/umi-platform-libs/arm64 /tmp/umi-platform-libs/armv7
           build_cutils_subset() {
             abi="$1"
             CC="$2"
@@ -351,18 +351,18 @@ jobs:
             "$CC" $flags $includes -c /tmp/system-core/libcutils/native_handle.c -o "/tmp/native_handle-$abi.o"
             "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
               "/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o" \
-              -o "/tmp/umi-platform-libs/libcutils-$abi.so"
+              -o "/tmp/umi-platform-libs/$abi/libcutils.so"
             file "/tmp/umi-platform-libs/libcutils-$abi.so"
           }
           build_cutils_subset arm64 "$AARCH64_CC" "$AARCH64" arm64
           build_cutils_subset armv7 "$ARMV7_CC" "$ARMV7" arm
           "$AARCH64" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
-            -L/tmp/umi-platform-libs -Wl,--no-as-needed \
+            -L/tmp/umi-platform-libs/arm64 -Wl,--no-as-needed \
             /tmp/gralloc.arm64.o /tmp/fbdev_device.arm64.o \
             /tmp/fbdev_blit.arm64.o -lcutils \
             -o /tmp/gralloc.umi.arm64.so
           "$ARMV7" -shared -nostdlib -Wl,-soname,gralloc.umi.so \
-            -L/tmp/umi-platform-libs -Wl,--no-as-needed \
+            -L/tmp/umi-platform-libs/armv7 -Wl,--no-as-needed \
             /tmp/gralloc.armv7.o /tmp/fbdev_device.armv7.o \
             /tmp/fbdev_blit.armv7.o -lcutils \
             -o /tmp/gralloc.umi.armv7.so
@@ -387,8 +387,8 @@ jobs:
           path: |
             /tmp/gralloc.umi.arm64.so
             /tmp/gralloc.umi.armv7.so
-            /tmp/umi-platform-libs/libcutils-arm64.so
-            /tmp/umi-platform-libs/libcutils-armv7.so
+            /tmp/umi-platform-libs/arm64/libcutils.so
+            /tmp/umi-platform-libs/armv7/libcutils.so
           if-no-files-found: error
           retention-days: 7
 
