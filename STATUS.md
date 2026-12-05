@@ -25,7 +25,7 @@ These percentages measure completed engineering work inside each workstream, not
 **Main problem:** the display stack. Even with a working kernel and framework, Android cannot show the Launcher until Lollipop can allocate display buffers and present them through a compatible path.
 
 
-**Estimated project progress: 30%.**
+**Estimated project progress: 31%.**
 
 This is a milestone estimate for the entire port, not a claim that 20% of a working ROM exists. No bootable image has been built.
 
@@ -43,7 +43,7 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 | Первая загрузка системы | 0% |
 | Проверка работы телефона | 0% |
 
-**Общий прогресс: 30%.**
+**Общий прогресс: 31%.**
 
 ## CI #174: Android 5.0 libcutils and liblog dual-ABI source milestone (2026-12-05)
 
@@ -53,6 +53,14 @@ This is a milestone estimate for the entire port, not a claim that 20% of a work
 - Rebuilt the gralloc link against the newly expanded `libcutils.so`; the workflow completed all remaining graphics/library compilation and ELF-shape gates and uploaded the dual-ABI artifacts.
 - **Scope limitation:** this closes the selected AOSP source compilation and smoke-link gate, not the complete runtime dependency graph. The `libcutils.so` and `liblog.so` outputs still have external Bionic/platform imports; `libcutils` still needs the proper shared `liblog` dependency treatment and a symbol-provider audit. No full AOSP build, system image, boot image or device boot has been produced.
 - This is a substantive verified provider milestone. Overall project estimate advances from 29% to **30%**; first desktop remains 0%.
+
+## CI #179: libcutils and liblog dependency milestone (2026-12-05)
+
+- GitHub Actions [#179](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47519534231) completed successfully on commit `ae687c8de3d7e676c365d2e2c88d7ffe7dd1db9b`; all 47 workflow steps passed.
+- Re-linked the full selected Android 5.0.0_r1 target `libcutils` object set for ARMv7 and ARM64, including all five logd-enabled static `liblog` objects.
+- Both resulting `libcutils.so` ELFs declare SONAME `libcutils.so` and DT_NEEDED `liblog.so`. They export `__android_log_print`, `__android_log_buf_print`, `android_logger_list_read`, Ashmem, Native Handle and property APIs.
+- Downloaded artifact `libcutils-aosp-r1-static-and-shared-liblog-armv7-arm64` (ID `15932108126`) and independently inspected both ELFs. Remaining dynamic imports: 113 on ARMv7 and 112 on ARM64; these are Bionic/system interfaces and still need exact export-set validation.
+- This closes the missing static/shared log-provider edge for libcutils, but does not close the complete runtime graph or produce a bootable image. The verified dependency milestone advances overall project estimate from 30% to **31%**. First desktop remains 0%.
 
 ## Latest verified implementation change
 
