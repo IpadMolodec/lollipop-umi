@@ -56,9 +56,22 @@ The Android 5.0 `libGLES_android` makefile in the existing CI checkout declares:
 
 ## Current milestone
 
-The existing #112/#116 GLES outputs remain compile and ELF-shape smoke artifacts linked with
-`-nostdlib`, with unresolved Android imports. No complete `libGLES_android.so`, AOSP system
-image, `boot.img`, or device boot has been produced.
+GitHub Actions [#107](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47510740377)
+completed successfully with all 33 steps. It produced exact-tag ARMv7 and ARM64 target objects
+for `libpixelflinger`, the selected `libGLES_android` source set, `libETC1`, and `libui`.
+The new combined relocatable objects include pixelflinger and ETC1, and the undefined-symbol
+check confirms that no `ggl*` or `etc1_*` references remain inside the combined GLES object.
+
+Artifacts from #107:
+- `lollipop-umi-combined-software-graphics`: combined ARMv7/ARM64 relocatable objects and remaining external-import lists.
+- `libui-aosp-r1-target-objects`: ARMv7/ARM64 libui object files.
+- `libpixelflinger-aosp-r1-target-objects`: exact AOSP pixelflinger object files.
+- `libetc1-target-elf-smoke`: ETC1 target ELF and symbol reports.
+
+This is a genuine source-integration milestone, but not a final shared-library link. The
+remaining external imports still include Android platform services and Bionic/C++ runtime
+symbols. No complete `libGLES_android.so`, AOSP system image, `boot.img`, or device boot
+has been produced.
 
 ## Exact AOSP r1 module audit (CI #116)
 
