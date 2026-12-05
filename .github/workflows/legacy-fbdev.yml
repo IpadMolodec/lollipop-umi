@@ -352,7 +352,11 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libcutils.so \
               "/tmp/ashmem-$abi.o" "/tmp/native_handle-$abi.o" \
               -o "/tmp/umi-platform-libs/$abi/libcutils.so"
-            file "/tmp/umi-platform-libs/libcutils-$abi.so"
+            test -s "/tmp/umi-platform-libs/$abi/libcutils.so"
+            file "/tmp/umi-platform-libs/$abi/libcutils.so"
+            readelf -h "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "Machine:"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "ashmem_create_region"
+            nm -D --defined-only "/tmp/umi-platform-libs/$abi/libcutils.so" | grep -q "native_handle_create"
           }
           build_cutils_subset arm64 "$AARCH64_CC" "$AARCH64" arm64
           build_cutils_subset armv7 "$ARMV7_CC" "$ARMV7" arm
@@ -372,6 +376,10 @@ jobs:
           readelf -d /tmp/gralloc.umi.armv7.so | grep -q "SONAME.*gralloc.umi.so"
           readelf -d /tmp/gralloc.umi.arm64.so | grep -q "NEEDED.*libcutils.so"
           readelf -d /tmp/gralloc.umi.armv7.so | grep -q "NEEDED.*libcutils.so"
+          test -s /tmp/gralloc.umi.arm64.so
+          test -s /tmp/gralloc.umi.armv7.so
+          nm -D --undefined-only /tmp/umi-platform-libs/arm64/libcutils.so
+          nm -D --undefined-only /tmp/umi-platform-libs/armv7/libcutils.so
           ! nm -D --undefined-only /tmp/gralloc.umi.arm64.so | grep -E "ashmem_|native_handle_"
           ! nm -D --undefined-only /tmp/gralloc.umi.armv7.so | grep -E "ashmem_|native_handle_"
           echo "=== ARM64 remaining dynamic imports (Bionic/system runtime) ==="
