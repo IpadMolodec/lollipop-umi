@@ -293,3 +293,11 @@ Current overall estimate remains **28%**. The first-device boot milestone remain
 - CI #109 also passed ARMv7/ARM64 HAL compilation, the focused Android 5.0 libcutils subset link used by gralloc, Binder UAPI layout comparison, framebuffer smoke-client cross-compilation, and the host HAL compile check.
 - Artifacts: `gralloc-umi-target-elf-link-smoke` and `libgles-android-target-elf-link-smoke`. These are temporary CI artifacts, not boot images.
 - No complete AOSP build, system image, boot image, or device boot exists. No phone-side action or partition write has been performed. Overall engineering progress remains 28%; first desktop remains 0%.
+
+
+## CI consolidation and GLES source-set correction (2026-12-05)
+
+- CI #110 (run 47506676023) and #111 (run 47506686750) both stopped in the ARMv7 GLES compile step because the workflow assumed `copybit.cpp` existed under the checked-out `frameworks/native/opengl/libagl` tree; the pinned checkout did not contain that path. This was a workflow source-path error, not a compiler diagnostic in the existing libagl sources.
+- Removed the unsupported copybit source/macro addition from the standalone GLES smoke. The smoke is explicitly limited to the source files present in the pinned frameworks/native checkout; it must not be described as the complete default Android 5.0 libGLES_android configuration. The AOSP Android.mk's optional Copybit path remains an integration item to resolve against the exact source tree.
+- The correction is committed as `bfc3c056b750c8826e5e4101447a1b0596a2d741`. CI #112 (run 47506839732) was queued at the time of this update.
+- Consolidation policy: use the existing single workflow as the main validation gate; do not add one-off workflows for individual symbols or repeat checks unless a real regression requires them. No overall progress increase is justified by this harness correction.
