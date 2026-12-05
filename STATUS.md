@@ -431,3 +431,9 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - The provider audit exposed why the current artifacts are not yet a runtime-closed set: the `libcutils` artifact is a focused subset; `liblog` is only the selected write-provider object; `libsync` lacks its real dependency declaration in this smoke artifact; and the selected `libutils` providers are not the complete AOSP module.
 - Added [docs/libui-shared-elf-audit.md](docs/libui-shared-elf-audit.md) with the verified ELF properties, actual unresolved import groups, provider artifact findings, and the next dependency-closure gate.
 - No progress percentage increase: this is an import audit and planning checkpoint, not a new runtime library or boot milestone. Overall remains 29%; first desktop remains 0%.
+
+## Exact platform dependency source closure mapped (2026-12-05)
+
+- Compared the target module declarations in AOSP `platform/system/core` tag `android-5.0.0_r1` for `liblog`, `libcutils`, `libsync`, `libutils`, and `libbacktrace`.
+- Recorded the actual target source lists and declared shared/static dependencies in [docs/libui-shared-elf-audit.md](docs/libui-shared-elf-audit.md). This confirms the current CI providers are deliberately partial: `liblog` is currently only its write provider; `libcutils` is a subset; `libsync` still needs its declared `liblog` dependency; and `libutils` requires its full device source set, STLPort configuration, and the backtrace/unwind subtree.
+- No source compilation or new runtime DSO is claimed by this source audit. The next implementation should build full target providers against these exact declarations rather than growing the current hand-selected object lists blindly. Overall remains 29%; first desktop remains 0%.
