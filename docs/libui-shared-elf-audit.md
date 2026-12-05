@@ -149,3 +149,14 @@ The shared module whole-archives the static `libutils` implementation and declar
 The target makefile selects `BacktraceImpl.cpp`, `BacktraceMap.cpp`, `BacktraceThread.cpp`, `thread_utils.c`, `UnwindCurrent.cpp`, `UnwindMap.cpp`, and `UnwindPtrace.cpp`. Its target dependency declarations include `libcutils`, `libgccdemangle`, `libunwind`, and `libunwind-ptrace`. Therefore completing `libutils` faithfully also requires resolving this backtrace/unwind subtree, or making a deliberate product-level source/configuration decision that is validated against actual Lollipop usage.
 
 These makefile facts define the next implementation scope. They do not mean those modules have been compiled or linked yet.
+
+
+## CI #183: corrected libhardware provider link (2026-12-05)
+
+GitHub Actions [#183](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47520221793), commit `30a224e6fdeb7b42e47efcbe85e86afd2ab444ad`, completed successfully; all workflow steps passed.
+
+The artifact `libhardware-aosp-r1-corrected-provider-dependencies-armv7-arm64` (ID `15932149429`) was downloaded and inspected directly. Both outputs are ET_DYN shared ELFs with SONAME `libhardware.so` and the AOSP-declared direct dependencies `libcutils.so`, `liblog.so`, and `libdl.so`.
+
+The remaining dynamic imports are identical across ABIs: `__android_log_print`, `access`, `dlclose`, `dlerror`, `dlopen`, `dlsym`, `property_get`, `snprintf`, `strcmp`, and `strlcpy`. These are expected to resolve from the declared Android platform providers, but the complete runtime graph and exact Bionic export compatibility have not yet been proven. This link closes the direct provider-declaration step only; it is not a device-side HAL test.
+
+The next substantive work is to expand the currently partial `libutils` provider into the complete Android 5.0.0_r1 device source set, then link it against its actual `libbacktrace`, `libcutils`, `libdl`, and `liblog` dependencies. Preserve the existing vector-provider objects as a diagnostic baseline, not as a substitute for the full module.
