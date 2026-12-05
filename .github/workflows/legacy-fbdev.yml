@@ -1511,7 +1511,7 @@ jobs:
             fi
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-            INCLUDES="-I$CORE/include -I$CORE/libbacktrace/include -I$CORE/libbacktrace -I$CORE/libcutils/include -I$CORE/liblog/include -I$UNWIND/include -I/tmp/stlport/stlport -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            INCLUDES="-I$CORE/include -I$CORE/libbacktrace/include -I$CORE/libbacktrace -I$CORE/libcutils/include -I$CORE/liblog/include -I$UNWIND/include -I/tmp/stlport/stlport -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
             CXXFLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -include $CONFIG"
             CFLAGS="-std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D__BIONIC__ -include $CONFIG"
             mkdir -p "/tmp/libbacktrace-$ABI"
