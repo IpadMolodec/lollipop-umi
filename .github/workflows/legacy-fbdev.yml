@@ -1633,10 +1633,60 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Link Android 5.0 libbacktrace with unwind providers for ARMv7 and ARM64
+      - name: Build STLport and link Android 5.0 libbacktrace for ARMv7 and ARM64
         run: |
           set -euxo pipefail
           BIONIC=/tmp/bionic
+          STLPORT=/tmp/stlport
+          test -s "$STLPORT/Android.mk"
+          STLPORT_SOURCES="dll_main.cpp fstream.cpp strstream.cpp sstream.cpp ios.cpp stdio_streambuf.cpp istream.cpp ostream.cpp iostream.cpp codecvt.cpp collate.cpp ctype.cpp monetary.cpp num_get.cpp num_put.cpp num_get_float.cpp num_put_float.cpp numpunct.cpp time_facets.cpp messages.cpp locale.cpp locale_impl.cpp locale_catalog.cpp facets_byname.cpp complex.cpp complex_io.cpp complex_trig.cpp string.cpp bitset.cpp allocators.cpp"
+          build_stlport_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm/include -I$BIONIC/libc/kernel/uapi/asm-arm -I$BIONIC/libm/include/arm"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+              ARCH_INCLUDES="-I$BIONIC/libc/arch-arm64/include -I$BIONIC/libc/kernel/uapi/asm-arm64 -I$BIONIC/libm/include/arm64"
+            fi
+            GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+            GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+            INCLUDES="-I$STLPORT/stlport -I$BIONIC -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic $ARCH_INCLUDES"
+            CXXFLAGS="-O2 -Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_GNU_SOURCE -fuse-cxa-atexit"
+            CFLAGS="-O2 -Wall -Wextra -fPIC -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -D_GNU_SOURCE"
+            OUT="/tmp/umi-platform-libs/$ABI"
+            BUILD="/tmp/stlport-build-$ABI"
+            mkdir -p "$OUT" "$BUILD"
+            OBJECTS=""
+            for src in $STLPORT_SOURCES; do
+              obj="$BUILD/${src%.cpp}.o"
+              "$CXX" $CXXFLAGS $INCLUDES -c "$STLPORT/src/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            for src in c_locale.c cxa.c; do
+              obj="$BUILD/${src%.c}.o"
+              "$CC" $CFLAGS $INCLUDES -c "$STLPORT/src/$src" -o "$obj"
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            test "$(echo "$OBJECTS" | wc -w)" -eq 32
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include $ARCH_FLAGS"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "$BUILD/crtbegin_so.o"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "$BUILD/crtend_so.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libstlport.so \
+              "$BUILD/crtbegin_so.o" $OBJECTS "$BUILD/crtend_so.o" \
+              -o "$OUT/libstlport.so"
+            readelf -h "$OUT/libstlport.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/libstlport.so" | grep -q 'SONAME.*libstlport.so'
+            nm -D --defined-only "$OUT/libstlport.so" > "$BUILD/exports.txt"
+            grep -q '__cxa' "$BUILD/exports.txt"
+            echo "Built exact AOSP r1 libstlport.so for $ABI"
+          }
           link_backtrace_abi() {
             ABI="$1"
             CXX="$2"
@@ -1647,6 +1697,7 @@ jobs:
             else
               ARCH_FLAGS="-march=armv8-a"
             fi
+            build_stlport_abi "$ABI" "$CXX" "$CC" "$ARCH"
             GCC_INCLUDE="$("$CC" -print-file-name=include)"
             GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
             CRT_DIR="$BIONIC/libc/arch-common/bionic"
@@ -1665,11 +1716,11 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libbacktrace.so \
               "$CRTBEGIN" $OBJECTS \
               -L"/tmp/umi-platform-libs/$ABI" -Wl,--no-as-needed \
-              -lunwind-ptrace -lunwind -lcutils -llog -lgccdemangle \
+              -lunwind-ptrace -lunwind -lcutils -llog -ldl -lgccdemangle -lstlport \
               "$CRTEND" -o "$OUT"
             readelf -h "$OUT" | grep -q "Machine:.*$ARCH"
             readelf -d "$OUT" | grep -q 'SONAME.*libbacktrace.so'
-            for dep in libunwind-ptrace.so libunwind.so libcutils.so liblog.so libgccdemangle.so; do
+            for dep in libunwind-ptrace.so libunwind.so libcutils.so liblog.so libdl.so libgccdemangle.so libstlport.so; do
               readelf -d "$OUT" | grep -q "NEEDED.*$dep"
             done
             nm -D --undefined-only "$OUT" > "/tmp/libbacktrace-$ABI-undefined.txt"
@@ -1691,6 +1742,76 @@ jobs:
             /tmp/umi-platform-libs/arm64/libbacktrace.so
             /tmp/libbacktrace-armv7-undefined.txt
             /tmp/libbacktrace-arm64-undefined.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Link exact Android 5.0 libutils against target providers for ARMv7 and ARM64
+        run: |
+          set -euxo pipefail
+          BIONIC=/tmp/bionic
+          link_libutils_abi() {
+            ABI="$1"
+            CXX="$2"
+            CC="$3"
+            ARCH="$4"
+            if [ "$ABI" = armv7 ]; then
+              ARCH_FLAGS="-march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp"
+            else
+              ARCH_FLAGS="-march=armv8-a"
+            fi
+            OBJECT_DIR="/tmp/libutils-full/$ABI"
+            test "$(find "$OBJECT_DIR" -maxdepth 1 -name '*.o' | wc -l)" -eq 27
+            OBJECTS=""
+            for obj in "$OBJECT_DIR"/*.o; do
+              readelf -h "$obj" | grep -q "Machine:.*$ARCH"
+              OBJECTS="$OBJECTS $obj"
+            done
+            OUT="/tmp/umi-platform-libs/$ABI"
+            test -s "$OUT/libbacktrace.so"
+            test -s "$OUT/libcutils.so"
+            test -s "$OUT/liblog.so"
+            test -s "$OUT/libdl.so"
+            test -s "$OUT/libstlport.so"
+            GCC_INCLUDE="$("$CC" -print-file-name=include)"
+            GCC_FIXED="$("$CC" -print-file-name=include-fixed)"
+            CRT_DIR="$BIONIC/libc/arch-common/bionic"
+            CRT_FLAGS="-nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -I$BIONIC/libc/include -I$CRT_DIR $ARCH_FLAGS"
+            "$CC" $CRT_FLAGS -c "$CRT_DIR/crtbegin_so.c" -o "/tmp/libutils-$ABI-crtbegin_so.o"
+            "$CC" $CRT_FLAGS -x assembler-with-cpp -c "$CRT_DIR/crtend_so.S" -o "/tmp/libutils-$ABI-crtend_so.o"
+            "$CXX" -shared -nostdlib -Wl,-soname,libutils.so \
+              "/tmp/libutils-$ABI-crtbegin_so.o" $OBJECTS \
+              -L"$OUT" -Wl,--no-as-needed \
+              -lbacktrace -lcutils -ldl -llog -lstlport \
+              "/tmp/libutils-$ABI-crtend_so.o" \
+              -o "$OUT/libutils.so"
+            readelf -h "$OUT/libutils.so" | grep -q "Machine:.*$ARCH"
+            readelf -d "$OUT/libutils.so" | grep -q 'SONAME.*libutils.so'
+            for dep in libbacktrace.so libcutils.so libdl.so liblog.so libstlport.so; do
+              readelf -d "$OUT/libutils.so" | grep -q "NEEDED.*$dep"
+            done
+            nm -D --defined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-exports.txt"
+            nm -D --undefined-only "$OUT/libutils.so" > "/tmp/libutils-$ABI-undefined.txt"
+            for symbol in '_ZN7android7RefBase8incStrong' '_ZN7android7String86append'; do
+              grep -q "$symbol" "/tmp/libutils-$ABI-exports.txt"
+            done
+            file "$OUT/libutils.so"
+            echo "=== $ABI libutils unresolved imports (Bionic/runtime closure remains) ==="
+            cat "/tmp/libutils-$ABI-undefined.txt"
+          }
+          link_libutils_abi armv7 /tmp/armv7-toolchain/bin/arm-linux-androideabi-g++ /tmp/armv7-toolchain/bin/arm-linux-androideabi-gcc ARM
+          link_libutils_abi arm64 /tmp/aarch64-toolchain/bin/aarch64-linux-android-g++ /tmp/aarch64-toolchain/bin/aarch64-linux-android-gcc AArch64
+
+      - name: Upload Android 5.0 libutils shared ELFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: libutils-aosp-r1-shared-elf-armv7-arm64
+          path: |
+            /tmp/umi-platform-libs/armv7/libutils.so
+            /tmp/umi-platform-libs/arm64/libutils.so
+            /tmp/libutils-armv7-exports.txt
+            /tmp/libutils-arm64-exports.txt
+            /tmp/libutils-armv7-undefined.txt
+            /tmp/libutils-arm64-undefined.txt
           if-no-files-found: error
           retention-days: 14
 
