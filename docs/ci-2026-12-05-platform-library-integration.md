@@ -19,11 +19,15 @@ It then built or linked exact AOSP `android-5.0.0_r1` components for both ARMv7 
 - supporting `libcutils.so`, `liblog.so`, `libhardware.so`, `libsync.so`, `libETC1.so`, and software graphics objects
 - `libGLES_android` target ELF link-shape outputs
 - combined software graphics target objects
-- the framebuffer gralloc link-smoke artifact
+- `gralloc.umi.so` target-architecture link-smoke ELFs
 
 The final `libui.so` link audit verified its ARM machine type, SONAME, expected direct platform dependencies, and that its Android C++ imports are provided by the declared dependencies.
 
-The final HAL step compiled `gralloc.cpp`, `fbdev_device.cpp`, and `fbdev_blit.cpp` against Android 5.0 headers and linked a host-side smoke shared object with libcutils stubs.
+### Important scope of the gralloc result
+
+The workflow cross-compiled the gralloc source files for ARMv7 and ARM64 and linked `gralloc.umi.so` for both architectures. For this isolated link-shape check, it used a small purpose-built `libcutils.so` provider containing the required Ashmem/native-handle exports. It did **not** link the gralloc HAL against the complete Android 5.0 runtime closure, and it did not validate the HAL against the phone's kernel or framebuffer at runtime.
+
+The final HAL step separately compiled `gralloc.cpp`, `fbdev_device.cpp`, and `fbdev_blit.cpp` against Android 5.0 headers on the CI host, then linked a host-side smoke shared object with libcutils stubs. That confirms source/header compatibility and host link closure only; it is not an ARM target build.
 
 ## Selected artifacts
 
@@ -42,7 +46,7 @@ The workflow uploaded 22 artifacts. They expire according to the retention dates
 
 - The full AOSP product has not been parsed with `lunch aosp_umi-eng`.
 - No complete Android system image or boot image has been assembled.
-- The gralloc/HAL code was compile-checked against the target headers, but it was not run on the phone.
+- The gralloc HAL has not been linked against the complete target runtime closure or run on the phone.
 - The framebuffer path, SurfaceFlinger, Binder runtime, and Launcher2 have not been tested on-device.
 - The stock Mi 10 boot image has not yet been obtained and parsed.
 - No device partitions have been modified.
