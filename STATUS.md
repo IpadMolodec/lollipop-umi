@@ -13,9 +13,9 @@ These percentages measure completed engineering work inside each workstream, not
 | Target/device research | 85% | Exact stock boot image and several binary interfaces |
 | Device tree scaffold | 15% | BoardConfig, kernel, partitions and vendor rules are not validated |
 | Kernel compatibility | 45% | Final merged config and userspace contracts need testing |
-| Binder compatibility | 50% | Exact Lollipop headers/layout comparison and patch validation |
+| Binder compatibility | 65% | Header/layout and ioctl comparisons compile for ARMv7/ARM64; runtime /dev/binder validation remains |
 | Boot image / DTB | 20% | Stock boot.img has not been retrieved or parsed |
-| Graphics / display | 50% | gralloc/fbdev sources cross-compile to ARM64 objects; conservative CPU-only usage validation is implemented; target shared-library link, EGL/GLES, HWC and fences remain |
+| Graphics / display | 55% | gralloc links against a focused Android 5.0 libcutils subset for both ABIs; full AOSP dependency closure, EGL/GLES loader integration, HWC and fences remain |
 | Audio / camera / sensors / radio | 5% | Vendor binaries and legacy HAL compatibility unverified; deferred |
 | Build environment | 25% | Exact AOSP 5.0 ARM64 GCC 4.9 toolchain is pinned and verified; full legacy host environment and AOSP build remain untested |
 | Generic AOSP 5.0 build | 0% | No successful build yet |
@@ -80,8 +80,8 @@ See `docs/product-config-audit.md` and `docs/binder-compatibility-audit.md`.
 | Device tree and common board configuration review | 100% | Initial review complete; first Lollipop product scaffold committed |
 | Kernel baseline and selected defconfig review | 80% | Source review underway |
 | Android 5.0 build environment research | 100% | Requirements identified; environment not created |
-| Kernel/userspace compatibility | 45% | Exact Binder header/layout comparison and final sync config remain open |
-| Graphics HAL compatibility | 45% | CPU gralloc/fbdev prototype compiles to ARM64 objects; real target link, EGL/GLES and legacy HWC remain unresolved |
+| Kernel/userspace compatibility | 65% | Binder UAPI layout/ioctl comparisons passed for ARMv7/ARM64; final sync config and runtime Binder remain open |
+| Graphics HAL compatibility | 55% | gralloc target ELF link smoke passed for ARM64/ARMv7 against a focused libcutils subset; GLES target ELF link/export validation is the current gate |
 | Boot image and partition compatibility | 30% | Current common build settings identified; exact stock image metadata still unknown |
 | Graphics, camera, audio, radio and sensor HAL plan | 15% | Vendor manifest inventoried; Lollipop interface gaps mapped; binaries unverified |
 | Reproducible generic AOSP 5.0 build | 0% | Not started; product/device skeleton now exists |
@@ -257,6 +257,15 @@ Current overall estimate remains **28%**. The first-device boot milestone remain
 - The next engineering gate is to produce and validate target-linked `gralloc.umi.so` and `libGLES_android.so`, then build the minimal system image. The exact stock Global Android 10 `boot.img` is still missing, so boot-image packing and device boot remain blocked.
 - No phone test was performed and no device partition was modified. Overall engineering progress remains **28%**; first-device boot remains **0%**.
 
+
+## CI checkpoint #104–#107 (2026-12-05)
+
+- CI #104 passed. It validated the framebuffer/gralloc sanitizer tests, exact Android 5.0 header path, software-renderer patch application, SurfaceFlinger buffer audit, ARM64/ARMv7 HAL object compilation, and the focused Android 5.0 libcutils subset link used by gralloc.
+- CI #105 failed at the newly added libGLES_android target ELF link gate because the test incorrectly required an EGL loader symbol from the wrong library boundary.
+- CI #106 compiled the complete listed libagl source set for ARMv7 and ARM64, and linked both target ELF shared objects. Its verification then failed because it looked for glGetString/glClear in libGLES_android; GLES dispatch is provided through the EGL/GLES wrapper boundary, while libGLES_android is the software EGL driver.
+- Commit 71812b5 corrects the export checks to validate the software EGL driver's eglGetDisplay, eglGetProcAddress, and eglInitialize entry points. CI #107 is running this corrected check. Do not mark the software EGL target link as verified until #107 passes.
+- The gralloc link result is still a focused link smoke: exact Android 5.0 Ashmem and Native Handle sources are linked into a minimal libcutils subset, and gralloc links against it. It is not the full libcutils library or a complete AOSP dependency link.
+- No complete AOSP build, system image, boot image, or device boot exists. No phone-side action or partition write has been performed. Overall engineering progress remains 28%; first desktop remains 0%.
 
 ## Stock boot image retrieval follow-up (2026-12-05)
 
