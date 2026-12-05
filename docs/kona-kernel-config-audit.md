@@ -26,6 +26,10 @@ Reviewed inputs:
 
 ION selects `DMA_SHARED_BUFFER`. The base defconfigs do not explicitly enable the ION system heap, so `CONFIG_ION=y` alone must not be treated as proof that a usable system heap is present.
 
+## Build-path interpretation
+
+The pinned `AndroidKernel.mk` configures the output by invoking the selected `KERNEL_DEFCONFIG` directly, then running `oldconfig` only if a conditional override is appended. Its `CONFIG_ANDROID_BINDER_IPC_32BIT=y` override is limited to an ARM64 kernel with `TARGET_ARCH=arm`; it should not apply to the intended ARM64 userspace. This makes the selected base defconfig the key starting point for the normal AndroidKernel.mk path, although the exact device-selected defconfig and final generated `.config` still need to be reproduced.
+
 ## Display Makefile fragment is not a Kconfig merge
 
 The pinned tree contains `techpack/display/config/konadisp.conf`, which exports `CONFIG_SYNC_FILE=y` and several MSM DRM/SDE options. However, `techpack/display/Makefile` includes this file from the display subdirectory's Kbuild Makefile. This is not the kernel's `merge_config.sh` flow and does not prove that `CONFIG_SYNC_FILE` is present in the generated `.config` or in generated `autoconf.h`. The independent `drivers/dma-buf/Makefile` builds `sync_file.o` only when `CONFIG_SYNC_FILE` is set in the effective Kconfig configuration. Since both base defconfigs omit it and the Kconfig default is `n`, sync-file support remains unconfirmed and is likely absent unless another config stage enables it. A real merged `.config` is required to settle this.
