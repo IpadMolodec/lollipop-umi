@@ -28,16 +28,20 @@ done
 # build/target/product/languages_full.mk. Mirror the real source-tree layout
 # without modifying tracked files, then remove the temporary link on exit.
 target_link="$ROOT/build/target"
-if [[ -e "$target_link" || -L "$target_link" ]]; then
-  echo "Refusing to replace existing path: $target_link" >&2
-  exit 1
-fi
+core_link="$ROOT/build/core"
+for link in "$target_link" "$core_link"; do
+  if [[ -e "$link" || -L "$link" ]]; then
+    echo "Refusing to replace existing path: $link" >&2
+    exit 1
+  fi
+done
 ln -s "$AOSP_BUILD_DIR/target" "$target_link"
+ln -s "$AOSP_BUILD_DIR/core" "$core_link"
 
 tmpdir="$(mktemp -d)"
 cleanup() {
   rm -rf "$tmpdir"
-  rm -f "$target_link"
+  rm -f "$target_link" "$core_link"
 }
 trap cleanup EXIT
 
@@ -182,6 +186,66 @@ $(info PRODUCT_DEVICE=$(resolved_device))
 $(info PRODUCT_MODEL=$(resolved_model))
 $(info PRODUCT_PACKAGES_COUNT=$(words $(resolved_packages)))
 $(info LAUNCHER2_IN_RESOLVED_PACKAGES=yes)
+
+# Exercise AOSP r1's actual combo/select.mk twice, once for each target ABI.
+# The compiler binaries are not downloaded in this scoped resolver job, so
+# validate the resolved compiler paths and flags, not compiler execution.
+TARGET_OS := linux
+HOST_OS := linux
+HOST_PREBUILT_TAG := linux-x86
+HOST_EXECUTABLE_SUFFIX :=
+BUILD_COMBOS := $(BUILD_SYSTEM)/combo
+TARGET_OUT_INTERMEDIATE_LIBRARIES := out/target/product/umi/obj/lib
+2ND_TARGET_OUT_INTERMEDIATE_LIBRARIES := out/target/product/umi/obj_arm/lib
+TARGET_2ND_ARCH_VAR_PREFIX := 2ND_
+define select-android-config-h
+build/core/combo/include/arch/$(1)/AndroidConfig.h
+endef
+
+combo_target := TARGET_
+combo_2nd_arch_prefix :=
+include $(BUILD_SYSTEM)/combo/select.mk
+
+combo_target := TARGET_
+combo_2nd_arch_prefix := $(TARGET_2ND_ARCH_VAR_PREFIX)
+include $(BUILD_SYSTEM)/combo/select.mk
+
+expected_arm64_toolchain := prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-
+expected_arm32_toolchain := prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8/bin/arm-linux-androideabi-
+ifneq ($(TARGET_TOOLS_PREFIX),$(expected_arm64_toolchain))
+$(error AOSP r1 selected unexpected ARM64 tools prefix: "$(TARGET_TOOLS_PREFIX)")
+endif
+ifneq ($(2ND_TARGET_TOOLS_PREFIX),$(expected_arm32_toolchain))
+$(error AOSP r1 selected unexpected ARMv7 tools prefix: "$(2ND_TARGET_TOOLS_PREFIX)")
+endif
+ifneq ($(TARGET_CC),$(expected_arm64_toolchain)gcc)
+$(error AOSP r1 selected unexpected ARM64 compiler: "$(TARGET_CC)")
+endif
+ifneq ($(2ND_TARGET_CC),$(expected_arm32_toolchain)gcc)
+$(error AOSP r1 selected unexpected ARMv7 compiler: "$(2ND_TARGET_CC)")
+endif
+ifneq ($(filter -march=armv7-a,$(2ND_TARGET_GLOBAL_CFLAGS)),-march=armv7-a)
+$(error AOSP r1 did not select the expected ARMv7 baseline flags: "$(2ND_TARGET_GLOBAL_CFLAGS)")
+endif
+ifeq ($(wildcard $(android_config_h)),)
+$(error Missing ARMv7 AndroidConfig.h: "$(android_config_h)")
+endif
+ifeq ($(wildcard build/core/combo/include/arch/linux-arm64/AndroidConfig.h),)
+$(error Missing AOSP r1 ARM64 AndroidConfig.h)
+endif
+ifeq ($(wildcard build/core/combo/include/arch/linux-arm/AndroidConfig.h),)
+$(error Missing AOSP r1 ARMv7 AndroidConfig.h)
+endif
+
+$(info ARM64_TARGET_CC=$(TARGET_CC))
+$(info ARM64_TARGET_CXX=$(TARGET_CXX))
+$(info ARM64_TOOLCHAIN_ROOT=$(TARGET_TOOLCHAIN_ROOT))
+$(info ARM64_ARCH_CFLAGS=$(arch_variant_cflags))
+$(info ARM32_TARGET_CC=$(2ND_TARGET_CC))
+$(info ARM32_TARGET_CXX=$(2ND_TARGET_CXX))
+$(info ARM32_TOOLCHAIN_ROOT=$(2ND_TARGET_TOOLCHAIN_ROOT))
+$(info ARM32_ARCH_CFLAGS=$(2ND_arch_variant_cflags))
+$(info AOSP_R1_COMBO_SELECT=PASS)
 
 .PHONY: all
 all: ;
