@@ -1042,7 +1042,7 @@ jobs:
             test -s "$CONFIG_HEADER"
             GCC_INCLUDE="$("$CXX" -print-file-name=include)"
             GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-            INCLUDES="-I$CORE/include -I$CORE/libutils/include -I$CORE/libbacktrace/include -I$CORE/libcutils/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
+            INCLUDES="-I$CORE/include -I$CORE/include/utils -I$CORE/libutils/include -I$CORE/libbacktrace/include -I$CORE/libcutils/include -I$BIONIC/libstdc++/include -I$BIONIC/libc/include -I$BIONIC/libc -I$BIONIC/libc/private -I$BIONIC/libc/kernel/uapi -I$BIONIC/libc/kernel/uapi/asm-generic -I$BIONIC/libm/include $ARCH_INCLUDES"
             FLAGS="-std=gnu++11 -Wall -Wextra -Wno-literal-suffix -fPIC -fno-exceptions -fno-rtti -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED $ARCH_FLAGS -DDEBUG_REFS=0 -DHAVE_SYS_UIO_H -include $CONFIG_HEADER"
             PROVIDERS="RefBase SharedBuffer String8 String16 Threads Unicode Static CallStack VectorImpl"
             for src in $PROVIDERS; do
