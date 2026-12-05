@@ -1567,17 +1567,17 @@ jobs:
             # are used and GCC does not inject unavailable crtbegin/libc.
             WRAPPER="$BUILD_DIR/android-cc"
             cat > "$WRAPPER" <<EOF
-#!/bin/sh
-REAL_CC="$CC"
-CRTBEGIN="$CRTBEGIN"
-CRTEND="$CRTEND"
-for arg do
-  if [ "\$arg" = "-shared" ]; then
-    exec "\$REAL_CC" -nostdlib "\$CRTBEGIN" "\$@" "\$CRTEND"
-  fi
-done
-exec "\$REAL_CC" "\$@"
-EOF
+            #!/bin/sh
+            REAL_CC="$CC"
+            CRTBEGIN="$CRTBEGIN"
+            CRTEND="$CRTEND"
+            for arg do
+              if [ "\$arg" = "-shared" ]; then
+                exec "\$REAL_CC" -nostdlib "\$CRTBEGIN" "\$@" "\$CRTEND"
+              fi
+            done
+            exec "\$REAL_CC" "\$@"
+            EOF
             chmod +x "$WRAPPER"
             (
               cd "$BUILD_DIR"
