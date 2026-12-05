@@ -138,6 +138,9 @@ $(info PRODUCT_DEVICE=$(resolved_device))
 $(info PRODUCT_MODEL=$(resolved_model))
 $(info PRODUCT_PACKAGES_COUNT=$(words $(resolved_packages)))
 $(info LAUNCHER2_IN_RESOLVED_PACKAGES=yes)
+
+.PHONY: all
+all: ;
 MAKE
 
 echo "Running the Android 5.0.0_r1 product discovery/import/validation functions..."
