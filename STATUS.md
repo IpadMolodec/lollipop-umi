@@ -752,3 +752,12 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - Host workflow reruns [#47630301189](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630301189) and [#47630316957](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630316957) are validating the strengthened preflight. Their outcomes are pending at the time of this update.
 - The exact manifest tag is known, but its resolved manifest commit SHA and Repo-tool revision/checksum still need to be recorded before any full sync. Docker base-image digest/package lock also remains outstanding.
 - Full AOSP source sync and generic ARM64 build have **not** started. No `system.img`, `boot.img`, or device boot exists. First boot remains **0%**. No phone partitions have been modified.
+
+
+## Independent inspection of CI #309 artifacts (2026-12-06)
+
+- Downloaded the CI #309 artifacts for `libui.so`, `libutils.so`, and `libbacktrace.so` and inspected both ABI outputs with `file` and `readelf`.
+- Confirmed the ARMv7 outputs are ELF32 ARM EABI5 and the ARM64 outputs are ELF64 AArch64. SONAMEs match the expected library names.
+- Confirmed the direct `DT_NEEDED` entries match the dependency closure recorded in `docs/ci-2026-12-06-platform-library-link-milestone.md`.
+- This verifies architecture and dynamic-link metadata only. It does not prove runtime loading on the Mi 10, full transitive runtime closure, AOSP module installation, or bootability.
+- Strengthened host preflight and added a capacity/reproducibility gate. Current host-container rerun [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) has passed the manifest and patch audits and is building the legacy container; preflight result is still pending.
