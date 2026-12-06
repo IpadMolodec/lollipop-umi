@@ -59,9 +59,13 @@ I downloaded and inspected the published target ELF artifacts from this run:
 
 ### Scope correction
 
-The `libui.so` artifact is a **selected-source link-smoke**, not yet the complete AOSP `libui` module: the workflow compiles a bounded set of 10 `libs/ui` translation units, then links them with the selected provider libraries. Its dependency metadata and target ELF architecture are verified, but the omitted `libui` sources and complete module integration still need to be built through the real AOSP build system.
+The earlier wording "selected-source link-smoke" understated the `libui` source coverage. The exact `android-5.0.0_r1` `libs/ui/Android.mk` artifact lists exactly these 10 device translation units:
 
-Likewise, these target ELFs were assembled by a bounded cross-compilation/link harness. The API 21 `libc.so` and `libm.so` inputs are link-time stubs, not runtime files. The artifacts must not be treated as an installable `/system` tree.
+`Fence.cpp`, `FramebufferNativeWindow.cpp`, `FrameStats.cpp`, `GraphicBuffer.cpp`, `GraphicBufferAllocator.cpp`, `GraphicBufferMapper.cpp`, `PixelFormat.cpp`, `Rect.cpp`, `Region.cpp`, and `UiConfig.cpp`.
+
+The CI #259 object artifact contains all 10 objects for both ARMv7 and ARM64, and the shared ELF artifacts were linked from those objects. Thus the current `libui` output covers the **complete device source list declared by the exact AOSP r1 makefile**, not a hand-picked subset. The build is still a manually orchestrated cross-compile/link harness rather than the AOSP `build/core` module pipeline, so it does not yet prove the full product build integration.
+
+The API 21 `libc.so` and `libm.so` inputs are link-time stubs, not runtime files. The artifacts must not be treated as an installable `/system` tree.
 
 ## Next implementation gate
 
@@ -70,3 +74,8 @@ Likewise, these target ELFs were assembled by a bounded cross-compilation/link h
 3. Only after these modules and their runtime dependencies are built, return to full product parsing and the incomplete kernel/boot-image integration.
 
 No full AOSP product build or boot image has been produced. First boot remains **0%**; no phone partitions were modified.
+
+
+## Source-list reproducibility hardening
+
+After inspecting the exact-tag makefile audit and the uploaded object bundle, the workflow was changed to derive `SOURCES` directly from `/tmp/frameworks-native/libs/ui/Android.mk` and compare the parsed list against the reviewed ten-file device source set before compiling. This removes the risk that the build silently drifts away from the pinned module declaration. The updated parser is being revalidated by CI run #266.
