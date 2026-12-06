@@ -702,3 +702,12 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 
 - GitHub Actions run #34 completed successfully end-to-end after the patch fix: exact AOSP r1 manifest audit, all seven source-patch checks, pinned Ubuntu 14.04/JDK 7 container build, read-only host preflight, and official AOSP r1 ARM64/ARMv7 toolchain execution.
 - This confirms the legacy host/toolchain environment is reproducible in CI. It is still not a full AOSP platform build.
+
+
+## Latest verified target-library run (2026-12-06)
+
+- HAL/graphics CI [#259](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47626540283) completed successfully: **66/66 steps** on commit `4bc912ad75cdbbf16d94dd676647796b9b189351`.
+- The run repeated the selected Android 5.0 ARMv7/ARM64 library pipeline and uploaded linked target ELFs for `libui`, `libutils`, `libbacktrace`, `libunwind`, plus supporting libraries and object bundles.
+- Downloaded ELF artifacts were independently inspected: `libui`, `libutils`, and `libbacktrace` have the expected ELF machine/class for ARMv7 and ARM64, and their SONAME/DT_NEEDED metadata was recorded in `docs/ci-2026-12-06-platform-library-link-milestone.md`.
+- Scope note: the current `libui.so` artifact is a selected-source link-smoke built from 10 translation units, not the complete AOSP `libui` module. The workflow's selected link harness also uses API 21 `libc.so`/`libm.so` stubs for link-time modeling only. These outputs are not installable system libraries or a complete `/system` image.
+- Next implementation gate: compile the full exact-tag graphics module set, then the 32-bit-only SurfaceFlinger service and its Binder/GUI dependency closure. Full AOSP product build, boot image, and actual phone boot remain incomplete. First boot remains **0%**; no phone partitions were modified.
