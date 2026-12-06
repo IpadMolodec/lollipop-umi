@@ -45,6 +45,13 @@ if [ -r /etc/os-release ]; then
     . /etc/os-release
     printf 'Container OS: %s %s\n' "${ID:-unknown}" "${VERSION_ID:-unknown}"
 fi
+printf 'Java: '; "$JAVA_HOME/bin/java" -version 2>&1 | head -1
+printf 'Javac: '; "$JAVA_HOME/bin/javac" -version 2>&1
+printf 'Python: '; python --version 2>&1
+printf 'Make: '; make --version | head -1
+printf 'Git: '; git --version
+printf 'GCC: '; gcc --version | head -1
+printf 'G++: '; g++ --version | head -1
 
 echo 'Capacity snapshot (informational; no source sync is started):'
 df -h /work 2>/dev/null || df -h .
