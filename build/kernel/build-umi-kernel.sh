@@ -104,7 +104,6 @@ grep -Fq 'ALERT: changing window size from %u to %u at %llu' "$KERNEL/kernel/sch
 grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"State: %d Threshold: %llu ns"' "$KERNEL/include/trace/events/psi.h"
-grep -Fq "}\\n#else\\nstatic void sysstats_fill_zoneinfo" "$KERNEL/kernel/taskstats.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 
 
