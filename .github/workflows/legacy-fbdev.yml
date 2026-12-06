@@ -490,7 +490,20 @@ jobs:
           BIONIC=/tmp/bionic
           SYSTEM_CORE=/tmp/system-core
           LIBHARDWARE=/tmp/libhardware
-          SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          # Derive the compilation list from the pinned AOSP r1 Android.mk,
+          # then assert it is the reviewed complete device source set.
+          SOURCES="$(awk '
+            /^LOCAL_SRC_FILES[[:space:]]*:?=/ { in_sources=1; next }
+            in_sources && /^LOCAL_SHARED_LIBRARIES/ { exit }
+            in_sources {
+              gsub(/\\\\/, "")
+              for (i=1; i<=NF; i++) if ($i ~ /^[A-Za-z0-9_]+\\.cpp$/) print $i
+            }
+          ' "$NATIVE/libs/ui/Android.mk")"
+          EXPECTED_SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          test "$(printf '%s\\n' $SOURCES | wc -l)" -eq 10
+          diff -u <(printf '%s\\n' $EXPECTED_SOURCES | tr ' ' '\\n' | sort) <(printf '%s\\n' $SOURCES | sort)
+          echo "Exact AOSP r1 libui device source set: $SOURCES"
           build_libui_abi() {
             ABI="$1"
             CXX="$2"
