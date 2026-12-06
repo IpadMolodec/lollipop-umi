@@ -25,6 +25,16 @@ ACTUAL=$(git -C "$KERNEL" rev-parse HEAD)
     exit 1
 }
 printf 'Kernel revision: %s\n' "$ACTUAL"
+
+# The pinned vendor tree has two warnings rejected by its GCC wrapper:
+# an old-style empty parameter list and a debug printf with pid_t vs %llu.
+# Apply narrow, deterministic source fixes without weakening warning checks.
+sed -i 's/static char \*hw_item_dump()/static char *hw_item_dump(void)/' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
+sed -i 's/#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, arg)/#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, (unsigned long long)(arg))/' "$KERNEL/kernel/sched/walt.h"
+grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
+grep -Fq '(unsigned long long)(arg)' "$KERNEL/kernel/sched/walt.h"
+echo "Applied two narrow GCC 4.9 compatibility fixes."
+
 grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KERNEL/Makefile" | head -3
 
 git clone --depth 1 --branch "$TOOLCHAIN_TAG" "$TOOLCHAIN_REPO" "$TOOLCHAIN"
