@@ -239,11 +239,9 @@ jobs:
           ' "$MK" | sort -u > /tmp/surfaceflinger-r1-sources.txt
           test -s /tmp/surfaceflinger-r1-sources.txt
           while IFS= read -r src; do test -s "$SF/$src"; done < /tmp/surfaceflinger-r1-sources.txt
-          grep -Fxq 'main_surfaceflinger.cpp' <(awk '
-            /^LOCAL_SRC_FILES[[:space:]]*:?=/ { in_src=1; next }
-            in_src && /^LOCAL_SHARED_LIBRARIES/ { exit }
-            in_src { for (i=1; i<=NF; i++) if ($i ~ /^[A-Za-z0-9_./-]+\.cpp$/) print $i }
-          ' "$MK")
+          # main_surfaceflinger.cpp is a separate executable module in this
+          # Android.mk, not part of the libsurfaceflinger LOCAL_SRC_FILES list.
+          test -s "$SF/main_surfaceflinger.cpp"
           INCLUDES="-I$SF -I/tmp/frameworks-native/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/math/include -I/tmp/frameworks-native/libs/binder/include -I/tmp/system-core/include -I/tmp/libhardware/include -I/tmp/bionic/libstdc++/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm -I/tmp/libcore/include"
           CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
           GCC_INCLUDE="$("$CXX" -print-file-name=include)"
