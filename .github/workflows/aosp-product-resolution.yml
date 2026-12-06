@@ -44,10 +44,12 @@ jobs:
           grep -F 'TARGET_GCC_VERSION := 4.9' /tmp/aosp-build/core/combo/TARGET_linux-arm64.mk
           grep -F 'TARGET_GCC_VERSION := 4.8' /tmp/aosp-build/core/combo/TARGET_linux-arm.mk
 
-      - name: Install legacy JDK required by AOSP r1
+      - name: Install host JDK for make-based resolver harness (no Java compilation)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # This job only resolves make/product configuration; it does not compile Java.
+          # The separate legacy-host workflow validates the required OpenJDK 7 toolchain.
           java-version: "8"
 
       - name: Fetch exact AOSP r1 ARM cross-compilers
