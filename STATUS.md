@@ -41,6 +41,17 @@
 
 # Project status
 
+## Target ELF linkage milestone (2026-12-06)
+
+- CI [#250](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624721619) completed successfully.
+- It produced ARMv7 and ARM64 target-architecture shared ELF link-smokes for Android 5.0 `libbacktrace.so`, `libutils.so`, `libui.so`, and the UMI `gralloc.umi.so` prototype, plus `libunwind`, `libunwind-ptrace`, `libstlport`, `libstdc++`, `libgccdemangle`, `libcutils`, `liblog`, `libhardware`, and `libsync` dependency artifacts.
+- CI artifacts are available for 14 days from run #250. They are intermediate target ELFs/link-smokes and object bundles, not a complete `/system` tree. API 21 `libc.so`/`libm.so` stubs are used only for link-time dependency modeling and are explicitly excluded from device/runtime artifacts.
+- The run also checked the declared C++/unwind provider closure for `libbacktrace` and `libutils`. This remains a scoped dependency check, not a complete Bionic/runtime closure or an Android system build.
+- Follow-up CI #251 and #252 continue compiling additional exact AOSP r1 graphics/runtime sources and checking the software-display integration.
+- The Ubuntu 14.04 host container remains unvalidated. Runs #7/#8 exposed TLS and then inconsistent Trusty package-version sources; commit `07347b6` now removes inherited ESM source entries and enables the matching Trusty release, updates, and security pockets. CI #9 is the current validation attempt.
+- Full AOSP source-tree sync/build, kernel integration, boot-image assembly, and actual device boot remain incomplete. First boot remains **0%**. No phone partitions were modified.
+
+
 ## Multilib framebuffer HAL path correction (2026-12-05)
 
 - Audited the exact AOSP `android-5.0.0_r1` `core/shared_library.mk` and `core/base_rules.mk`. Shared libraries default to both ABIs; the legacy build explicitly warns against `LOCAL_MODULE_PATH` in a multiarch build and provides `LOCAL_MODULE_RELATIVE_PATH` for the ABI-specific output directories.
