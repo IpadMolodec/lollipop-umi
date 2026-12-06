@@ -226,6 +226,11 @@ jobs:
       - name: Cross-compile first 32-bit SurfaceFlinger translation units
         run: |
           set -euxo pipefail
+          git clone --depth 1 --branch android-5.0.0_r1 \\
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8 \\
+            /tmp/surfaceflinger-armv7-toolchain
+          git clone --depth 1 --branch android-5.0.0_r1 \\
+            https://android.googlesource.com/platform/bionic /tmp/surfaceflinger-bionic
           SF=/tmp/frameworks-native/services/surfaceflinger
           MK="$SF/Android.mk"
           test -s "$MK"
@@ -242,8 +247,8 @@ jobs:
           # main_surfaceflinger.cpp is a separate executable module in this
           # Android.mk, not part of the libsurfaceflinger LOCAL_SRC_FILES list.
           test -s "$SF/main_surfaceflinger.cpp"
-          INCLUDES="-I$SF -I/tmp/frameworks-native/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/math/include -I/tmp/frameworks-native/libs/binder/include -I/tmp/system-core/include -I/tmp/libhardware/include -I/tmp/bionic/libstdc++/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm -I/tmp/libcore/include"
-          CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          INCLUDES="-I$SF -I/tmp/frameworks-native/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/math/include -I/tmp/frameworks-native/libs/binder/include -I/tmp/system-core/include -I/tmp/libhardware/include -I/tmp/surfaceflinger-bionic/libstdc++/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm -I/tmp/libcore/include"
+          CXX=/tmp/surfaceflinger-armv7-toolchain/bin/arm-linux-androideabi-g++
           GCC_INCLUDE="$("$CXX" -print-file-name=include)"
           GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
           FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -DANDROID -D__ANDROID__ -DLOG_TAG=\\\"SurfaceFlinger\\\""
