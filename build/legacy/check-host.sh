@@ -24,18 +24,20 @@ uname -m
     fail=1
 }
 
-check 'Java runtime available' sh -c 'command -v java'
+check 'Java 7 runtime available' sh -c 'java -version 2>&1 | grep -E "version \"1\.7\."'
+check 'JDK compiler available' sh -c 'command -v javac'
+check 'JDK tools.jar available' sh -c 'test -f "$JAVA_HOME/lib/tools.jar"'
 check 'Python 2 available' sh -c 'python --version 2>&1 | grep -E "^Python 2\."'
 check 'GNU make available' sh -c 'make --version | head -1 | grep "GNU Make"'
 check 'C compiler available' sh -c 'command -v gcc'
 check 'C++ compiler available' sh -c 'command -v g++'
 check '32-bit compiler support' sh -c 'printf "int main(void){return 0;}\n" | gcc -m32 -x c - -o /tmp/lollipop-umi-m32-check && /tmp/lollipop-umi-m32-check; r=$?; rm -f /tmp/lollipop-umi-m32-check; exit $r'
-check 'Docker is not required inside container' sh -c 'test -r /etc/os-release'
+check 'Container OS metadata available' sh -c 'test -r /etc/os-release'
 
 if [ "$fail" -ne 0 ]; then
     echo 'Host validation failed. Do not start an AOSP source sync/build.'
     exit 1
 fi
 
-echo 'Basic host checks passed. This does NOT prove that android-5.0.0_r1 builds.'
-echo 'Next: test the exact bundled prebuilts and build a generic ARM64 target.'
+echo 'Legacy host preflight passed. This does NOT prove that android-5.0.0_r1 builds.'
+echo 'Next: validate the pinned AOSP prebuilts, then build an unmodified generic ARM64 target.'
