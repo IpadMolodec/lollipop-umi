@@ -25,8 +25,8 @@ uname -m
 }
 
 check 'Java 7 runtime available' sh -c 'java -version 2>&1 | grep -E "version \"1\.7\."'
-check 'JDK compiler available' sh -c 'command -v javac'
-check 'JDK tools.jar available' sh -c 'test -f "$JAVA_HOME/lib/tools.jar"'
+check 'Java compiler is version 7' sh -c 'javac -version 2>&1 | grep -E "^javac 1\\.7\\."'
+check 'JDK tools.jar available' sh -c 'test -n "$JAVA_HOME" && test -f "$JAVA_HOME/lib/tools.jar"'
 check 'Python 2 available' sh -c 'python --version 2>&1 | grep -E "^Python 2\."'
 check 'GNU make available' sh -c 'make --version | head -1 | grep "GNU Make"'
 check 'C compiler available' sh -c 'command -v gcc'
