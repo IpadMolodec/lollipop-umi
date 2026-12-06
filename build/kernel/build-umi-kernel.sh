@@ -66,6 +66,9 @@ patches = [
     ("kernel/sched/walt.c",
      '"ALERT: changing window size from %u to %u at %lu\\n",\n\t\t\t\t\tsched_ravg_window,\n\t\t\t\t\tnew_sched_ravg_window,\n\t\t\t\t\tsched_ravg_window_change_time);',
      '"ALERT: changing window size from %u to %u at %llu\\n",\n\t\t\t\t\tsched_ravg_window,\n\t\t\t\t\tnew_sched_ravg_window,\n\t\t\t\t\t(unsigned long long)sched_ravg_window_change_time);'),
+    ("kernel/taskstats.c",
+     "}\n#elif\nstatic void sysstats_fill_zoneinfo",
+     "}\n#else\nstatic void sysstats_fill_zoneinfo"),
     ("include/trace/events/psi.h",
      '"State: %d Threshold: %#llu ns"',
      '"State: %d Threshold: %llu ns"'),
@@ -101,6 +104,7 @@ grep -Fq 'ALERT: changing window size from %u to %u at %llu' "$KERNEL/kernel/sch
 grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"State: %d Threshold: %llu ns"' "$KERNEL/include/trace/events/psi.h"
+grep -Fq "}\\n#else\\nstatic void sysstats_fill_zoneinfo" "$KERNEL/kernel/taskstats.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 
 
