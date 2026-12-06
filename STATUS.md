@@ -697,3 +697,8 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - GitHub Actions run #34, commit `4bc912ad75cdbbf16d94dd676647796b9b189351`, completed the exact-source patch-validation step successfully: **all seven local patches apply** to the official manifest-pinned Android 5.0.0_r1 revisions.
 - The check fetches only `frameworks/native`, `frameworks/base`, and `packages/apps/Launcher2`; it does not sync or build the complete AOSP tree.
 - This is a meaningful source-compatibility milestone, but it does not yet prove a full platform build, boot image creation, or device boot.
+
+### Legacy host and toolchain verification (2026-12-06)
+
+- GitHub Actions run #34 completed successfully end-to-end after the patch fix: exact AOSP r1 manifest audit, all seven source-patch checks, pinned Ubuntu 14.04/JDK 7 container build, read-only host preflight, and official AOSP r1 ARM64/ARMv7 toolchain execution.
+- This confirms the legacy host/toolchain environment is reproducible in CI. It is still not a full AOSP platform build.
