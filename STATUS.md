@@ -672,3 +672,12 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 
 - Tightened the host preflight once more: it now checks that both `java` and `javac` are specifically Java 7 and that `JAVA_HOME` is set to a JDK containing `lib/tools.jar`. This avoids a false pass from a Java runtime without the matching compiler.
 - CI run [#248](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624323947) was observed running on the branch. Its long graphics/library checks were still in progress at the time of this note; they do not execute the legacy Docker build or full AOSP source build, so they cannot establish those milestones.
+
+## Exact Android 5.0 legacy host and toolchain validation (2026-12-06)
+
+- CI [#24](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47626027769) completed successfully on commit `904db847138ba498b4e9ac4140efa006d4b5be59`; all workflow steps passed.
+- The workflow audited the required project pins in the exact `android-5.0.0_r1` manifest, built the pinned Ubuntu 14.04 Trusty / OpenJDK 7 container, and passed the read-only legacy host preflight.
+- It then executed the pinned Android 5.0 ARM64 GCC 4.9 and ARMv7 GCC 4.8 toolchains inside that Trusty container. Both target compiler checks passed.
+- This confirms a reproducible legacy host environment and working official target compilers. It does not mean the complete AOSP source tree has been synced or built, and it does not produce a system image or boot image.
+- Next gate: fetch a bounded set of exact manifest-pinned AOSP projects and establish a practical source/build workspace. Do not start a full source sync on the undersized hosted runner.
+- Full AOSP product build, boot image assembly, and temporary boot on Mi 10 remain incomplete. First boot remains **0%**; no phone partitions have been modified.
