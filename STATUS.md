@@ -630,3 +630,7 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - These are source changes only. The legacy Docker image has not yet been built, the revised preflight has not yet run inside it, and no full AOSP checkout/build has been attempted.
 - Current concrete blocker: the repository has no verified x86_64 legacy build host with sufficient disk/RAM for both a complete AOSP 5.0 checkout and its output directory. Do not launch a full sync in a small GitHub-hosted runner or on the ARM64 phone.
 - No image or boot artifact exists. No phone-side operation or partition write has been performed.
+
+
+- Tightened the host preflight once more: it now checks that both `java` and `javac` are specifically Java 7 and that `JAVA_HOME` is set to a JDK containing `lib/tools.jar`. This avoids a false pass from a Java runtime without the matching compiler.
+- CI run [#248](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624323947) was observed running on the branch. Its long graphics/library checks were still in progress at the time of this note; they do not execute the legacy Docker build or full AOSP source build, so they cannot establish those milestones.
