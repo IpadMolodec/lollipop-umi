@@ -62,9 +62,10 @@ for path, before, after in patches:
     full = os.path.join(root, path)
     data = open(full, "r").read()
     count = data.count(before)
-    if count != 1:
-        raise SystemExit("Expected exactly one patch target in %s, found %d" % (path, count))
-    data = data.replace(before, after, 1)
+    expected = 2 if path == "kernel/sched/walt.c" and before.startswith("\t\t\t\tp->ravg.") else 1
+    if count != expected:
+        raise SystemExit("Expected %d patch targets in %s, found %d" % (expected, path, count))
+    data = data.replace(before, after)
     open(full, "w").write(data)
 print("Applied four narrow GCC 4.9 source compatibility fixes.")
 PY
