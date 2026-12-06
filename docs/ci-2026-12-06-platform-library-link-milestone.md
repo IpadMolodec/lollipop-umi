@@ -41,3 +41,32 @@ Therefore the repository must not hard-code header version, offsets, or DTB plac
 - Boot image: not built.
 - Actual Mi 10 boot: not attempted.
 - No phone partitions were modified.
+
+
+## Repeat validation: CI #259
+
+Workflow run: [#259](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47626540283)  
+Tested commit: `4bc912ad75cdbbf16d94dd676647796b9b189351`
+
+The expanded HAL/graphics workflow completed successfully: **66/66 steps**. It repeated and extended the selected-library pipeline, including the target-ABI builds for `libpixelflinger`, `libGLES_android` relocatable integration, `libunwind`, `libbacktrace`, `libutils`, and the selected `libui` source set.
+
+I downloaded and inspected the published target ELF artifacts from this run:
+
+- `libui.armv7.so`: ELF32 / ARM / EABI5; `libui.arm64.so`: ELF64 / AArch64. Both report SONAME `libui.so`.
+- Both `libui` artifacts declare direct dependencies on `libcutils.so`, `liblog.so`, `libutils.so`, `libhardware.so`, `libsync.so`, `libstdc++.so`, `libc.so`, and `libm.so`.
+- `libutils.so` was produced for both ABIs and declares `libbacktrace.so`, `libcutils.so`, `libdl.so`, `liblog.so`, `libstlport.so`, `libstdc++.so`, `libc.so`, and `libm.so`.
+- `libbacktrace.so` was produced for both ABIs and declares `libunwind-ptrace.so`, `libunwind.so`, `libcutils.so`, `libdl.so`, `libgccdemangle.so`, `libstlport.so`, `libstdc++.so`, `libc.so`, and `libm.so`.
+
+### Scope correction
+
+The `libui.so` artifact is a **selected-source link-smoke**, not yet the complete AOSP `libui` module: the workflow compiles a bounded set of 10 `libs/ui` translation units, then links them with the selected provider libraries. Its dependency metadata and target ELF architecture are verified, but the omitted `libui` sources and complete module integration still need to be built through the real AOSP build system.
+
+Likewise, these target ELFs were assembled by a bounded cross-compilation/link harness. The API 21 `libc.so` and `libm.so` inputs are link-time stubs, not runtime files. The artifacts must not be treated as an installable `/system` tree.
+
+## Next implementation gate
+
+1. Complete the remaining first-boot graphics dependency closure: full AOSP `libui` module, `libpixelflinger.so`, `libEGL.so`, and the GLES module set, using exact `android-5.0.0_r1` source declarations.
+2. Build the first required service path, beginning with the exact AOSP r1 32-bit-only SurfaceFlinger source/module and its Binder/GUI dependencies.
+3. Only after these modules and their runtime dependencies are built, return to full product parsing and the incomplete kernel/boot-image integration.
+
+No full AOSP product build or boot image has been produced. First boot remains **0%**; no phone partitions were modified.
