@@ -251,7 +251,7 @@ jobs:
           CXX=/tmp/surfaceflinger-armv7-toolchain/bin/arm-linux-androideabi-g++
           GCC_INCLUDE="$("$CXX" -print-file-name=include)"
           GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -DANDROID -D__ANDROID__ -DLOG_TAG=\\\"SurfaceFlinger\\\""
+          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -DANDROID -D__ANDROID__ -DLOG_TAG=\"SurfaceFlinger\""
           CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           test -s "$CONFIG"
           mkdir -p /tmp/surfaceflinger-armv7-objects
