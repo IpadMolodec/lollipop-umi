@@ -11,6 +11,7 @@ mkdir -p "$WORK"
 python3 - "$MANIFEST" <<'PY' > "$WORK/projects.tsv"
 import sys
 import xml.etree.ElementTree as ET
+from urllib.parse import urljoin
 
 root = ET.parse(sys.argv[1]).getroot()
 default = root.find("default")
@@ -26,6 +27,8 @@ for path in wanted:
     remote = p.get("remote") or default_remote
     revision = p.get("revision") or default_revision
     fetch = remotes.get(remote)
+    if fetch:
+        fetch = urljoin("https://android.googlesource.com/platform/manifest", fetch.rstrip("/") + "/").rstrip("/")
     name = p.get("name")
     if not fetch or not revision or not name:
         raise SystemExit("incomplete manifest entry: " + path)
