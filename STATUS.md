@@ -732,3 +732,11 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 ### CI #278 live checkpoint
 
 At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47627303355) had completed 53 of 65 steps with no failed steps. It was compiling the exact Android 5.0 `libunwind` and `libunwind-ptrace` targets for ARMv7 and ARM64. The final strict `libui.so` dependency audit and remaining upload steps had not yet run.
+
+
+## SurfaceFlinger compile bring-up (2026-12-06)
+
+- Added a CI stage that reads the SurfaceFlinger source list from the exact `android-5.0.0_r1` `services/surfaceflinger/Android.mk`, verifies every listed source exists, and cross-compiles three initial 32-bit ARM translation units: `Transform.cpp`, `FrameTracker.cpp`, and `main_surfaceflinger.cpp`.
+- This is the first actual SurfaceFlinger translation-unit compilation attempt, beyond the existing product/module wiring audit.
+- Validation is pending in CI run #283: https://github.com/IpadMolodec/lollipop-umi/actions/runs/47627772860
+- This stage is not a full `libsurfaceflinger.so` or `surfaceflinger` executable link. Any compiler errors will be used to expand the Android 5.0 include/configuration closure before attempting the complete module.
