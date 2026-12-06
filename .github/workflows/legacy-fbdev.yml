@@ -155,7 +155,7 @@ jobs:
 
           # Product selection and exact Lollipop build-system architecture.
           PRODUCT_MK="$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
-          for module in Launcher2 gralloc.umi libEGL libGLESv1_CM libGLESv2 libGLES_android libGLES_trace libETC1 libpixelflinger libui libhardware libsync libutils libbacktrace libunwind libunwind-ptrace libgccdemangle libcutils liblog; do
+          for module in Launcher2 surfaceflinger gralloc.umi libEGL libGLESv1_CM libGLESv2 libGLES_android libGLES_trace libETC1 libpixelflinger libui libhardware libsync libutils libbacktrace libunwind libunwind-ptrace libgccdemangle libcutils liblog; do
             grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$PRODUCT_MK"
           done
           ! grep -Eq '^[[:space:]]+(umi-fbdev-smoke|umi-binder-device-probe|umi-fbdev-probe)([[:space:]\\\\]|$)' "$PRODUCT_MK"
@@ -191,6 +191,9 @@ jobs:
           grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -Eq 'LOCAL_MODULE_RELATIVE_PATH[[:space:]]*:?=[[:space:]]*egl' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -q 'LOCAL_32_BIT_ONLY' /tmp/frameworks-native/services/surfaceflinger/Android.mk
+          grep -Fq 'ifdef TARGET_32_BIT_SURFACEFLINGER' /tmp/frameworks-native/services/surfaceflinger/Android.mk
+          grep -Fq 'TARGET_32_BIT_SURFACEFLINGER := true' "$GITHUB_WORKSPACE/device/xiaomi/umi/BoardConfig.mk"
+          grep -Eq '^[[:space:]]+surfaceflinger([[:space:]\\]|$)' "$PRODUCT_MK"
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
 
@@ -216,6 +219,7 @@ jobs:
           done
           has_android_module libhardware /tmp/libhardware
           has_android_module Launcher2 /tmp/Launcher2
+          has_android_module surfaceflinger /tmp/frameworks-native
           has_android_module gralloc.umi "$GITHUB_WORKSPACE/hardware/xiaomi/umi"
           echo "Every checked first-boot package has a matching exact-tag module declaration."
 
