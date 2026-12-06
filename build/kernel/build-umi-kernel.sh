@@ -63,6 +63,9 @@ patches = [
     ("kernel/sched/walt.h",
      '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, arg)',
      '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, (unsigned long long)(arg))'),
+    ("kernel/sched/walt.c",
+     '"ALERT: changing window size from %u to %u at %lu\\n",\n\t\t\t\t\tsched_ravg_window,\n\t\t\t\t\tnew_sched_ravg_window,\n\t\t\t\t\tsched_ravg_window_change_time);',
+     '"ALERT: changing window size from %u to %u at %llu\\n",\n\t\t\t\t\tsched_ravg_window,\n\t\t\t\t\tnew_sched_ravg_window,\n\t\t\t\t\t(unsigned long long)sched_ravg_window_change_time);'),
     ("include/trace/events/sched.h",
      '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%llu eval_cpu=%d eval_energy=%llu best_energy_cpu=%d best_energy=%llu",',
      '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu",'),
@@ -91,6 +94,8 @@ grep -Fq '(unsigned long long)p->ravg.curr_window' "$KERNEL/kernel/sched/walt.c"
 grep -Fq '(unsigned long long)p->ravg.prev_window' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'Time last window changed=%llu' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)(arg)' "$KERNEL/kernel/sched/walt.h"
+grep -Fq '"ALERT: changing window size from %u to %u at %llu\\n"' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 
