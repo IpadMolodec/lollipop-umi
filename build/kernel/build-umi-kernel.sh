@@ -116,7 +116,6 @@ grep -Fq 'ALERT: changing window size from %u to %u at %llu' "$KERNEL/kernel/sch
 grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"State: %d Threshold: %llu ns"' "$KERNEL/include/trace/events/psi.h"
-grep -Fq '"%6llu.%06lu 0x%llx"' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
 grep -Fq '(unsigned long long)REMOTE_TICKS_TO_SEC(remote_time)' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
 grep -Fq '"%6llu.%06llu 0x%llx"' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
 grep -Fq '(unsigned long long)REMOTE_TIME_REMAINDER_US(remote_time)' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
