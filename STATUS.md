@@ -41,6 +41,15 @@
 
 # Project status
 
+## Legacy build-host validation passed (2026-12-06)
+
+- CI [#9](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624939996) completed successfully using commit `07347b6b999369cdf2eefd0375f23e6e195de01a`.
+- Docker successfully built the Ubuntu 14.04 Trusty container and installed the archived OpenJDK 7 / multilib host dependencies.
+- The read-only host preflight passed all checks: Java 7 runtime, `javac` 7, JDK `tools.jar`, Python 2, GNU make, GCC/G++, and working 32-bit compiler support.
+- This validates the legacy host environment only. It does not validate the full AOSP source sync, generic ARM64 system build, UMI product build, boot image, or device boot.
+- Next gate: use this container with the pinned Android 5.0.0_r1 source and validate the official prebuilt toolchains, then attempt an unmodified generic ARM64 build before the UMI product build.
+
+
 ## Target ELF linkage milestone (2026-12-06)
 
 - CI [#250](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624721619) completed successfully.
