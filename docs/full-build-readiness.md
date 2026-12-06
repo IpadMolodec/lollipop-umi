@@ -16,7 +16,7 @@ Target device product: Xiaomi Mi 10 (`umi`)
 
 Do not start a source sync on a machine until free disk and memory have been measured and recorded.
 
-Historical AOSP build requirements published by the project specify 250 GB to check out the source and an additional 150 GB to build; they also specify at least 16 GB RAM/swap for a Linux virtual machine. These are conservative historical planning figures, not a measured requirement for this exact r1 manifest. Do not substitute smaller guesses: measure actual runner/host capacity and preserve enough headroom before any sync. The current Android 9+ requirements are even higher and are not directly transferable to this 2014 source tree.
+The version-specific AOSP guidance for Android 5.x lists Ubuntu 12.04, OpenJDK 7, and (in the historical requirements page) 100 GB to check out the source plus another 150 GB to build; it asks for at least 16 GB RAM/swap in a Linux VM. The current AOSP setup page gives larger requirements for current Android branches (250 GB checkout + 150 GB build and 64 GB RAM), which must not be silently treated as the exact Lollipop minimum. Use the older-version figures as conservative planning guidance for this project, then measure actual capacity and preserve headroom before any sync. Sources: [AOSP older-version setup](https://source.android.com/docs/setup/start/older-versions) and [historical AOSP requirements](https://android.googlesource.com/platform/docs/source.android.com/+/a40574370ebea61f81394e8e83b85b3e80a8c20f/en/source/requirements.html).
 
 Before proceeding, record:
 - filesystem and free bytes for both source and output locations;
@@ -27,11 +27,11 @@ Before proceeding, record:
 - exact manifest tag and resolved manifest commit;
 - exact repo-tool revision/checksum.
 
-The current GitHub Actions runner has not been demonstrated to have enough persistent capacity for a full checkout plus output. Do not start the sync merely because a short CI job has enough space for scoped clones.
+The measured GitHub Actions runner is definitively undersized for a full build: the Trusty host-preflight job saw a 73 GB filesystem with only 11 GB free, 7.8 GB RAM, and 3 GB swap. The legacy container and both target toolchains passed, but this runner cannot hold the full source plus build output. Do not start a full manifest sync here. Use a host with substantially more disk and memory, or continue with bounded source-level validation only.
 
 ## Reproducibility pins still required
 
-- The manifest branch/tag is `android-5.0.0_r1`; record the resolved manifest repository commit SHA from the actual clone.
+- The manifest branch/tag is `android-5.0.0_r1`. The latest host workflow now prints the resolved manifest commit SHA; capture and record it from the completed run before any full sync.
 - The target GCC projects are taken from the exact AOSP r1 manifest and have already passed their compiler checks in the legacy container.
 - The Repo launcher/tool revision is not yet pinned. Select and record a specific revision and checksum before any full `repo init`/sync.
 - Record Docker base-image digest and installed package versions, not only the mutable `ubuntu:14.04` tag, before calling the environment fully reproducible.
@@ -40,17 +40,17 @@ The current GitHub Actions runner has not been demonstrated to have enough persi
 ## Build order
 
 1. Complete and pass the strengthened legacy host preflight.
-2. Record capacity and all tool versions; stop if capacity is inadequate.
-3. Pin Repo and the manifest commit.
-4. Sync the exact manifest into a disposable build workspace.
-5. Build an unmodified generic AOSP ARM64 target first. Keep device overlays and proprietary components out of this baseline.
+2. Record capacity and all tool versions; the current hosted runner fails this gate by a wide margin.
+3. Pin Repo and the resolved manifest commit.
+4. Move to a host with enough disk/RAM; only then sync the exact manifest into a disposable build workspace.
+5. Build an unmodified generic ARM64 AOSP target first. Keep device overlays and proprietary components out of this baseline.
 6. Only after a clean generic build succeeds, apply the UMI tree and attempt the UMI product build.
 7. Treat image assembly, boot-image format review, and temporary device boot as separate gates.
 
 ## Current acceptance status
 
 - Selected platform-library cross-compilation/linkage: **passed** (CI #309).
-- Legacy host container and basic preflight: **passed previously**; strengthened preflight: **pending current CI**.
+- Legacy Ubuntu 14.04/JDK 7 container, strengthened host preflight, and pinned AOSP r1 ARM64/ARMv7 C/C++ toolchains: **passed** (host CI run `47630402765`, 9/9 steps).
 - Full source sync: **not started**.
 - Generic AOSP build: **not started**.
 - UMI product build: **not started**.
