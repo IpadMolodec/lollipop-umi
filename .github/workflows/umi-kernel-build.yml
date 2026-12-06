@@ -1,0 +1,41 @@
+name: Xiaomi Mi 10 kernel build probe
+
+on:
+  push:
+    paths:
+      - "build/kernel/**"
+      - ".github/workflows/umi-kernel-build.yml"
+  pull_request:
+    paths:
+      - "build/kernel/**"
+      - ".github/workflows/umi-kernel-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-umi-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Build legacy AOSP host container
+        run: docker build --pull -f build/legacy/Dockerfile -t lollipop-umi-build:trusty .
+
+      - name: Install kernel host build dependency
+        run: |
+          docker run --rm lollipop-umi-build:trusty sh -c '
+            apt-get -o Acquire::Check-Valid-Until=false update &&
+            apt-get install -y --no-install-recommends libssl-dev
+          '
+
+      - name: Compile the pinned Mi 10 kernel source
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/work:ro" \
+            lollipop-umi-build:trusty \
+            sh /work/build/kernel/build-umi-kernel.sh
+
+      - name: Post-build disk snapshot
+        if: always()
+        run: df -h
