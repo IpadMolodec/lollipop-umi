@@ -681,3 +681,11 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - This confirms a reproducible legacy host environment and working official target compilers. It does not mean the complete AOSP source tree has been synced or built, and it does not produce a system image or boot image.
 - Next gate: fetch a bounded set of exact manifest-pinned AOSP projects and establish a practical source/build workspace. Do not start a full source sync on the undersized hosted runner.
 - Full AOSP product build, boot image assembly, and temporary boot on Mi 10 remain incomplete. First boot remains **0%**; no phone partitions have been modified.
+
+
+## Exact AOSP r1 source-patch validation (2026-12-06)
+
+- Legacy host CI #24 passed all 8 workflow steps. It confirmed the exact `android-5.0.0_r1` manifest audit, Ubuntu 14.04/JDK 7 container, read-only host preflight, and official ARM64 GCC 4.9 / ARMv7 GCC 4.8 compiler execution.
+- Added `build/legacy/check-source-patches.sh`. The new workflow step fetches only `frameworks/native`, `frameworks/base`, and `packages/apps/Launcher2` at their effective revisions from the pinned r1 manifest, then checks all seven local patches against those source trees without applying them.
+- This targeted source fetch is deliberately not a full AOSP sync. The new compatibility check is pending CI; no patch-compatibility result is claimed yet.
+- Full AOSP build, boot image, and phone boot remain incomplete. First boot remains **0%**; no phone partitions have been modified.
