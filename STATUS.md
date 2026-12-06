@@ -689,3 +689,11 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Added `build/legacy/check-source-patches.sh`. The new workflow step fetches only `frameworks/native`, `frameworks/base`, and `packages/apps/Launcher2` at their effective revisions from the pinned r1 manifest, then checks all seven local patches against those source trees without applying them.
 - This targeted source fetch is deliberately not a full AOSP sync. The new compatibility check is pending CI; no patch-compatibility result is claimed yet.
 - Full AOSP build, boot image, and phone boot remain incomplete. First boot remains **0%**; no phone partitions have been modified.
+
+
+### Patch-checker correction (2026-12-06)
+
+- The first exact-source validation fetched the official `android-5.0.0_r1` revisions successfully. All four `frameworks/native` patches passed `git apply --check`.
+- The SystemUI manifest patch check initially failed because these patches use zero-context hunks and the checker omitted Git's required `--unidiff-zero` option. The pinned source confirms the expected `android:hardwareAccelerated="true"` declarations are present; the failure was in the checker invocation, not yet evidence of a source mismatch.
+- Updated `check-source-patches.sh` to pass `--unidiff-zero` for all patch checks. CI run #34 is validating this correction. No claim is made yet about the final seven-patch result.
+- The exact-source check remains limited to three AOSP repositories; it is not a full platform build.
