@@ -26,14 +26,41 @@ ACTUAL=$(git -C "$KERNEL" rev-parse HEAD)
 }
 printf 'Kernel revision: %s\n' "$ACTUAL"
 
-# The pinned vendor tree has two warnings rejected by its GCC wrapper:
-# an old-style empty parameter list and a debug printf with pid_t vs %llu.
-# Apply narrow, deterministic source fixes without weakening warning checks.
-sed -i 's/static char \*hw_item_dump()/static char *hw_item_dump(void)/' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
-sed -i 's/#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, arg)/#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, (unsigned long long)(arg))/' "$KERNEL/kernel/sched/walt.h"
+# Apply narrow, deterministic GCC format/prototype fixes. Keep warning checks enabled.
+python - "$KERNEL" <<'PY'
+import os
+import sys
+
+root = sys.argv[1]
+patches = [
+    ("arch/arm64/kernel/hwconf_manager.c",
+     "static char *hw_item_dump()",
+     "static char *hw_item_dump(void)"),
+    ("kernel/sched/walt.h",
+     'printk_deferred("Time last window changed=%lu\\n",\n\t\t\tsched_ravg_window_change_time);',
+     'printk_deferred("Time last window changed=%llu\\n",\n\t\t\t(unsigned long long)sched_ravg_window_change_time);'),
+    ("kernel/sched/walt.h",
+     '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, arg)',
+     '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, (unsigned long long)(arg))'),
+    ("mm/cma_debug.c",
+     'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%lx\\n");',
+     'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%llx\\n");')
+]
+for path, before, after in patches:
+    full = os.path.join(root, path)
+    data = open(full, "r").read()
+    count = data.count(before)
+    if count != 1:
+        raise SystemExit("Expected exactly one patch target in %s, found %d" % (path, count))
+    data = data.replace(before, after, 1)
+    open(full, "w").write(data)
+print("Applied four narrow GCC 4.9 source compatibility fixes.")
+PY
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
+grep -Fq 'Time last window changed=%llu' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)(arg)' "$KERNEL/kernel/sched/walt.h"
-echo "Applied two narrow GCC 4.9 compatibility fixes."
+grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
+
 
 grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KERNEL/Makefile" | head -3
 
@@ -67,6 +94,9 @@ grep -E '^# CONFIG_(ANDROID_BINDER_IPC_32BIT|SYNC_FILE|SW_SYNC|DEBUG_FS) is not 
 echo "Building ARM64 Image with the pinned AOSP r1 GCC 4.9 toolchain..."
 make -j2 ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" Image
 test -s arch/arm64/boot/Image
-sha256sum arch/arm64/boot/Image
-ls -lh arch/arm64/boot/Image
+OUTPUT_DIR=${OUTPUT_DIR:-/out}
+mkdir -p "$OUTPUT_DIR"
+install -m 0644 arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
+sha256sum arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
+ls -lh arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
 echo "UMI kernel Image build passed. This is not a boot.img and has not been tested on hardware."
