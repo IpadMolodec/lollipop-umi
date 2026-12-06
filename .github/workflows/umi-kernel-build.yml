@@ -19,10 +19,17 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Set up Python 2 for the vendor kernel scripts
+        uses: actions/setup-python@v6
+        with:
+          python-version: "2.7"
+
       - name: Install kernel host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends             bc bison build-essential flex libssl-dev libelf-dev             python3 git ca-certificates
+          sudo apt-get install -y --no-install-recommends             bc bison build-essential flex libssl-dev libelf-dev             git ca-certificates
+          python --version
+          python2 --version
 
       - name: Compile the pinned Mi 10 kernel source
         run: sh build/kernel/build-umi-kernel.sh
