@@ -255,12 +255,18 @@ jobs:
           CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           test -s "$CONFIG"
           mkdir -p /tmp/surfaceflinger-armv7-objects
-          for src in Transform.cpp FrameTracker.cpp main_surfaceflinger.cpp; do
-            echo "=== compiling exact AOSP r1 SurfaceFlinger/$src for ARMv7 ==="
-            objname="$(basename "$src" .cpp)"
+          # Compile every translation unit declared by the exact r1 libsurfaceflinger
+          # module, then compile its separate executable entry point.
+          while IFS= read -r src; do
+            echo "=== compiling exact AOSP r1 libsurfaceflinger/$src for ARMv7 ==="
+            objname="$(printf '%s' "$src" | tr '/.' '__')"
             "$CXX" $FLAGS $INCLUDES -include "$CONFIG" -c "$SF/$src" -o "/tmp/surfaceflinger-armv7-objects/$objname.o"
             readelf -h "/tmp/surfaceflinger-armv7-objects/$objname.o" | grep -q 'Machine:.*ARM'
-          done
+          done < /tmp/surfaceflinger-r1-sources.txt
+          echo "=== compiling separate SurfaceFlinger executable entry point ==="
+          "$CXX" $FLAGS $INCLUDES -include "$CONFIG" -c "$SF/main_surfaceflinger.cpp" -o /tmp/surfaceflinger-armv7-objects/main_surfaceflinger.o
+          readelf -h /tmp/surfaceflinger-armv7-objects/main_surfaceflinger.o | grep -q 'Machine:.*ARM'
+          test "$(find /tmp/surfaceflinger-armv7-objects -name '*.o' | wc -l)" -eq "$(($(wc -l < /tmp/surfaceflinger-r1-sources.txt) + 1))"
           cat /tmp/surfaceflinger-r1-sources.txt
           file /tmp/surfaceflinger-armv7-objects/*.o
 
