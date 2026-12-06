@@ -61,6 +61,8 @@ check_patch "$NATIVE" "$ROOT/patches/frameworks-native/0001-umi-select-libagl-so
 check_patch "$NATIVE" "$ROOT/patches/frameworks-native/0002-umi-software-layer-buffer-usage.patch" "SurfaceFlinger software layer usage"
 check_patch "$NATIVE" "$ROOT/patches/frameworks-native/0003-umi-software-framebuffer-usage.patch" "SurfaceFlinger framebuffer usage" true
 check_patch "$NATIVE" "$ROOT/patches/frameworks-native/0004-umi-disable-callstack-for-disabled-region-validation.patch" "legacy CallStack compatibility"
+echo "[DIAGNOSTIC] SystemUI hardware acceleration declarations in pinned AOSP source:"
+grep -n -C 2 "hardwareAccelerated" "$BASE/packages/SystemUI/AndroidManifest.xml" || true
 check_patch "$BASE" "$ROOT/patches/frameworks-base/0001-disable-systemui-hwui-for-software-first-boot.patch" "SystemUI software rendering"
 check_patch "$BASE" "$ROOT/patches/frameworks-base/0002-umi-software-wallpaper-service.patch" "CPU wallpaper service"
 check_patch "$LAUNCHER" "$ROOT/patches/launcher2/0001-disable-hwui-for-software-first-boot.patch" "Launcher2 software rendering"
