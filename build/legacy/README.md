@@ -62,9 +62,10 @@ needs the 32-bit development/runtime libraries.
 
 - Trusty and OpenJDK 7 are end-of-life; package retrieval may fail or require
   mirror maintenance.
-- The Dockerfile is a reproducible *attempt*, not a verified successful build
-  environment. Do not increase build-readiness percentages until the image
-  builds and the pinned AOSP source passes the host/toolchain checks.
+- The Ubuntu 14.04 / OpenJDK 7 container now builds and passes the read-only
+  host preflight in GitHub Actions #9. This validates the host prerequisites,
+  not the pinned AOSP source build. The full android-5.0.0_r1 build remains
+  unverified.
 - Full AOSP source and output require substantial disk space. Check free space
   before syncing; do not start a multi-gigabyte checkout automatically.
 - The user's ARM64 Android/Termux environment is not a native host for the
