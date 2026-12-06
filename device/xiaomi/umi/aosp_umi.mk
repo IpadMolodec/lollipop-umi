@@ -30,6 +30,7 @@ PRODUCT_MANUFACTURER := Xiaomi
 # packages to pull in the renderer's shared-library closure.
 PRODUCT_PACKAGES += \
     Launcher2 \
+    surfaceflinger \
     gralloc.umi \
     libEGL \
     libGLESv1_CM \
