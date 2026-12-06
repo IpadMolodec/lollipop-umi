@@ -81,6 +81,9 @@ patches = [
     ("include/trace/events/psi.h",
      '"State: %d Threshold: %#llu ns"',
      '"State: %d Threshold: %llu ns"'),
+    ("drivers/bus/mhi/controllers/mhi_arch_qcom.c",
+     '"%6u.%06lu 0x%llx",\n\t\t\t       REMOTE_TICKS_TO_SEC(remote_time),',
+     '"%6llu.%06lu 0x%llx",\n\t\t\t       (unsigned long long)REMOTE_TICKS_TO_SEC(remote_time),'),
     ("include/trace/events/sched.h",
      '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%llu eval_cpu=%d eval_energy=%llu best_energy_cpu=%d best_energy=%llu",',
      '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu",'),
@@ -113,6 +116,8 @@ grep -Fq 'ALERT: changing window size from %u to %u at %llu' "$KERNEL/kernel/sch
 grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"State: %d Threshold: %llu ns"' "$KERNEL/include/trace/events/psi.h"
+grep -Fq '"%6llu.%06lu 0x%llx"' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
+grep -Fq '(unsigned long long)REMOTE_TICKS_TO_SEC(remote_time)' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
 grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
