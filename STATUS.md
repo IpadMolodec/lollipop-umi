@@ -41,6 +41,15 @@
 
 # Project status
 
+## Full target-library pipeline completed (2026-12-06)
+
+- HAL/graphics CI #254 completed successfully: all 66 workflow steps passed. This is the first complete pass of the expanded selected-library pipeline, including ARMv7 and ARM64 HAL/gralloc, libETC1, libGLES_android link-shape, libsync, libhardware, liblog, libcutils, libpixelflinger, libui, libutils, libbacktrace, libunwind, and C++ provider checks.
+- The run uploaded 22 artifacts, including linked target ELFs for gralloc, libETC1, libGLES_android, libui, libutils, libbacktrace, libunwind, and supporting platform providers. These are intermediate artifacts, not a complete Android system image. Artifacts expire between 2026-12-13 and 2026-12-20.
+- HAL/graphics CI #255 is a repeat run on the new commit and is still in progress; no failures had appeared at the latest poll.
+- Legacy host CI #17-#19 now includes a new check that clones the exact Android 5.0.0_r1 ARM64 GCC 4.9 and ARMv7 GCC 4.8 prebuilts inside Ubuntu Trusty, executes both C/C++ compilers, and verifies their output ELF machine types. This validates the official target compiler binaries on the legacy host, not a complete AOSP build. Runs #17-#19 are still in progress.
+- Full AOSP source sync, generic ARM64 system build, UMI product build, kernel integration, boot image assembly, and device boot remain incomplete. First boot remains 0%; no phone partitions have been modified.
+
+
 ## Latest repeated host and graphics validation (2026-12-06)
 
 - Legacy host container CI #10, #11, #12, #13, and #14 all completed successfully. These reruns confirm the Ubuntu Trusty / OpenJDK 7 container and read-only preflight are reproducible.
