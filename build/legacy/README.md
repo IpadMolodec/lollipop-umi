@@ -1,9 +1,11 @@
 # Legacy AOSP 5.0 build host
 
 The initial container baseline is Ubuntu Trusty (14.04), OpenJDK 7 and
-multilib support. This follows the historical AOSP 5.x host guidance and the
-AOSP Docker tooling era. The exact android-5.0.0_r1 build has **not** yet been
-run in this container.
+multilib support. AOSP's current legacy setup page lists Ubuntu 12.04 for
+Android 5.x, while AOSP's Docker tooling describes Trusty as a compatible
+container for older branches including Lollipop. We use Trusty as a practical
+container baseline, but this is not yet a validated android-5.0.0_r1 build host.
+The exact source build has **not** yet been run in this container.
 
 ## Build the container
 
