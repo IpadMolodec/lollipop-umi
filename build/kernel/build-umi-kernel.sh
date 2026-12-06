@@ -62,7 +62,7 @@ for path, before, after in patches:
     full = os.path.join(root, path)
     data = open(full, "r").read()
     count = data.count(before)
-    expected = 2 if path == "kernel/sched/walt.c" and before.startswith("\t\t\t\tp->ravg.") else 1
+    expected = 2 if path == "kernel/sched/walt.c" and "p->ravg." in before else 1
     if count != expected:
         raise SystemExit("Expected %d patch targets in %s, found %d" % (expected, path, count))
     data = data.replace(before, after)
