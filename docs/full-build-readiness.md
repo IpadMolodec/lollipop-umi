@@ -16,7 +16,7 @@ Target device product: Xiaomi Mi 10 (`umi`)
 
 Do not start a source sync on a machine until free disk and memory have been measured and recorded.
 
-Historical AOSP build documentation for the older build system describes roughly 50 GB for a checkout, 100 GB for a single build, and at least 16 GB RAM/swap for a virtualized host. Treat these as planning floors, not guarantees: actual space depends on the selected manifest, output configuration, and retained build products. Newer AOSP documentation lists much higher requirements for current Android branches; those figures are not automatically transferable to this 2014 source tree.
+Historical AOSP build requirements published by the project specify 250 GB to check out the source and an additional 150 GB to build; they also specify at least 16 GB RAM/swap for a Linux virtual machine. These are conservative historical planning figures, not a measured requirement for this exact r1 manifest. Do not substitute smaller guesses: measure actual runner/host capacity and preserve enough headroom before any sync. The current Android 9+ requirements are even higher and are not directly transferable to this 2014 source tree.
 
 Before proceeding, record:
 - filesystem and free bytes for both source and output locations;
