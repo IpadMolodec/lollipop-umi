@@ -761,3 +761,12 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - Confirmed the direct `DT_NEEDED` entries match the dependency closure recorded in `docs/ci-2026-12-06-platform-library-link-milestone.md`.
 - This verifies architecture and dynamic-link metadata only. It does not prove runtime loading on the Mi 10, full transitive runtime closure, AOSP module installation, or bootability.
 - Strengthened host preflight and added a capacity/reproducibility gate. Current host-container rerun [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) has passed the manifest and patch audits and is building the legacy container; preflight result is still pending.
+
+
+## Correction: historical AOSP host guidance (2026-12-06)
+
+- Corrected the disk-space planning figures in `docs/full-build-readiness.md`. The AOSP historical requirements page states 250 GB for checkout plus another 150 GB for the build, and at least 16 GB RAM/swap for a Linux VM. These are conservative planning figures, not a measured minimum for this exact manifest.
+- The previous note in this file citing 50 GB checkout + 100 GB output was inaccurate and is superseded by the official AOSP guidance above.
+- Clarified in `build/legacy/README.md` that AOSP lists Ubuntu 12.04 for Android 5.x in its manual legacy setup, while the AOSP Docker tooling explicitly describes Ubuntu Trusty as a compatible container for branches from Lollipop onward. Trusty remains a candidate container baseline, not a proven full-build environment.
+- Fixed the JDK 7 `javac -version` preflight pattern to avoid ambiguous backslash escaping.
+- These documentation/preflight changes do not constitute a source sync or a build. Full AOSP build remains unstarted.
