@@ -251,7 +251,7 @@ jobs:
           CXX=/tmp/surfaceflinger-armv7-toolchain/bin/arm-linux-androideabi-g++
           GCC_INCLUDE="$("$CXX" -print-file-name=include)"
           GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
-          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -Wno-multichar -Wno-unused-variable -Wno-unused-parameter -Wno-enum-compare -Wno-reorder -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -DANDROID -D__ANDROID__ -DGL_GLEXT_PROTOTYPES -DLOG_TAG=\"SurfaceFlinger\" -DPRESENT_TIME_OFFSET_FROM_VSYNC_NS=0 -DVSYNC_EVENT_PHASE_OFFSET_NS=0"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -Wno-multichar -Wno-unused-variable -Wno-unused-parameter -Wno-enum-compare -Wno-sign-compare -Wno-reorder -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -DANDROID -D__ANDROID__ -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES -DSF_VSYNC_EVENT_PHASE_OFFSET_NS=0 -DLOG_TAG=\"SurfaceFlinger\" -DPRESENT_TIME_OFFSET_FROM_VSYNC_NS=0 -DVSYNC_EVENT_PHASE_OFFSET_NS=0"
           CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           test -s "$CONFIG"
           mkdir -p /tmp/surfaceflinger-armv7-objects
