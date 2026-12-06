@@ -1,0 +1,29 @@
+name: Legacy AOSP 5.0 host container
+
+on:
+  push:
+    paths:
+      - "build/legacy/**"
+      - ".github/workflows/legacy-aosp-host.yml"
+  pull_request:
+    paths:
+      - "build/legacy/**"
+      - ".github/workflows/legacy-aosp-host.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-check-legacy-host:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Build pinned Ubuntu 14.04 and JDK 7 container
+        run: docker build --pull -f build/legacy/Dockerfile -t lollipop-umi-build:trusty .
+
+      - name: Run read-only legacy host preflight
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/work:ro" \
+            lollipop-umi-build:trusty \
+            sh /work/build/legacy/check-host.sh
