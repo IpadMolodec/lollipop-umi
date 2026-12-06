@@ -31,3 +31,8 @@ TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_USES_64_BIT_BINDER := true
 
 TARGET_NO_BOOTLOADER := true
+
+# The Android 5.0 software-display bring-up deliberately runs the
+# SurfaceFlinger executable in the 32-bit secondary ABI. The AOSP r1
+# SurfaceFlinger Android.mk gates LOCAL_32_BIT_ONLY on this board variable.
+TARGET_32_BIT_SURFACEFLINGER := true
