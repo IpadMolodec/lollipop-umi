@@ -19,20 +19,19 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Set up Python 2 for the vendor kernel scripts
-        uses: actions/setup-python@v6
-        with:
-          python-version: "2.7"
-
-      - name: Install kernel host dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends             bc bison build-essential flex libssl-dev libelf-dev             git ca-certificates
-          python --version
-          python2 --version
+      - name: Build legacy AOSP host container
+        run: docker build -f build/legacy/Dockerfile -t lollipop-umi-build:trusty .
 
       - name: Compile the pinned Mi 10 kernel source
-        run: sh build/kernel/build-umi-kernel.sh
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/work:ro" \
+            lollipop-umi-build:trusty \
+            sh -c '
+              apt-get -o Acquire::Check-Valid-Until=false update &&
+              apt-get install -y --no-install-recommends libssl-dev &&
+              sh /work/build/kernel/build-umi-kernel.sh
+            '
 
       - name: Post-build disk snapshot
         if: always()
