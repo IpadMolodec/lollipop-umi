@@ -2023,8 +2023,8 @@ jobs:
             readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
             readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
             EXPECTED_NEEDED="libcutils.so liblog.so libutils.so libhardware.so libsync.so libstdc++.so libc.so libm.so"
-            ACTUAL_NEEDED="$(readelf -d "/tmp/libui.$ABI.so" | sed -n 's/.*Shared library: \\[(.*)\\].*/\\1/p' | sort)"
-            diff -u <(printf '%s\\n' $EXPECTED_NEEDED | sort) <(printf '%s\\n' $ACTUAL_NEEDED | sort)
+            ACTUAL_NEEDED="$(readelf -d "/tmp/libui.$ABI.so" | sed -n 's/.*Shared library: \[\(.*\)\].*/\1/p' | sort)"
+            diff -u <(printf '%s\n' $EXPECTED_NEEDED | sort) <(printf '%s\n' $ACTUAL_NEEDED | sort)
             nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
             # Undefined entries are normal for a DSO: the dynamic linker resolves them
             # from DT_NEEDED providers. Reject only Android C++ imports absent from
