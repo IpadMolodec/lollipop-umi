@@ -21,8 +21,7 @@ jobs:
       - name: Audit exact Android 5.0.0_r1 manifest project pins
         run: |
           set -euxo pipefail
-          git clone --depth 1 --branch android-5.0.0_r1 \\
-            https://android.googlesource.com/platform/manifest /tmp/aosp-r1-manifest
+          git clone --depth 1 --branch android-5.0.0_r1 https://android.googlesource.com/platform/manifest /tmp/aosp-r1-manifest
           python3 build/legacy/check-manifest.py /tmp/aosp-r1-manifest/default.xml
 
       - name: Build pinned Ubuntu 14.04 and JDK 7 container
