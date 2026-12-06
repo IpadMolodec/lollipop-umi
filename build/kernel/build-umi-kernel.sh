@@ -39,6 +39,12 @@ patches = [
     ("kernel/sched/walt.h",
      "static int in_sched_bug;",
      "static int in_sched_bug __maybe_unused;"),
+    ("kernel/sched/walt.c",
+     "\t\t\tp->ravg.curr_window_cpu[task_cpu]);",
+     "\t\t\t(unsigned long long)p->ravg.curr_window_cpu[task_cpu]);"),
+    ("kernel/sched/walt.c",
+     "\t\t\tp->ravg.prev_window_cpu[task_cpu]);",
+     "\t\t\t(unsigned long long)p->ravg.prev_window_cpu[task_cpu]);"),
     ("kernel/sched/walt.h",
      'printk_deferred("Time last window changed=%lu\\n",\n\t\t\tsched_ravg_window_change_time);',
      'printk_deferred("Time last window changed=%llu\\n",\n\t\t\t(unsigned long long)sched_ravg_window_change_time);'),
@@ -64,6 +70,8 @@ print("Applied four narrow GCC 4.9 source compatibility fixes.")
 PY
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
+grep -Fq '(unsigned long long)p->ravg.curr_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)p->ravg.prev_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'Time last window changed=%llu' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)(arg)' "$KERNEL/kernel/sched/walt.h"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
