@@ -740,3 +740,15 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - This is the first actual SurfaceFlinger translation-unit compilation attempt, beyond the existing product/module wiring audit.
 - Validation is pending in CI run #283: https://github.com/IpadMolodec/lollipop-umi/actions/runs/47627772860
 - This stage is not a full `libsurfaceflinger.so` or `surfaceflinger` executable link. Any compiler errors will be used to expand the Android 5.0 include/configuration closure before attempting the complete module.
+
+
+## Full library-link milestone and next build gate (2026-12-06)
+
+- HAL/graphics CI [#309](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47629982245) completed successfully: **67/67 steps**.
+- In addition to the earlier platform objects, this run built `libunwind` and `libunwind-ptrace`, linked `libbacktrace.so`, linked `libutils.so`, passed the C++ provider closure audit, linked `libui.so`, and compile-checked HAL sources against exact Android 5.0 headers for ARMv7 and ARM64.
+- This is a successful selected-library build/link milestone. It is not a complete AOSP `/system`, a product build, or a bootable image.
+- Strengthened `build/legacy/check-host.sh` to verify `JAVA_HOME` points to a JDK, Java/Javac are both JDK 7, `tools.jar` exists, PATH resolves to that JDK, and both 32-bit C and C++ programs link and execute. The script now prints an informational disk/RAM snapshot and still performs no source sync.
+- Added `docs/full-build-readiness.md` and updated `build/legacy/README.md` with the full-build capacity and reproducibility gates. Historical AOSP guidance indicates approximately 50 GB checkout + 100 GB output and 16 GB RAM/swap as planning floors; these are not guarantees for this tree.
+- Host workflow reruns [#47630301189](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630301189) and [#47630316957](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630316957) are validating the strengthened preflight. Their outcomes are pending at the time of this update.
+- The exact manifest tag is known, but its resolved manifest commit SHA and Repo-tool revision/checksum still need to be recorded before any full sync. Docker base-image digest/package lock also remains outstanding.
+- Full AOSP source sync and generic ARM64 build have **not** started. No `system.img`, `boot.img`, or device boot exists. First boot remains **0%**. No phone partitions have been modified.
