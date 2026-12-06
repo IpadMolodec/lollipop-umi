@@ -223,6 +223,44 @@ jobs:
           has_android_module gralloc.umi "$GITHUB_WORKSPACE/hardware/xiaomi/umi"
           echo "Every checked first-boot package has a matching exact-tag module declaration."
 
+      - name: Cross-compile first 32-bit SurfaceFlinger translation units
+        run: |
+          set -euxo pipefail
+          SF=/tmp/frameworks-native/services/surfaceflinger
+          MK="$SF/Android.mk"
+          test -s "$MK"
+          # Read the source list from the exact android-5.0.0_r1 checkout.
+          awk '
+            /^LOCAL_SRC_FILES[[:space:]]*:?=/ { in_src=1; next }
+            in_src && /^LOCAL_[A-Z_]+[[:space:]]*:?=/ { exit }
+            in_src {
+              for (i=1; i<=NF; i++) if ($i ~ /^[A-Za-z0-9_./-]+\.cpp$/) print $i
+            }
+          ' "$MK" | sort -u > /tmp/surfaceflinger-r1-sources.txt
+          test -s /tmp/surfaceflinger-r1-sources.txt
+          while IFS= read -r src; do test -s "$SF/$src"; done < /tmp/surfaceflinger-r1-sources.txt
+          grep -Fxq 'main_surfaceflinger.cpp' <(awk '
+            /^LOCAL_SRC_FILES[[:space:]]*:?=/ { in_src=1; next }
+            in_src && /^LOCAL_SHARED_LIBRARIES/ { exit }
+            in_src { for (i=1; i<=NF; i++) if ($i ~ /^[A-Za-z0-9_./-]+\.cpp$/) print $i }
+          ' "$MK")
+          INCLUDES="-I$SF -I/tmp/frameworks-native/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/math/include -I/tmp/frameworks-native/libs/binder/include -I/tmp/system-core/include -I/tmp/libhardware/include -I/tmp/bionic/libstdc++/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm -I/tmp/libcore/include"
+          CXX=/tmp/armv7-toolchain/bin/arm-linux-androideabi-g++
+          GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+          GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -DANDROID -D__ANDROID__ -DLOG_TAG=\\\"SurfaceFlinger\\\""
+          CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+          test -s "$CONFIG"
+          mkdir -p /tmp/surfaceflinger-armv7-objects
+          for src in Transform.cpp FrameTracker.cpp main_surfaceflinger.cpp; do
+            echo "=== compiling exact AOSP r1 SurfaceFlinger/$src for ARMv7 ==="
+            objname="$(basename "$src" .cpp)"
+            "$CXX" $FLAGS $INCLUDES -include "$CONFIG" -c "$SF/$src" -o "/tmp/surfaceflinger-armv7-objects/$objname.o"
+            readelf -h "/tmp/surfaceflinger-armv7-objects/$objname.o" | grep -q 'Machine:.*ARM'
+          done
+          cat /tmp/surfaceflinger-r1-sources.txt
+          file /tmp/surfaceflinger-armv7-objects/*.o
+
       - name: Validate framebuffer geometry with sanitizers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
         run: |
