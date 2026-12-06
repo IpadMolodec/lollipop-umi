@@ -10,6 +10,7 @@ Target device product: Xiaomi Mi 10 (`umi`)
 - The run compiled and linked selected Android 5.0 platform libraries for ARMv7 and ARM64, including `libbacktrace`, `libutils`, and `libui`.
 - The legacy Ubuntu Trusty/OpenJDK 7 container has previously built and passed its host preflight.
 - The host preflight is being strengthened to verify that `JAVA_HOME` points to a complete JDK, that the selected Java/Javac are both version 7, that `tools.jar` exists, and that both 32-bit C and C++ programs can link and execute.
+- The exact AOSP r1 `lunch aosp_umi-eng` product resolver has now passed: Android 5.0 / LRX21L, ARM64 primary + ARMv7 secondary, 338 product packages, and Launcher2 present. This is product/configuration resolution only, not a module compile or full `m` build.
 - No complete AOSP source checkout or full `m` build has been performed. No `system.img`, `boot.img`, or first boot exists.
 
 ## Resource gate before source sync
@@ -51,6 +52,7 @@ The measured GitHub Actions runner is definitively undersized for a full build: 
 
 - Selected platform-library cross-compilation/linkage: **passed** (CI #309).
 - Legacy Ubuntu 14.04/JDK 7 container, strengthened host preflight, and pinned AOSP r1 ARM64/ARMv7 C/C++ toolchains: **passed** (host CI run `47630402765`, 9/9 steps).
+- Exact AOSP r1 product resolver and `lunch aosp_umi-eng`: **passed** (product CI run `47630528246`, 10/10 steps). Resolver harness uses JDK 8 only for make/configuration; it does not compile Java. JDK 7 is separately verified by the legacy-host job.
 - Full source sync: **not started**.
 - Generic AOSP build: **not started**.
 - UMI product build: **not started**.
