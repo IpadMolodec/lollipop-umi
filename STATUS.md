@@ -727,3 +727,8 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - CI run #271 compiled and linked the complete ten-file `libui` source set for ARMv7, then failed in the newly added exact `DT_NEEDED` comparison. The ELF link itself succeeded; the failure was the audit's over-escaped `sed`/shell format strings, which caused the parser to read an empty dependency list.
 - Corrected the extraction expression and newline format in commit `f6918b2489635d3f66d7f1d1f9e46c23ee62fc69`.
 - The current workflow run #278 contains that correction plus the explicit 32-bit SurfaceFlinger board/product checks. Its result is pending. No claim is made yet that the stricter dependency audit has passed.
+
+
+### CI #278 live checkpoint
+
+At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47627303355) had completed 53 of 65 steps with no failed steps. It was compiling the exact Android 5.0 `libunwind` and `libunwind-ptrace` targets for ARMv7 and ARM64. The final strict `libui.so` dependency audit and remaining upload steps had not yet run.
