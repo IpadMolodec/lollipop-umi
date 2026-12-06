@@ -620,3 +620,13 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Documented the package boundary in `docs/product-config-audit.md`.
 - CI run [#217](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47551338364) failed in the product audit because its assertion still required `umi-fbdev-smoke` after that package had intentionally been removed. The product itself was not built; this was a stale CI assertion, not a HAL compile failure. The assertion was corrected in commit `81231276` and re-run as CI #218.
 - No new boot/build milestone is claimed. No boot image exists, no device boot has occurred, and no partitions have been modified.
+
+
+## Work checkpoint (2026-12-06, current build-path correction)
+
+- Created working branch `work/2026-12-06` from current `main` commit `be46e47bca8363259b439502ae6329d84fa13da7`. This avoids continuing from the older overnight branch, which predates the latest main-branch kernel audit.
+- Replaced the stale root `TASK.md`: the earlier GCC/JDK resolver failure is already superseded by successful product-resolution CI. The current milestone is a real, reproducible full AOSP build, beginning with validation of the legacy x86_64 host.
+- Updated `build/legacy/check-host.sh` to check for Java 7 specifically, the JDK compiler, and `$JAVA_HOME/lib/tools.jar`, in addition to Python 2, GNU make, x86_64 and 32-bit host compilation.
+- These are source changes only. The legacy Docker image has not yet been built, the revised preflight has not yet run inside it, and no full AOSP checkout/build has been attempted.
+- Current concrete blocker: the repository has no verified x86_64 legacy build host with sufficient disk/RAM for both a complete AOSP 5.0 checkout and its output directory. Do not launch a full sync in a small GitHub-hosted runner or on the ARM64 phone.
+- No image or boot artifact exists. No phone-side operation or partition write has been performed.
