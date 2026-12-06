@@ -82,7 +82,7 @@ for path, before, after in patches:
         raise SystemExit("Expected %d patch targets in %s, found %d" % (expected, path, count))
     data = data.replace(before, after)
     open(full, "w").write(data)
-print("Applied four narrow GCC 4.9 source compatibility fixes.")
+print("Applied narrow GCC 4.9 source compatibility fixes.")
 PY
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
@@ -94,7 +94,7 @@ grep -Fq '(unsigned long long)p->ravg.curr_window' "$KERNEL/kernel/sched/walt.c"
 grep -Fq '(unsigned long long)p->ravg.prev_window' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'Time last window changed=%llu' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)(arg)' "$KERNEL/kernel/sched/walt.h"
-grep -Fq '"ALERT: changing window size from %u to %u at %llu\\n"' "$KERNEL/kernel/sched/walt.c"
+grep -Fq 'ALERT: changing window size from %u to %u at %llu' "$KERNEL/kernel/sched/walt.c"
 grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
