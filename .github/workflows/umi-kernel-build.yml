@@ -24,14 +24,24 @@ jobs:
 
       - name: Compile the pinned Mi 10 kernel source
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/work:ro" \
+            -v "$GITHUB_WORKSPACE/out:/out" \
             lollipop-umi-build:trusty \
             sh -c '
               apt-get -o Acquire::Check-Valid-Until=false update &&
               apt-get install -y --no-install-recommends libssl-dev &&
               sh /work/build/kernel/build-umi-kernel.sh
             '
+
+      - name: Upload kernel Image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: umi-android-kernel-image
+          path: out/umi-Image
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Post-build disk snapshot
         if: always()
