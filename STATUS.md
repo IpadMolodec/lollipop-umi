@@ -41,6 +41,15 @@
 
 # Project status
 
+## Latest repeated host and graphics validation (2026-12-06)
+
+- Legacy host container CI #10, #11, #12, #13, and #14 all completed successfully. These reruns confirm the Ubuntu Trusty / OpenJDK 7 container and read-only preflight are reproducible.
+- HAL/graphics CI #253 completed successfully. It passed the exact AOSP r1 software-display integration audit, ARM64 and ARMv7 HAL object compilation, the libETC1 target ELF build, and the complete libutils source compilation stage. The workflow also completed its artifact and cleanup steps.
+- HAL/graphics CI #254 is still running. At the latest check, 53 of 65 steps had succeeded; it had reached the exact Android 5 libunwind / libunwind-ptrace build for both ARMv7 and ARM64. No step had failed.
+- CI #254 includes the broader repeated build chain: HAL/gralloc, libETC1, libui, libutils, libGLES_android, libsync, libhardware, liblog, libcutils, libpixelflinger, Binder ABI comparison, and unwind/backtrace providers.
+- These checks still produce selected target objects and shared-library link artifacts, not a complete Android /system, boot image, or phone boot.
+
+
 ## Legacy build-host validation passed (2026-12-06)
 
 - CI [#9](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624939996) completed successfully using commit `07347b6b999369cdf2eefd0375f23e6e195de01a`.
