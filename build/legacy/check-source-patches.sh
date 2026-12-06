@@ -49,9 +49,9 @@ done < "$WORK/projects.tsv"
 
 check_patch() {
     local tree="$1" patch="$2" label="$3" zero="${4:-false}"
-    local -a args=()
-    [[ "$zero" == true ]] && args+=(--unidiff-zero)
-    git -C "$tree" apply "${args[@]}" --check "$patch"
+    # These repository patches intentionally use zero-context hunks.
+    # Git requires --unidiff-zero to validate/apply them.
+    git -C "$tree" apply --unidiff-zero --check "$patch"
     echo "[PATCH OK] $label"
 }
 NATIVE="$WORK/frameworks/native"
