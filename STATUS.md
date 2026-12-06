@@ -781,3 +781,14 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - The latest AOSP product-resolution workflow [#47630528246](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630528246) has reached the real AOSP r1 product resolver after fetching the pinned build system, verifying manifest toolchain pins, installing JDK, and fetching target cross-compilers. Resolver result is pending.
 - The current GitHub-hosted runner is blocked for full source sync/build due measured disk and memory capacity. Continue only bounded source/product-resolution checks until a sufficiently provisioned build host is available.
 - No complete source sync, `system.img`, `boot.img`, or phone boot exists. First boot remains **0%**. No phone partitions have been modified.
+
+
+## AOSP r1 product resolver milestone (2026-12-06)
+
+- Product-resolution workflow [#47630528246](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630528246) completed successfully, **10/10 steps**.
+- The harness fetched the exact Android 5.0.0_r1 build-system tag and ran the real AOSP r1 product discovery/import checks, config.mk dumpvar entry point, and source build/envsetup.sh followed by lunch aosp_umi-eng.
+- Resolved product: aosp_umi, device umi, model Mi 10, Android 5.0 / build ID LRX21L.
+- Resolved architecture: ARM64 armv8-a primary and ARM armv7-a-neon secondary. ABI lists: arm64-v8a, armeabi-v7a, armeabi.
+- Product resolver found 338 packages, including Launcher2; AOSP r1 selected the expected GCC 4.9 ARM64 and GCC 4.8 ARMv7 toolchain paths.
+- This is a genuine product/configuration-resolution milestone, not compilation of those 338 packages. The resolver workflow uses JDK 8 only for its make/configuration harness; its step label was corrected to avoid claiming that this is the Lollipop build JDK. The separate legacy-host workflow verifies OpenJDK 7.
+- The measured hosted runner remains insufficient for full AOSP sync/build (11 GB free disk, 7.8 GB RAM + 3 GB swap). No full source sync or full m invocation was started.
