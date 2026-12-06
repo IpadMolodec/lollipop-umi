@@ -79,3 +79,21 @@ No full AOSP product build or boot image has been produced. First boot remains *
 ## Source-list reproducibility hardening
 
 After inspecting the exact-tag makefile audit and the uploaded object bundle, the workflow was changed to derive `SOURCES` directly from `/tmp/frameworks-native/libs/ui/Android.mk` and compare the parsed list against the reviewed ten-file device source set before compiling. This removes the risk that the build silently drifts away from the pinned module declaration. The updated parser is being revalidated by CI run #266.
+
+
+## Expanded repeat: CI #309
+
+Workflow run: [#309](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47629982245)  
+Tested commit: `eecf21ad5acd3efdb4f447109fef5fa636c61689`
+
+The expanded workflow completed successfully: **67/67 steps**. It passed the full selected HAL/graphics/library sequence, including the complete ARMv7 SurfaceFlinger source-set compile, framebuffer and gralloc sanitizer tests, Binder UAPI layout comparison, and both target ABIs for the selected platform libraries.
+
+I independently downloaded and inspected three artifacts from this run with `file` and `readelf`:
+
+- `libui.so`: ELF32 ARM EABI5 and ELF64 AArch64, both with SONAME `libui.so`; both have the expected direct dependency list on `libcutils`, `liblog`, `libutils`, `libhardware`, `libsync`, `libstdc++`, `libc`, and `libm`.
+- `libutils.so`: ELF32 ARM EABI5 and ELF64 AArch64, both with SONAME `libutils.so`; direct dependencies include `libbacktrace`, `libcutils`, `libdl`, `liblog`, `libstlport`, `libstdc++`, `libc`, and `libm`.
+- `libbacktrace.so`: ELF32 ARM EABI5 and ELF64 AArch64, both with SONAME `libbacktrace.so`; direct dependencies include `libunwind-ptrace`, `libunwind`, `libcutils`, `libdl`, `libgccdemangle`, `libstlport`, `libstdc++`, `libc`, and `libm`.
+
+This confirms the architecture and dynamic-link metadata of the uploaded files. It does not prove that the libraries load against the phone's runtime Bionic, that every transitive runtime dependency is present, or that the AOSP module pipeline can install them in a complete product. The API 21 `libc.so`/`libm.so` inputs remain link-time stubs only.
+
+The next gate is a genuine full-source build, beginning with a verified host/capacity gate and a clean generic AOSP target. No source sync, complete `/system`, boot image, or phone boot has been performed.
