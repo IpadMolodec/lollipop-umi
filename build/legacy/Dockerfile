@@ -4,8 +4,8 @@ FROM ubuntu:14.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN sed -i \
-    -e 's|http://archive.ubuntu.com/ubuntu|http://old-releases.ubuntu.com/ubuntu|g' \
-    -e 's|http://security.ubuntu.com/ubuntu|http://old-releases.ubuntu.com/ubuntu|g' \
+    -e 's|http://archive.ubuntu.com/ubuntu|https://old-releases.ubuntu.com/ubuntu|g' \
+    -e 's|http://security.ubuntu.com/ubuntu|https://old-releases.ubuntu.com/ubuntu|g' \
     /etc/apt/sources.list \
  && apt-get -o Acquire::Check-Valid-Until=false update \
  && apt-get install -y --no-install-recommends \
