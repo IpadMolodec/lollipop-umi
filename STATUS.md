@@ -748,8 +748,8 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - In addition to the earlier platform objects, this run built `libunwind` and `libunwind-ptrace`, linked `libbacktrace.so`, linked `libutils.so`, passed the C++ provider closure audit, linked `libui.so`, and compile-checked HAL sources against exact Android 5.0 headers for ARMv7 and ARM64.
 - This is a successful selected-library build/link milestone. It is not a complete AOSP `/system`, a product build, or a bootable image.
 - Strengthened `build/legacy/check-host.sh` to verify `JAVA_HOME` points to a JDK, Java/Javac are both JDK 7, `tools.jar` exists, PATH resolves to that JDK, and both 32-bit C and C++ programs link and execute. The script now prints an informational disk/RAM snapshot and still performs no source sync.
-- Added `docs/full-build-readiness.md` and updated `build/legacy/README.md` with the full-build capacity and reproducibility gates. Historical AOSP guidance indicates approximately 50 GB checkout + 100 GB output and 16 GB RAM/swap as planning floors; these are not guarantees for this tree.
-- Host workflow reruns [#47630301189](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630301189) and [#47630316957](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630316957) are validating the strengthened preflight. Their outcomes are pending at the time of this update.
+- Added `docs/full-build-readiness.md` and updated `build/legacy/README.md` with the full-build capacity and reproducibility gates. Version-specific historical AOSP guidance for Android 5.x lists 100 GB checkout plus 150 GB build output and 16 GB RAM/swap for a Linux VM; current-branch AOSP requirements are higher and are not directly transferable.
+- Host workflow [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) passed all 9 steps, including the strengthened preflight and both pinned AOSP r1 target toolchains.
 - The exact manifest tag is known, but its resolved manifest commit SHA and Repo-tool revision/checksum still need to be recorded before any full sync. Docker base-image digest/package lock also remains outstanding.
 - Full AOSP source sync and generic ARM64 build have **not** started. No `system.img`, `boot.img`, or device boot exists. First boot remains **0%**. No phone partitions have been modified.
 
@@ -760,7 +760,7 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - Confirmed the ARMv7 outputs are ELF32 ARM EABI5 and the ARM64 outputs are ELF64 AArch64. SONAMEs match the expected library names.
 - Confirmed the direct `DT_NEEDED` entries match the dependency closure recorded in `docs/ci-2026-12-06-platform-library-link-milestone.md`.
 - This verifies architecture and dynamic-link metadata only. It does not prove runtime loading on the Mi 10, full transitive runtime closure, AOSP module installation, or bootability.
-- Strengthened host preflight and added a capacity/reproducibility gate. Current host-container rerun [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) has passed the manifest and patch audits and is building the legacy container; preflight result is still pending.
+- Strengthened host preflight and added a capacity/reproducibility gate. Host-container run [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) completed successfully (9/9). It verified Ubuntu 14.04, OpenJDK/Javac 7.0.201, Python 2.7.6, GNU Make 3.81, and 32-bit C/C++ host execution; pinned AOSP r1 ARM64 GCC 4.9 and ARMv7 GCC 4.8 both emitted valid target ELF objects.
 
 
 ## Correction: historical AOSP host guidance (2026-12-06)
@@ -770,3 +770,14 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - Clarified in `build/legacy/README.md` that AOSP lists Ubuntu 12.04 for Android 5.x in its manual legacy setup, while the AOSP Docker tooling explicitly describes Ubuntu Trusty as a compatible container for branches from Lollipop onward. Trusty remains a candidate container baseline, not a proven full-build environment.
 - Fixed the JDK 7 `javac -version` preflight pattern to avoid ambiguous backslash escaping.
 - These documentation/preflight changes do not constitute a source sync or a build. Full AOSP build remains unstarted.
+
+
+## Legacy host success and measured resource blocker (2026-12-06)
+
+- Host CI [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) completed **9/9 steps successfully**: exact r1 manifest audit, all seven patch checks, Ubuntu 14.04/JDK 7 container build, strengthened preflight, and exact AOSP r1 ARM64/ARMv7 C/C++ compiler probes.
+- Verified versions: OpenJDK/Javac `1.7.0_201`, Python `2.7.6`, GNU Make `3.81`, Git `1.9.1`, host GCC/G++ `4.8.4`; target compilers are ARM64 GCC `4.9 20140514` and ARMv7 GCC `4.8`.
+- Actual runner capacity measured inside the container: 73 GB filesystem, 11 GB free; 7.8 GB RAM and 3.0 GB swap. This is nowhere near enough for a full AOSP checkout plus build output. A full `repo sync` was deliberately not started.
+- Corrected the build-readiness document to distinguish Android 5.x historical host guidance (Ubuntu 12.04/OpenJDK 7; historical disk guidance 100 GB checkout + 150 GB build, 16 GB RAM/swap for a VM) from current-branch requirements. Ubuntu Trusty remains a successfully tested container/toolchain environment here, not a claim that the full Lollipop build is proven.
+- The latest AOSP product-resolution workflow [#47630528246](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630528246) has reached the real AOSP r1 product resolver after fetching the pinned build system, verifying manifest toolchain pins, installing JDK, and fetching target cross-compilers. Resolver result is pending.
+- The current GitHub-hosted runner is blocked for full source sync/build due measured disk and memory capacity. Continue only bounded source/product-resolution checks until a sufficiently provisioned build host is available.
+- No complete source sync, `system.img`, `boot.img`, or phone boot exists. First boot remains **0%**. No phone partitions have been modified.
