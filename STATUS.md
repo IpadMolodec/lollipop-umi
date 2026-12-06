@@ -711,3 +711,12 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Downloaded ELF artifacts were independently inspected: `libui`, `libutils`, and `libbacktrace` have the expected ELF machine/class for ARMv7 and ARM64, and their SONAME/DT_NEEDED metadata was recorded in `docs/ci-2026-12-06-platform-library-link-milestone.md`.
 - Scope note: the current `libui.so` artifact is a selected-source link-smoke built from 10 translation units, not the complete AOSP `libui` module. The workflow's selected link harness also uses API 21 `libc.so`/`libm.so` stubs for link-time modeling only. These outputs are not installable system libraries or a complete `/system` image.
 - Next implementation gate: compile the full exact-tag graphics module set, then the 32-bit-only SurfaceFlinger service and its Binder/GUI dependency closure. Full AOSP product build, boot image, and actual phone boot remain incomplete. First boot remains **0%**; no phone partitions were modified.
+
+
+## SurfaceFlinger product wiring correction (2026-12-06)
+
+- Reviewing the exact Lollipop SurfaceFlinger makefile showed that the 32-bit-only executable behavior is conditional on `TARGET_32_BIT_SURFACEFLINGER`. The board file previously documented the intended 32-bit service but did not actually set the variable.
+- Added `TARGET_32_BIT_SURFACEFLINGER := true` to `device/xiaomi/umi/BoardConfig.mk`.
+- Added the `surfaceflinger` executable explicitly to `PRODUCT_PACKAGES`.
+- Extended CI to require the exact makefile conditional, the board variable, and the product package/module declaration. This is now under validation in the latest workflow run; it is not yet a full SurfaceFlinger compile.
+- The exact AOSP r1 `libui` makefile audit and uploaded object bundle confirm all ten device translation units were compiled for both ARMv7 and ARM64. The workflow now derives this source list from the pinned `Android.mk` and checks the exact dependency set of the linked `libui.so`.
