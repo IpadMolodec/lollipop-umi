@@ -42,6 +42,9 @@ patches = [
     ("kernel/sched/walt.h",
      '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, arg)',
      '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, (unsigned long long)(arg))'),
+    ("include/trace/events/sched.h",
+     '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%llu eval_cpu=%d eval_energy=%llu best_energy_cpu=%d best_energy=%llu",',
+     '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu",'),
     ("mm/cma_debug.c",
      'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%lx\\n");',
      'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%llx\\n");')
@@ -59,6 +62,7 @@ PY
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'Time last window changed=%llu' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)(arg)' "$KERNEL/kernel/sched/walt.h"
+grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 
 
