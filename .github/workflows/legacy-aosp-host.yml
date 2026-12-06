@@ -24,6 +24,11 @@ jobs:
           git clone --depth 1 --branch android-5.0.0_r1 https://android.googlesource.com/platform/manifest /tmp/aosp-r1-manifest
           python3 build/legacy/check-manifest.py /tmp/aosp-r1-manifest/default.xml
 
+      - name: Fetch exact AOSP r1 patch targets and verify all local patches
+        run: |
+          set -euxo pipefail
+          bash build/legacy/check-source-patches.sh /tmp/aosp-r1-manifest/default.xml
+
       - name: Build pinned Ubuntu 14.04 and JDK 7 container
         run: docker build --pull -f build/legacy/Dockerfile -t lollipop-umi-build:trusty .
 
