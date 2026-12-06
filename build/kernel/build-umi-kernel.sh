@@ -69,6 +69,9 @@ patches = [
     ("kernel/taskstats.c",
      "}\n#elif\nstatic void sysstats_fill_zoneinfo",
      "}\n#else\nstatic void sysstats_fill_zoneinfo"),
+    ("drivers/block/vs_block_client.c",
+     "static int vs_block_client_get_blkdev_id(struct block_client *client)\\n{\\n\\tint id;\\n\\tint ret;\\n\\nretry:\\n\\tret = ida_pre_get(&vs_block_ida, GFP_KERNEL);\\n\\tif (ret == 0)\\n\\t\\treturn -ENOMEM;\\n\\n\\tmutex_lock(&vs_block_ida_lock);\\n\\tret = ida_alloc_range(&vs_block_ida, 0, id, GFP_KERNEL);\\n\\tmutex_unlock(&vs_block_ida_lock);\\n\\n\\tif (ret == -EAGAIN)\\n\\t\\tgoto retry;\\n\\n\\treturn id;\\n}",
+     "static int vs_block_client_get_blkdev_id(struct block_client *client)\\n{\\n\\tint ret;\\n\\nretry:\\n\\tret = ida_pre_get(&vs_block_ida, GFP_KERNEL);\\n\\tif (ret == 0)\\n\\t\\treturn -ENOMEM;\\n\\n\\tmutex_lock(&vs_block_ida_lock);\\n\\tret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);\\n\\tmutex_unlock(&vs_block_ida_lock);\\n\\n\\tif (ret == -EAGAIN)\\n\\t\\tgoto retry;\\n\\n\\treturn ret;\\n}"),
     ("include/trace/events/psi.h",
      '"State: %d Threshold: %#llu ns"',
      '"State: %d Threshold: %llu ns"'),
@@ -104,6 +107,8 @@ grep -Fq 'ALERT: changing window size from %u to %u at %llu' "$KERNEL/kernel/sch
 grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
 grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
 grep -Fq '"State: %d Threshold: %llu ns"' "$KERNEL/include/trace/events/psi.h"
+grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNEL/drivers/block/vs_block_client.c"
+grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 
 
