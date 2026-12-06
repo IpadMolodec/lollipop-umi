@@ -720,3 +720,10 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Added the `surfaceflinger` executable explicitly to `PRODUCT_PACKAGES`.
 - Extended CI to require the exact makefile conditional, the board variable, and the product package/module declaration. This is now under validation in the latest workflow run; it is not yet a full SurfaceFlinger compile.
 - The exact AOSP r1 `libui` makefile audit and uploaded object bundle confirm all ten device translation units were compiled for both ARMv7 and ARM64. The workflow now derives this source list from the pinned `Android.mk` and checks the exact dependency set of the linked `libui.so`.
+
+
+## Strict libui dependency audit correction (2026-12-06)
+
+- CI run #271 compiled and linked the complete ten-file `libui` source set for ARMv7, then failed in the newly added exact `DT_NEEDED` comparison. The ELF link itself succeeded; the failure was the audit's over-escaped `sed`/shell format strings, which caused the parser to read an empty dependency list.
+- Corrected the extraction expression and newline format in commit `f6918b2489635d3f66d7f1d1f9e46c23ee62fc69`.
+- The current workflow run #278 contains that correction plus the explicit 32-bit SurfaceFlinger board/product checks. Its result is pending. No claim is made yet that the stricter dependency audit has passed.
