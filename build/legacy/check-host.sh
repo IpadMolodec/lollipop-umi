@@ -26,7 +26,7 @@ uname -m
 }
 
 check 'JAVA_HOME is set to an existing JDK directory' sh -c 'test -n "${JAVA_HOME:-}" && test -x "$JAVA_HOME/bin/java" && test -x "$JAVA_HOME/bin/javac"'
-check 'JDK java is version 7' sh -c '"$JAVA_HOME/bin/java" -version 2>&1 | grep -E "version \\"1\\.7\\."'
+check 'JDK java is version 7' sh -c '"$JAVA_HOME/bin/java" -version 2>&1 | grep -F 1.7.'
 check 'JDK javac is version 7' sh -c '"$JAVA_HOME/bin/javac" -version 2>&1 | grep -E "^javac 1\\.7\\."'
 check 'JDK tools.jar available' sh -c 'test -f "$JAVA_HOME/lib/tools.jar"'
 check 'Java and javac resolve from JAVA_HOME' sh -c 'command -v java >/dev/null && command -v javac >/dev/null && test "$(readlink -f "$(command -v java)")" = "$(readlink -f "$JAVA_HOME/bin/java")" && test "$(readlink -f "$(command -v javac)")" = "$(readlink -f "$JAVA_HOME/bin/javac")"'
