@@ -101,7 +101,19 @@ patches = [
      'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%llx\\n");'),
     ("drivers/char/diag/diagfwd_mhi.c",
      '"diag: Cannot write to MHI channel %s, len %d, err: %d\\n",',
-     '"%s: diag: Cannot write to MHI channel %s, len %d, err: %d\\n",' + chr(10) + chr(9) * 3 + '__func__, diag_mhi[dev_idx][ch].name, len, err);'),
+     '"%s: diag: Cannot write to MHI channel %s, len %d, err: %d\\n",'),
+    ("drivers/clk/qcom/debugcc-kona.c",
+     '"Unable to register %s, err:(%d)\\n",',
+     '"Unable to register %s, err:(%ld)\\n",'),
+    ("techpack/display/msm/dp/dp_usbpd.c",
+     'DP_DEBUG("peer_usb_comm: %d\\n");',
+     'DP_DEBUG("peer_usb_comm: %d\\n", peer_usb_comm);'),
+    ("techpack/camera/drivers/cam_cpas/cam_cpas_soc.c",
+     '"index Invalid: %d", path_data_type',
+     '"index Invalid: %d", *path_data_type'),
+    ("techpack/camera/drivers/cam_cust/cam_custom_hw_mgr/cam_custom_hw_mgr.c",
+     '"Custom csid acquire failed rc %d");',
+     '"Custom csid acquire failed rc %d", rc);'),
 ]
 # The same log response pointer declaration exists in both get/set handlers.
 # Initialize only the set handler implicated by GCC's maybe-uninitialized warning.
