@@ -131,7 +131,22 @@ patches = [
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
     ("techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c",
      '"Invalid offset, i: %d offset: %u len: %zu size: %zu",',
-     '"Invalid offset, i: %d offset: %u len: %u size: %zu",'),
+     '"Invalid offset, i: %d offset: %zu len: %zu size: %zu",'),
+    ("drivers/cpufreq/cpu-boost.c",
+     'show_one(sched_boost_on_powerkey_input);\nstore_one(sched_boost_on_powerkey_input);',
+     '''static ssize_t store_sched_boost_on_powerkey_input(
+\tstruct kobject *kobj, struct kobj_attribute *attr,
+\tconst char *buf, size_t count)
+{
+\tbool value;
+\tint ret = kstrtobool(buf, &value);
+
+\tif (ret)
+\t\treturn ret;
+\tsched_boost_on_powerkey_input = value;
+\treturn count;
+}
+show_one(sched_boost_on_powerkey_input);'''),
     ("techpack/display/pll/pll_trace.h",
      "#define TRACE_INCLUDE_PATH .",
      "#define TRACE_INCLUDE_PATH techpack/display/pll"),
@@ -239,7 +254,9 @@ grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNE
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
-grep -Fq '"Invalid offset, i: %d offset: %u len: %u size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq '"Invalid offset, i: %d offset: %zu len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
+! grep -Fq 'store_one(sched_boost_on_powerkey_input);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
 grep -Fq '#define TRACE_INCLUDE_PATH techpack/display/pll' "$KERNEL/techpack/display/pll/pll_trace.h"
 grep -Fq '"MSTM_CTRL is not cleared, wait %luus\n"' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 
