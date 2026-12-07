@@ -120,6 +120,24 @@ chunk = chunk.replace(before, after)
 diag_source = diag_source[:start] + chunk + diag_source[end:]
 open(diag_path, "w").write(diag_source)
 
+# The disable handler assigns req in its cmd_ver branch before reading it.
+# Initialize the local pointer explicitly for GCC 4.9's flow analysis.
+handler = "static int diag_cmd_disable_log_mask("
+start = diag_source.find(handler)
+if start < 0:
+    raise SystemExit("diag_cmd_disable_log_mask handler not found")
+end = diag_source.find("\\n}", start)
+if end < 0:
+    raise SystemExit("diag_cmd_disable_log_mask handler end not found")
+chunk = diag_source[start:end]
+before = "\\tstruct diag_log_config_rsp_sub_t *req;"
+after = "\\tstruct diag_log_config_rsp_sub_t *req = NULL;"
+if chunk.count(before) != 1:
+    raise SystemExit("Expected one req declaration inside diag_cmd_disable_log_mask, found %d" % chunk.count(before))
+chunk = chunk.replace(before, after)
+diag_source = diag_source[:start] + chunk + diag_source[end:]
+open(diag_path, "w").write(diag_source)
+
 for path, before, after in patches:
     full = os.path.join(root, path)
     data = open(full, "r").read()
@@ -141,6 +159,11 @@ end = s.find("\n}", start)
 if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req_sub = NULL;" not in s[start:end]:
     raise SystemExit("diag_cmd_set_log_mask req_sub initialization missing")
 print("DIAG log-mask handler initialization verified.")
+start = s.find("static int diag_cmd_disable_log_mask(")
+end = s.find("\\n}", start)
+if start < 0 or end < 0 or "\\tstruct diag_log_config_rsp_sub_t *req = NULL;" not in s[start:end]:
+    raise SystemExit("diag_cmd_disable_log_mask req initialization missing")
+print("DIAG disable-log-mask handler initialization verified.")
 PY
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
