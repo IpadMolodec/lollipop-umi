@@ -135,7 +135,6 @@ patches = [
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
-\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
     ("drivers/cpufreq/cpu-boost.c",
      'show_one(sched_boost_on_powerkey_input);\nstore_one(sched_boost_on_powerkey_input);',
      '''static ssize_t store_sched_boost_on_powerkey_input(
