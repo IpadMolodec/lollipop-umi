@@ -101,7 +101,7 @@ patches = [
      'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%llx\\n");'),
     ("drivers/char/diag/diagfwd_mhi.c",
      '"diag: Cannot write to MHI channel %s, len %d, err: %d\\n",',
-     '"%s: diag: Cannot write to MHI channel %s, len %d, err: %d\\n",')
+     '"%s: diag: Cannot write to MHI channel %s, len %d, err: %d\\n",' + "\n\t\t\t__func__, diag_mhi[dev_idx][ch].name, len, err);')
 ]
 # The same log response pointer declaration exists in both get/set handlers.
 # Initialize only the set handler implicated by GCC's maybe-uninitialized warning.
