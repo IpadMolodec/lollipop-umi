@@ -153,6 +153,12 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("techpack/display/pll/pll_trace.h",
      "#define TRACE_INCLUDE_PATH .",
      "#define TRACE_INCLUDE_PATH techpack/display/pll"),
+    ("drivers/hid/hid-qvr.c",
+     'pr_err("%s: alloc_chrdev_region failed\\n");',
+     'pr_err("%s: alloc_chrdev_region failed\\n", __func__);'),
+    ("drivers/hid/hid-qvr.c",
+     'pr_err("%s: cdev_add failed\\n");',
+     'pr_err("%s: cdev_add failed\\n", __func__);'),
     ("techpack/display/msm/dp/dp_display.c",
      '"MSTM_CTRL is not cleared, wait %dus\\n",',
      '"MSTM_CTRL is not cleared, wait %luus\\n",'),
@@ -265,6 +271,8 @@ grep -Fq '#define TRACE_INCLUDE_PATH techpack/display/pll' "$KERNEL/techpack/dis
 grep -Fq '"MSTM_CTRL is not cleared, wait %luus\n"' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 
 
+grep -Fq 'pr_err("%s: alloc_chrdev_region failed\\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
+grep -Fq 'pr_err("%s: cdev_add failed\\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
 grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KERNEL/Makefile" | head -3
 
 git clone --depth 1 --branch "$TOOLCHAIN_TAG" "$TOOLCHAIN_REPO" "$TOOLCHAIN"
