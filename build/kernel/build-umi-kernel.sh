@@ -87,9 +87,6 @@ patches = [
     ("drivers/char/diag/diag_masks.c",
      "\tstruct diag_event_mask_config_sub_t *req_sub;",
      "\tstruct diag_event_mask_config_sub_t *req_sub = NULL;"),
-    ("drivers/char/diag/diag_masks.c",
-     "\tstruct diag_log_config_rsp_sub_t *req_sub;",
-     "\tstruct diag_log_config_rsp_sub_t *req_sub = NULL;"),
     ("drivers/bus/mhi/core/mhi_internal.h",
      "#define MHI_BW_SCALE_SETUP(er_index) ((MHI_BW_SCALE_CHAN_DB << \\\n\tBW_SCALE_CFG_CHAN_DB_ID_SHIFT) & BW_SCALE_CFG_CHAN_DB_ID_MASK | \\\n\t(1 << BW_SCALE_CFG_ENABLED_SHIFT) & BW_SCALE_CFG_ENABLED_MASK | \\\n\t((er_index) << BW_SCALE_CFG_ER_ID_SHIFT) & BW_SCALE_CFG_ER_ID_MASK)",
      "#define MHI_BW_SCALE_SETUP(er_index) (((MHI_BW_SCALE_CHAN_DB << \\\n\tBW_SCALE_CFG_CHAN_DB_ID_SHIFT) & BW_SCALE_CFG_CHAN_DB_ID_MASK) | \\\n\t((1 << BW_SCALE_CFG_ENABLED_SHIFT) & BW_SCALE_CFG_ENABLED_MASK) | \\\n\t(((er_index) << BW_SCALE_CFG_ER_ID_SHIFT) & BW_SCALE_CFG_ER_ID_MASK))"),
@@ -103,6 +100,26 @@ patches = [
      'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%lx\\n");',
      'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%llx\\n");')
 ]
+# The same log response pointer declaration exists in both get/set handlers.
+# Initialize only the set handler implicated by GCC's maybe-uninitialized warning.
+diag_path = os.path.join(root, "drivers/char/diag/diag_masks.c")
+diag_source = open(diag_path, "r").read()
+handler = "static int diag_cmd_set_log_mask("
+start = diag_source.find(handler)
+if start < 0:
+    raise SystemExit("diag_cmd_set_log_mask handler not found")
+end = diag_source.find("\n}", start)
+if end < 0:
+    raise SystemExit("diag_cmd_set_log_mask handler end not found")
+chunk = diag_source[start:end]
+before = "\tstruct diag_log_config_rsp_sub_t *req_sub;"
+after = "\tstruct diag_log_config_rsp_sub_t *req_sub = NULL;"
+if chunk.count(before) != 1:
+    raise SystemExit("Expected one req_sub declaration inside diag_cmd_set_log_mask, found %d" % chunk.count(before))
+chunk = chunk.replace(before, after)
+diag_source = diag_source[:start] + chunk + diag_source[end:]
+open(diag_path, "w").write(diag_source)
+
 for path, before, after in patches:
     full = os.path.join(root, path)
     data = open(full, "r").read()
@@ -116,7 +133,15 @@ print("Applied narrow GCC 4.9 source compatibility fixes.")
 PY
 grep -Fq 'unsigned long flags, flags_sec = 0;' "$KERNEL/drivers/char/diag/diag_memorydevice.c"
 grep -Fq 'struct diag_event_mask_config_sub_t *req_sub = NULL;' "$KERNEL/drivers/char/diag/diag_masks.c"
-grep -Fq 'struct diag_log_config_rsp_sub_t *req_sub = NULL;' "$KERNEL/drivers/char/diag/diag_masks.c"
+python - "$KERNEL/drivers/char/diag/diag_masks.c" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+start = s.find("static int diag_cmd_set_log_mask(")
+end = s.find("\n}", start)
+if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req_sub = NULL;" not in s[start:end]:
+    raise SystemExit("diag_cmd_set_log_mask req_sub initialization missing")
+print("DIAG log-mask handler initialization verified.")
+PY
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)p->ravg.curr_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
