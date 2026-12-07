@@ -84,6 +84,9 @@ patches = [
     ("drivers/char/diag/diag_memorydevice.c",
      "\tunsigned long flags, flags_sec;",
      "\tunsigned long flags, flags_sec = 0;"),
+    ("drivers/char/diag/diag_masks.c",
+     "\tstruct diag_event_mask_config_sub_t *req_sub;",
+     "\tstruct diag_event_mask_config_sub_t *req_sub = NULL;"),
     ("drivers/bus/mhi/core/mhi_internal.h",
      "#define MHI_BW_SCALE_SETUP(er_index) ((MHI_BW_SCALE_CHAN_DB << \\\n\tBW_SCALE_CFG_CHAN_DB_ID_SHIFT) & BW_SCALE_CFG_CHAN_DB_ID_MASK | \\\n\t(1 << BW_SCALE_CFG_ENABLED_SHIFT) & BW_SCALE_CFG_ENABLED_MASK | \\\n\t((er_index) << BW_SCALE_CFG_ER_ID_SHIFT) & BW_SCALE_CFG_ER_ID_MASK)",
      "#define MHI_BW_SCALE_SETUP(er_index) (((MHI_BW_SCALE_CHAN_DB << \\\n\tBW_SCALE_CFG_CHAN_DB_ID_SHIFT) & BW_SCALE_CFG_CHAN_DB_ID_MASK) | \\\n\t((1 << BW_SCALE_CFG_ENABLED_SHIFT) & BW_SCALE_CFG_ENABLED_MASK) | \\\n\t(((er_index) << BW_SCALE_CFG_ER_ID_SHIFT) & BW_SCALE_CFG_ER_ID_MASK))"),
@@ -109,6 +112,7 @@ for path, before, after in patches:
 print("Applied narrow GCC 4.9 source compatibility fixes.")
 PY
 grep -Fq 'unsigned long flags, flags_sec = 0;' "$KERNEL/drivers/char/diag/diag_memorydevice.c"
+grep -Fq 'struct diag_event_mask_config_sub_t *req_sub = NULL;' "$KERNEL/drivers/char/diag/diag_masks.c"
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)p->ravg.curr_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
