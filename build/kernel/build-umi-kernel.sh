@@ -126,12 +126,12 @@ handler = "static int diag_cmd_disable_log_mask("
 start = diag_source.find(handler)
 if start < 0:
     raise SystemExit("diag_cmd_disable_log_mask handler not found")
-end = diag_source.find("\\n}", start)
+end = diag_source.find("\n}", start)
 if end < 0:
     raise SystemExit("diag_cmd_disable_log_mask handler end not found")
 chunk = diag_source[start:end]
-before = "\\tstruct diag_log_config_rsp_sub_t *req;"
-after = "\\tstruct diag_log_config_rsp_sub_t *req = NULL;"
+before = "\tstruct diag_log_config_rsp_sub_t *req;"
+after = "\tstruct diag_log_config_rsp_sub_t *req = NULL;"
 if chunk.count(before) != 1:
     raise SystemExit("Expected one req declaration inside diag_cmd_disable_log_mask, found %d" % chunk.count(before))
 chunk = chunk.replace(before, after)
@@ -160,8 +160,8 @@ if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req_sub = NULL;"
     raise SystemExit("diag_cmd_set_log_mask req_sub initialization missing")
 print("DIAG log-mask handler initialization verified.")
 start = s.find("static int diag_cmd_disable_log_mask(")
-end = s.find("\\n}", start)
-if start < 0 or end < 0 or "\\tstruct diag_log_config_rsp_sub_t *req = NULL;" not in s[start:end]:
+end = s.find("\n}", start)
+if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req = NULL;" not in s[start:end]:
     raise SystemExit("diag_cmd_disable_log_mask req initialization missing")
 print("DIAG disable-log-mask handler initialization verified.")
 PY
