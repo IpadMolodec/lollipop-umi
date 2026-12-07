@@ -235,10 +235,10 @@ PY
 grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
-grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\\n"' "$KERNEL/drivers/char/adsprpc.c"
+grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
 grep -Fq '"Invalid offset, i: %d offset: %u len: %u size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq '#define TRACE_INCLUDE_PATH techpack/display/pll' "$KERNEL/techpack/display/pll/pll_trace.h"
-grep -Fq '"MSTM_CTRL is not cleared, wait %luus\\n"' "$KERNEL/techpack/display/msm/dp/dp_display.c"
+grep -Fq '"MSTM_CTRL is not cleared, wait %luus\n"' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 
 
 grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KERNEL/Makefile" | head -3
