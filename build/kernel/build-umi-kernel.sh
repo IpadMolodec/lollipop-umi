@@ -131,7 +131,7 @@ patches = [
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
     ("techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c",
      '"Invalid offset, i: %d offset: %u len: %zu size: %zu",',
-     '"Invalid offset, i: %d offset: %u len: %zu size: %zu",'),
+     '"Invalid offset, i: %d offset: %u len: %zu size: %u",'),
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
@@ -162,6 +162,12 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("drivers/hid/hid-qvr.c",
      'pr_err("%s: cdev_add failed\\n");',
      'pr_err("%s: cdev_add failed\\n", __func__);'),
+    ("techpack/display/msm/dp/dp_display.c",
+     "\tstruct dp_display_private *dp;",
+     "\tstruct dp_display_private *dp = NULL;"),
+    ("techpack/display/msm/dp/dp_display.c",
+     "SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp->state);",
+     "SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);"),
     ("techpack/display/msm/dp/dp_display.c",
      '"MSTM_CTRL is not cleared, wait %dus\\n",',
      '"MSTM_CTRL is not cleared, wait %luus\\n",'),
@@ -266,7 +272,9 @@ grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNE
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
-grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
+grep -Fq 'SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'cpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus)' "$KERNEL/drivers/devfreq/arm-memlat-mon.c"
 grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
 ! grep -Fq 'store_one(sched_boost_on_powerkey_input);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
