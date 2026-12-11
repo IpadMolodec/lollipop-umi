@@ -278,13 +278,13 @@ fpc_path = os.path.join(root, "drivers/input/fingerprint/fpc_fod/fpc1020_platfor
 fpc_source = open(fpc_path, "r").read()
 handler = "static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)"
 start = fpc_source.find(handler)
-end = fpc_source.find("\\n}", start)
+end = fpc_source.find("\n}", start)
 if start < 0 or end < 0:
     raise SystemExit("FPC request_vreg_gpio handler not found")
 chunk = fpc_source[start:end]
-if chunk.count("\\tint rc;") != 1:
+if chunk.count("\tint rc;") != 1:
     raise SystemExit("Expected one rc declaration in FPC request_vreg_gpio")
-chunk = chunk.replace("\\tint rc;", "\\tint rc = 0;", 1)
+chunk = chunk.replace("\tint rc;", "\tint rc = 0;", 1)
 fpc_source = fpc_source[:start] + chunk + fpc_source[end:]
 open(fpc_path, "w").write(fpc_source)
 
@@ -340,8 +340,8 @@ python - "$KERNEL/drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c" <<'P
 import sys
 s = open(sys.argv[1]).read()
 start = s.find("static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)")
-end = s.find("\\n}", start)
-if start < 0 or end < 0 or "\\tint rc = 0;" not in s[start:end]:
+end = s.find("\n}", start)
+if start < 0 or end < 0 or "\tint rc = 0;" not in s[start:end]:
     raise SystemExit("FPC request_vreg_gpio rc initialization missing")
 print("FPC request_vreg_gpio return-code initialization verified.")
 PY
