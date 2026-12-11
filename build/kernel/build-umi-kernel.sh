@@ -209,22 +209,22 @@ dp_path = os.path.join(root, "techpack/display/msm/dp/dp_display.c")
 dp_source = open(dp_path, "r").read()
 handler = "static int dp_display_usbpd_disconnect_cb(struct device *dev)"
 start = dp_source.find(handler)
-end = dp_source.find("\\n}", start)
+end = dp_source.find("\n}", start)
 if start < 0 or end < 0:
     raise SystemExit("DP USB-PD disconnect callback not found")
 chunk = dp_source[start:end]
-before = "\\tstruct dp_display_private *dp;"
+before = "\tstruct dp_display_private *dp;"
 if chunk.count(before) != 1:
     raise SystemExit("Expected one DP pointer declaration in disconnect callback")
-chunk = chunk.replace(before, "\\tstruct dp_display_private *dp = NULL;")
+chunk = chunk.replace(before, "\tstruct dp_display_private *dp = NULL;")
 dp_source = dp_source[:start] + chunk + dp_source[end:]
 open(dp_path, "w").write(dp_source)
 
 # Add the missing hardware index to the CSID sync-mode diagnostic.
 csid_path = os.path.join(root, "techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c")
 csid_source = open(csid_path, "r").read()
-old = 'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\\n\\t\\t\\treserve->sync_mode);'
-new = 'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\\n\\t\\t\\tcsid_hw->hw_intf->hw_idx, reserve->sync_mode);'
+old = 'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\n\t\t\treserve->sync_mode);'
+new = 'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\n\t\t\tcsid_hw->hw_intf->hw_idx, reserve->sync_mode);'
 if csid_source.count(old) != 1:
     raise SystemExit("Expected one CSID sync-mode diagnostic")
 csid_source = csid_source.replace(old, new)
