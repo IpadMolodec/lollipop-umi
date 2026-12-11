@@ -1,4 +1,5 @@
 name: Xiaomi Mi 10 kernel build probe
+# Re-run after whitespace-tolerant FPC patch
 
 concurrency:
   group: umi-kernel-${{ github.ref }}
