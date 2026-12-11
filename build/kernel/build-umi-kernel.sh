@@ -162,6 +162,9 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("drivers/hid/hid-qvr.c",
      'pr_err("%s: cdev_add failed\\n");',
      'pr_err("%s: cdev_add failed\\n", __func__);'),
+    ("techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c",
+     'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\n\t\t\treserve->sync_mode);',
+     'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\n\t\t\tcsid_hw->hw_intf->hw_idx, reserve->sync_mode);'),
     ("techpack/display/msm/dp/dp_display.c",
      "\tstruct dp_display_private *dp;",
      "\tstruct dp_display_private *dp = NULL;"),
@@ -275,6 +278,7 @@ grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$K
 grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);' "$KERNEL/techpack/display/msm/dp/dp_display.c"
+grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq 'cpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus)' "$KERNEL/drivers/devfreq/arm-memlat-mon.c"
 grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
 ! grep -Fq 'store_one(sched_boost_on_powerkey_input);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
