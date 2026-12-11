@@ -259,7 +259,6 @@ if len(specifiers) != len(arguments):
     raise SystemExit("MHI timesync printf mismatch: %d format specifiers, %d arguments" % (len(specifiers), len(arguments)))
 print("MHI timesync printf arguments verified: %d/%d" % (len(specifiers), len(arguments)))
 PY
-set -x
 grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
@@ -272,8 +271,8 @@ grep -Fq '#define TRACE_INCLUDE_PATH techpack/display/pll' "$KERNEL/techpack/dis
 grep -Fq '"MSTM_CTRL is not cleared, wait %luus\n"' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 
 
-grep -Fq 'pr_err("%s: alloc_chrdev_region failed\\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
-grep -Fq 'pr_err("%s: cdev_add failed\\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
+grep -Fq 'pr_err("%s: alloc_chrdev_region failed\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
+grep -Fq 'pr_err("%s: cdev_add failed\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
 grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KERNEL/Makefile" | head -3
 
 git clone --depth 1 --branch "$TOOLCHAIN_TAG" "$TOOLCHAIN_REPO" "$TOOLCHAIN"
