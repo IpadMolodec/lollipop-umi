@@ -39,7 +39,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: umi-android-kernel-image
-          path: out/umi-Image
+          path: |
+            out/umi-Image
+            out/BUILD-MANIFEST.txt
           if-no-files-found: error
           retention-days: 7
 

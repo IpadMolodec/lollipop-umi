@@ -308,6 +308,36 @@ test -s arch/arm64/boot/Image
 OUTPUT_DIR=${OUTPUT_DIR:-/out}
 mkdir -p "$OUTPUT_DIR"
 install -m 0644 arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
-sha256sum arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
-ls -lh arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
+
+KERNEL_VERSION=$(sed -n 's/^VERSION = //p' Makefile | head -1)
+KERNEL_PATCHLEVEL=$(sed -n 's/^PATCHLEVEL = //p' Makefile | head -1)
+KERNEL_SUBLEVEL=$(sed -n 's/^SUBLEVEL = //p' Makefile | head -1)
+TOOLCHAIN_COMMIT=$(git -C "$TOOLCHAIN" rev-parse HEAD)
+COMPILER_VERSION=$("${CROSS_COMPILE}gcc" --version | head -1)
+COMPILER_TARGET=$("${CROSS_COMPILE}gcc" -dumpmachine)
+CONFIG_SHA256=$(sha256sum .config | awk '{print $1}')
+IMAGE_SHA256=$(sha256sum "$OUTPUT_DIR/umi-Image" | awk '{print $1}')
+COMPILER_SHA256=$(sha256sum "$TOOLCHAIN/bin/aarch64-linux-android-gcc" | awk '{print $1}')
+
+cat > "$OUTPUT_DIR/BUILD-MANIFEST.txt" <<EOF
+device=Xiaomi Mi 10 (umi)
+kernel_source=$KERNEL_REPO
+kernel_commit=$KERNEL_COMMIT
+kernel_version=$KERNEL_VERSION.$KERNEL_PATCHLEVEL.$KERNEL_SUBLEVEL
+defconfig=umi_user_defconfig
+toolchain_source=$TOOLCHAIN_REPO
+toolchain_ref=$TOOLCHAIN_TAG
+toolchain_commit=$TOOLCHAIN_COMMIT
+compiler_target=$COMPILER_TARGET
+compiler_version=$COMPILER_VERSION
+compiler_sha256=$COMPILER_SHA256
+kernel_config_sha256=$CONFIG_SHA256
+image_sha256=$IMAGE_SHA256
+artifact=umi-Image
+scope=kernel Image only; not a boot.img; not validated on hardware
+EOF
+
+printf '%s\\n' "Kernel build provenance:"
+cat "$OUTPUT_DIR/BUILD-MANIFEST.txt"
+ls -lh arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image" "$OUTPUT_DIR/BUILD-MANIFEST.txt"
 echo "UMI kernel Image build passed. This is not a boot.img and has not been tested on hardware."
