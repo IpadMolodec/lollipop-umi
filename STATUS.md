@@ -620,3 +620,13 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Documented the package boundary in `docs/product-config-audit.md`.
 - CI run [#217](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47551338364) failed in the product audit because its assertion still required `umi-fbdev-smoke` after that package had intentionally been removed. The product itself was not built; this was a stale CI assertion, not a HAL compile failure. The assertion was corrected in commit `81231276` and re-run as CI #218.
 - No new boot/build milestone is claimed. No boot image exists, no device boot has occurred, and no partitions have been modified.
+
+
+## Ночная задача (2026-12-06)
+
+- Создана изолированная ветка `night/2026-12-06` от `main`.
+- Добавлен `TASK.md` с ограничениями, целью и критериями остановки.
+- Подтверждённый базовый результат предыдущего CI: конфигурация `aosp_umi-eng` и разрешение GCC/JDK dumpvar проходили в отдельных успешных запусках после добавления соответствующих prebuilt-инструментов. Поэтому прежнее описание «GCC/JDK отсутствуют» относится к более раннему запуску и не должно трактоваться как текущий нерешённый блокер.
+- Текущий следующий этап: проверить, что именно мешает перейти от успешного `lunch`/dumpvar к полной сборке полного AOSP checkout; не повторять уже пройденные проверки.
+- Полная сборка системы, boot image и запуск на телефоне не подтверждены. Первый запуск остаётся **0%**.
+- Автономный AI-агент не подключён: `TASK.md` задаёт план, но сам по себе не запускает ИИ-разработку.
