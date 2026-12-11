@@ -184,7 +184,7 @@ show_one(sched_boost_on_powerkey_input);'''),
      '"Error creating a generic IBI pool %ld\\n",' ),
     ("drivers/i3c/master/i3c-master-qcom-geni.c",
      '"ibi.num_slots ran out %d: %u\\n", i, gi3c->ibi.num_slots);' ,
-     '"ibi.num_slots ran out %d: %u\\n", i, gi3c->ibi.num_slots);' ),
+     '"ibi.num_slots ran out %lu: %u\\n", i, gi3c->ibi.num_slots);' ),
     ("drivers/hwtracing/coresight/coresight-csr.c",
      '"%#lx\\n", drvdata->flushperiod' ,
      '"%#x\\n", drvdata->flushperiod' ),
@@ -273,8 +273,8 @@ for path, before, after in patches:
 
 # Verify the two format fixes after all deterministic patches have been applied.
 i3c_source = open(os.path.join(root, "drivers/i3c/master/i3c-master-qcom-geni.c")).read()
-if i3c_source.count('"ibi.num_slots ran out %d: %u\\n", i, gi3c->ibi.num_slots);') != 1:
-    raise SystemExit("I3C unsigned slot-count format fix missing or duplicated")
+if i3c_source.count('"ibi.num_slots ran out %lu: %u\\n", i, gi3c->ibi.num_slots);') != 1:
+    raise SystemExit("I3C unsigned-long slot index format fix missing or duplicated")
 if i3c_source.count('"Error creating a generic IBI pool %ld\\n"') != 1:
     raise SystemExit("I3C IBI pool format fix missing or duplicated")
 csr_source = open(os.path.join(root, "drivers/hwtracing/coresight/coresight-csr.c")).read()
