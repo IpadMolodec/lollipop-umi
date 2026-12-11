@@ -820,3 +820,12 @@ At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop
 - Product resolver found 338 packages, including Launcher2; AOSP r1 selected the expected GCC 4.9 ARM64 and GCC 4.8 ARMv7 toolchain paths.
 - This is a genuine product/configuration-resolution milestone, not compilation of those 338 packages. The resolver workflow uses JDK 8 only for its make/configuration harness; its step label was corrected to avoid claiming that this is the Lollipop build JDK. The separate legacy-host workflow verifies OpenJDK 7.
 - The measured hosted runner remains insufficient for full AOSP sync/build (11 GB free disk, 7.8 GB RAM + 3 GB swap). No full source sync or full m invocation was started.
+
+
+## Kernel probe repair and configuration matrix (2026-12-11)
+
+- Audited failed kernel probe runs #108–#119. Run #119 stopped in the post-patch validation because the ICP format-string assertion still expected the old `%zu` field after the source patch changed it to `%u`.
+- Corrected the stale assertion; made the DP disconnect error exit safe when `dev` or driver data is absent; corrected two CoreSight debug format strings reported by GCC 4.9 (`long` and `size_t`).
+- Added explicit source assertions for these fixes and removed a duplicated CSID assertion.
+- Added three serial build profiles: baseline user defconfig, DEBUG_FS diagnostics, and DEBUG_INFO + DEBUG_FS diagnostics. Each profile uses a distinct output directory and manifest; jobs are pinned per profile (2, 4, 4). Matrix concurrency is limited to one runner to avoid resource contention.
+- These are kernel Image probes only. No boot image or device boot is implied.

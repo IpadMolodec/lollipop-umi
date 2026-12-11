@@ -15,6 +15,17 @@ jobs:
   build-umi-kernel:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - profile: baseline
+            jobs: 2
+          - profile: debugfs
+            jobs: 4
+          - profile: debug-info
+            jobs: 4
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -24,24 +35,25 @@ jobs:
 
       - name: Compile the pinned Mi 10 kernel source
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/out"
+          mkdir -p "$GITHUB_WORKSPACE/out/${{ matrix.profile }}"
           docker run --rm \
+            -e BUILD_JOBS="${{ matrix.jobs }}" \
             -v "$GITHUB_WORKSPACE:/work:ro" \
             -v "$GITHUB_WORKSPACE/out:/out" \
             lollipop-umi-build:trusty \
             sh -c '
               apt-get -o Acquire::Check-Valid-Until=false update &&
               apt-get install -y --no-install-recommends libssl-dev &&
-              sh /work/build/kernel/build-umi-kernel.sh
+              sh /work/build/kernel/build-umi-kernel.sh "${{ matrix.profile }}"
             '
 
       - name: Upload kernel Image artifact
         uses: actions/upload-artifact@v4
         with:
-          name: umi-android-kernel-image
+          name: umi-android-kernel-image-${{ matrix.profile }}
           path: |
-            out/umi-Image
-            out/BUILD-MANIFEST.txt
+            out/${{ matrix.profile }}/umi-Image
+            out/${{ matrix.profile }}/BUILD-MANIFEST.txt
           if-no-files-found: error
           retention-days: 7
 

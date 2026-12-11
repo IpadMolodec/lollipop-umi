@@ -8,7 +8,18 @@ KERNEL_REPO=https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git
 KERNEL_COMMIT=db67ca6001320efc1f945c270635434fc403a9d4
 TOOLCHAIN_REPO=https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
 TOOLCHAIN_TAG=android-5.0.0_r1
-ROOT=/tmp/lollipop-umi-kernel-probe
+PROFILE=${1:-baseline}
+case "$PROFILE" in
+    baseline|debugfs|debug-info) ;;
+    *) echo "Unknown kernel profile: $PROFILE"; exit 2 ;;
+esac
+BUILD_JOBS=${BUILD_JOBS:-2}
+case "$BUILD_JOBS" in
+    ''|*[!0-9]*) echo "BUILD_JOBS must be a positive integer"; exit 2 ;;
+esac
+[ "$BUILD_JOBS" -gt 0 ] || { echo "BUILD_JOBS must be greater than zero"; exit 2; }
+KERNEL_LOCALVERSION="-ci-$PROFILE"
+ROOT="/tmp/lollipop-umi-kernel-probe-$PROFILE"
 KERNEL="$ROOT/kernel"
 TOOLCHAIN="$ROOT/aarch64-gcc"
 
@@ -162,6 +173,12 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("drivers/hid/hid-qvr.c",
      'pr_err("%s: cdev_add failed\\n");',
      'pr_err("%s: cdev_add failed\\n", __func__);'),
+    ("drivers/hwtracing/coresight/coresight-byte-cntr.c",
+     '"Drop data, offset = %d, len = %d\\n",',
+     '"Drop data, offset = %ld, len = %zu\\n",'),
+    ("drivers/hwtracing/coresight/coresight-byte-cntr.c",
+     '"Drop data, offset = %d, seq = %d, irq = %d\\n",',
+     '"Drop data, offset = %ld, seq = %d, irq = %d\\n",'),
     ("techpack/display/msm/dp/dp_display.c",
      '"MSTM_CTRL is not cleared, wait %dus\\n",',
      '"MSTM_CTRL is not cleared, wait %luus\\n",'),
@@ -217,6 +234,11 @@ before = "\tstruct dp_display_private *dp;"
 if chunk.count(before) != 1:
     raise SystemExit("Expected one DP pointer declaration in disconnect callback")
 chunk = chunk.replace(before, "\tstruct dp_display_private *dp = NULL;")
+exit_log = "\tSDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp->state);"
+safe_exit_log = "\tSDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);"
+if chunk.count(exit_log) != 1:
+    raise SystemExit("Expected one DP disconnect exit event")
+chunk = chunk.replace(exit_log, safe_exit_log)
 dp_source = dp_source[:start] + chunk + dp_source[end:]
 open(dp_path, "w").write(dp_source)
 
@@ -292,11 +314,13 @@ grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNE
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
-grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq '"Invalid offset, i: %d offset: %u len: %u size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'len: %u size: %u' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
-grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
+grep -Fq '"Drop data, offset = %ld, len = %zu\\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
+grep -Fq '"Drop data, offset = %ld, seq = %d, irq = %d\\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
+grep -Fq 'SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'cpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus)' "$KERNEL/drivers/devfreq/arm-memlat-mon.c"
 grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
 ! grep -Fq 'store_one(sched_boost_on_powerkey_input);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
@@ -315,8 +339,19 @@ CROSS_COMPILE=aarch64-linux-android-
 "${CROSS_COMPILE}gcc" --version | head -1
 
 cd "$KERNEL"
-make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" umi_user_defconfig
-make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
+make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION="$KERNEL_LOCALVERSION" umi_user_defconfig
+make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION="$KERNEL_LOCALVERSION" olddefconfig
+case "$PROFILE" in
+    baseline)
+        ;;
+    debugfs)
+        bash scripts/config --enable DEBUG_KERNEL --enable DEBUG_FS
+        ;;
+    debug-info)
+        bash scripts/config --enable DEBUG_KERNEL --enable DEBUG_FS --enable DEBUG_INFO
+        ;;
+esac
+make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION="$KERNEL_LOCALVERSION" olddefconfig
 
 require_y() {
     grep -qx "$1=y" .config || {
@@ -331,15 +366,27 @@ require_y CONFIG_ASHMEM
 require_y CONFIG_ION
 require_y CONFIG_QCOM_KGSL
 require_y CONFIG_BUILD_ARM64_UNCOMPRESSED_KERNEL
+case "$PROFILE" in
+    debugfs)
+        require_y CONFIG_DEBUG_KERNEL
+        require_y CONFIG_DEBUG_FS
+        ;;
+    debug-info)
+        require_y CONFIG_DEBUG_KERNEL
+        require_y CONFIG_DEBUG_FS
+        require_y CONFIG_DEBUG_INFO
+        ;;
+esac
 
+echo "Build profile: $PROFILE (parallel jobs: $BUILD_JOBS)"
 echo "Resolved UMI kernel configuration:"
 grep -E '^(CONFIG_(ANDROID_BINDER_IPC|ANDROID_BINDER_IPC_32BIT|ASHMEM|ION|QCOM_KGSL|SYNC_FILE|SW_SYNC|DEBUG_FS|BUILD_ARM64_UNCOMPRESSED_KERNEL))=' .config || true
 grep -E '^# CONFIG_(ANDROID_BINDER_IPC_32BIT|SYNC_FILE|SW_SYNC|DEBUG_FS) is not set$' .config || true
 
-echo "Building ARM64 Image with the pinned AOSP r1 GCC 4.9 toolchain..."
-make -j2 ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" Image
+echo "Building ARM64 Image with pinned AOSP r1 GCC 4.9 toolchain (profile=$PROFILE, jobs=$BUILD_JOBS)..."
+make -j"$BUILD_JOBS" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION="$KERNEL_LOCALVERSION" Image
 test -s arch/arm64/boot/Image
-OUTPUT_DIR=${OUTPUT_DIR:-/out}
+OUTPUT_DIR=${OUTPUT_DIR:-/out/$PROFILE}
 mkdir -p "$OUTPUT_DIR"
 install -m 0644 arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
 
@@ -355,6 +402,9 @@ COMPILER_SHA256=$(sha256sum "$TOOLCHAIN/bin/aarch64-linux-android-gcc" | awk '{p
 
 cat > "$OUTPUT_DIR/BUILD-MANIFEST.txt" <<EOF
 device=Xiaomi Mi 10 (umi)
+profile=$PROFILE
+build_jobs=$BUILD_JOBS
+localversion=$KERNEL_LOCALVERSION
 kernel_source=$KERNEL_REPO
 kernel_commit=$KERNEL_COMMIT
 kernel_version=$KERNEL_VERSION.$KERNEL_PATCHLEVEL.$KERNEL_SUBLEVEL
