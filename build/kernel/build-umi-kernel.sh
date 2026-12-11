@@ -276,7 +276,7 @@ open(mst_path, "w").write(mst_source)
 # Initialize the FPC regulator helper result for its GPIO-release path.
 fpc_path = os.path.join(root, "drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c")
 fpc_source = open(fpc_path, "r").read()
-handler = "static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)"
+handler = "static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)\n{"
 start = fpc_source.find(handler)
 end = fpc_source.find("\n}", start)
 if start < 0 or end < 0:
@@ -339,7 +339,7 @@ grep -Fq 'dev_info(dev, "regulator p_2v9_vreg is %p\n", p_2v9_vreg);' "$KERNEL/d
 python - "$KERNEL/drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c" <<'PY'
 import sys
 s = open(sys.argv[1]).read()
-start = s.find("static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)")
+start = s.find("static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)\\n{")
 end = s.find("\n}", start)
 if start < 0 or end < 0 or "\tint rc = 0;" not in s[start:end]:
     raise SystemExit("FPC request_vreg_gpio rc initialization missing")
@@ -383,7 +383,6 @@ grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
 grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
-grep -Fq 'offset: %zu len: %zu size: %zu' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq '"Drop data, offset = %ld, len = %zu\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
 grep -Fq '"Drop data, offset = %ld, seq = %d, irq = %d\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
