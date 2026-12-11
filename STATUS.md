@@ -1,3 +1,14 @@
+## Trace header path follow-up (2026-12-11)
+
+- Reviewed the pinned kernel's `include/trace/define_trace.h`: its documented `TRACE_INCLUDE_PATH` is relative to that header, not to the trace header's own directory.
+- Tightened both in-tree trace paths in `build/kernel/build-umi-kernel.sh` accordingly:
+  - HID: `../../drivers/hid`
+  - PLL: `../../techpack/display/pll`
+- Added/updated the corresponding exact source validations.
+- Follow-up commit: `50fc28737cdc7edf46928dbb0dae370a34838010`.
+- Build [#115](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48766649927) is running against this commit. Build [#114](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48765831315) remains in progress in the GitHub Actions status API; neither has published an artifact yet.
+- This remains a kernel-only build probe. No boot image or hardware validation is claimed.
+
 ## HID trace include-path correction (2026-12-11)
 
 - Kernel build run [#113](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48764222120) passed source patch validation and entered kernel compilation, then failed because `drivers/hid/hid-trace.h` declared `TRACE_INCLUDE_PATH .`. The trace generator consequently searched for `./hid-trace.h` from the kernel build include context and could not resolve the header.
