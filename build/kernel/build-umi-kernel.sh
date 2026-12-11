@@ -241,8 +241,6 @@ if chunk.count(before) != 1:
     raise SystemExit("Expected one DP pointer declaration in disconnect callback")
 chunk = chunk.replace(before, "\tstruct dp_display_private *dp = NULL;")
 exit_log = "\tSDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp->state);"
-grep -Fq '"Error creating a generic IBI pool %ld\n"' "$KERNEL/drivers/i3c/master/i3c-master-qcom-geni.c"
-grep -Fq '"%#x\n", drvdata->flushperiod' "$KERNEL/drivers/hwtracing/coresight/coresight-csr.c"
 safe_exit_log = "\tSDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);"
 if chunk.count(exit_log) != 1:
     raise SystemExit("Expected one DP disconnect exit event")
@@ -269,7 +267,15 @@ for path, before, after in patches:
         raise SystemExit("Expected %d patch targets in %s, found %d" % (expected, path, count))
     data = data.replace(before, after)
     open(full, "w").write(data)
-print("Applied narrow GCC 4.9 source compatibility fixes.")
+
+# Verify the two format fixes after all deterministic patches have been applied.
+i3c_source = open(os.path.join(root, "drivers/i3c/master/i3c-master-qcom-geni.c")).read()
+if i3c_source.count('"Error creating a generic IBI pool %ld\\n"') != 1:
+    raise SystemExit("I3C IBI pool format fix missing or duplicated")
+csr_source = open(os.path.join(root, "drivers/hwtracing/coresight/coresight-csr.c")).read()
+if csr_source.count('" %#x\\n", drvdata->flushperiod') or csr_source.count('"%#x\\n", drvdata->flushperiod') != 1:
+    raise SystemExit("CoreSight flushperiod format fix missing or duplicated")
+print("Applied and verified narrow GCC 4.9 source compatibility fixes.")
 PY
 grep -Fq 'unsigned long flags, flags_sec = 0;' "$KERNEL/drivers/char/diag/diag_memorydevice.c"
 grep -Fq 'struct diag_event_mask_config_sub_t *req_sub = NULL;' "$KERNEL/drivers/char/diag/diag_masks.c"
