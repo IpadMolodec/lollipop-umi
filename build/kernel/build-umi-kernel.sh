@@ -310,6 +310,7 @@ if len(specifiers) != len(arguments):
     raise SystemExit("MHI timesync printf mismatch: %d format specifiers, %d arguments" % (len(specifiers), len(arguments)))
 print("MHI timesync printf arguments verified: %d/%d" % (len(specifiers), len(arguments)))
 PY
+set -x
 grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
@@ -318,8 +319,8 @@ grep -Fq '"Invalid offset, i: %d offset: %u len: %u size: %u"' "$KERNEL/techpack
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'len: %u size: %u' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
-grep -Fq '"Drop data, offset = %ld, len = %zu\\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
-grep -Fq '"Drop data, offset = %ld, seq = %d, irq = %d\\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
+grep -Fq '"Drop data, offset = %ld, len = %zu\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
+grep -Fq '"Drop data, offset = %ld, seq = %d, irq = %d\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
 grep -Fq 'SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'cpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus)' "$KERNEL/drivers/devfreq/arm-memlat-mon.c"
 grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
@@ -331,6 +332,7 @@ grep -Fq '"MSTM_CTRL is not cleared, wait %luus\n"' "$KERNEL/techpack/display/ms
 
 grep -Fq 'pr_err("%s: alloc_chrdev_region failed\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
 grep -Fq 'pr_err("%s: cdev_add failed\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
+set +x
 grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KERNEL/Makefile" | head -3
 
 git clone --depth 1 --branch "$TOOLCHAIN_TAG" "$TOOLCHAIN_REPO" "$TOOLCHAIN"
