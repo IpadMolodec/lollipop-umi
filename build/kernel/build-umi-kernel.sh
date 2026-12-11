@@ -282,9 +282,9 @@ end = fpc_source.find("\n}", start)
 if start < 0 or end < 0:
     raise SystemExit("FPC request_vreg_gpio handler not found")
 chunk = fpc_source[start:end]
-if chunk.count("\tint rc;") != 1:
+if chunk.count("int rc;") != 1:
     raise SystemExit("Expected one rc declaration in FPC request_vreg_gpio")
-chunk = chunk.replace("\tint rc;", "\tint rc = 0;", 1)
+chunk = chunk.replace("int rc;", "int rc = 0;", 1)
 fpc_source = fpc_source[:start] + chunk + fpc_source[end:]
 open(fpc_path, "w").write(fpc_source)
 
