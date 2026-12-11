@@ -141,8 +141,8 @@ patches = [
      '"adsprpc: Error: %s: wakeup_source_register failed with err %d\\n",',
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
     ("techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c",
-     '"Invalid offset, i: %d offset: %zu len: %zu size: %zu",',
-     '"Invalid offset, i: %d offset: %zu len: %zu size: %zu",'),
+     '"Invalid offset, i: %d offset: %u len: %zu size: %u",',
+     '"Invalid offset, i: %d offset: %u len: %zu size: %u",'),
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
@@ -381,7 +381,7 @@ grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNE
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
-grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'offset: %zu len: %zu size: %zu' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
