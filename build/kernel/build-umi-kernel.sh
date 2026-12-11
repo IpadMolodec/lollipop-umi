@@ -179,6 +179,9 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("drivers/hwtracing/coresight/coresight-byte-cntr.c",
      '"Drop data, offset = %d, seq = %d, irq = %d\\n",',
      '"Drop data, offset = %ld, seq = %d, irq = %d\\n",'),
+    ("drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c",
+     'dev_info(dev, "regulator p_2v9_vreg is %d\\n", p_2v9_vreg);',
+     'dev_info(dev, "regulator p_2v9_vreg is %p\\n", p_2v9_vreg);'),
     ("drivers/i3c/master/i3c-master-qcom-geni.c",
      '"Error creating a generic IBI pool %d\\n",' ,
      '"Error creating a generic IBI pool %ld\\n",' ),
@@ -298,6 +301,7 @@ if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req = NULL;" not
     raise SystemExit("diag_cmd_disable_log_mask req initialization missing")
 print("DIAG disable-log-mask handler initialization verified.")
 PY
+grep -Fq 'dev_info(dev, "regulator p_2v9_vreg is %p\\n", p_2v9_vreg);' "$KERNEL/drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c"
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)p->ravg.curr_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
