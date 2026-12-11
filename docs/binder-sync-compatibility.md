@@ -99,3 +99,20 @@ Source:
 - Kernel UAPI defining protocol 8 for normal 64-bit Binder and protocol 7 under `BINDER_IPC_32BIT`: https://android.googlesource.com/kernel/msm/+/00b3ef62c0c960605ec906ab7f3151d79daf0ae5/include/uapi/linux/android/binder.h
 
 The exact Android 5.0.0_r1 source tag could not be retrieved through the available source viewer during this pass. The February 2014 upstream change series establishes that protocol 8 existed before Lollipop, but does not substitute for inspecting the exact imported tag. Therefore the Lollipop-side constant and full ioctl/structure layout remain open. Do not assume either a v7 mismatch or complete v8 compatibility without that comparison.
+
+
+## 8. Exact AOSP 5.0.0_r1 Binder UAPI comparison (2026-12-07)
+
+The exact Bionic-imported header at `aosp-mirror/platform_bionic`, tag `android-5.0.0_r1`, was retrieved and compared with the Xiaomi SM8250 kernel UAPI header at commit `f3d39dae3253e7f8bb623eb83a146088f3174148`.
+
+Confirmed for the normal non-`BINDER_IPC_32BIT` ABI:
+- Both headers define protocol version 8 and use 64-bit `binder_size_t` and `binder_uintptr_t`.
+- The common transaction structures have matching field order and widths, including `flat_binder_object`, `binder_write_read`, `binder_transaction_data`, `binder_ptr_cookie`, and packed `binder_handle_cookie`.
+- The shared ioctl command encodings and payload sizes used by the basic Lollipop transaction path agree, including `BINDER_WRITE_READ`, `BINDER_VERSION`, `BC_TRANSACTION`, `BC_FREE_BUFFER`, and `BC_REQUEST_DEATH_NOTIFICATION`.
+- The kernel header adds later object types, metadata structures, and commands. Their presence does not alter the common Lollipop structures listed above.
+
+This supersedes the earlier statement in this document that the exact Lollipop header comparison remained open. The source-level Binder protocol/layout comparison is now closed for the listed common ABI. It is not a runtime sign-off: the final generated kernel config, actual device nodes and permissions, ioctl behavior, and a real Binder transaction remain untested on hardware. The existing ARMv7/ARM64 compile-time probe must still pass in CI before marking the compile-time gate complete.
+
+Sources:
+- AOSP 5.0.0_r1 Bionic header: https://github.com/aosp-mirror/platform_bionic/blob/android-5.0.0_r1/libc/kernel/uapi/linux/binder.h
+- Xiaomi kernel UAPI header: https://github.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/blob/f3d39dae3253e7f8bb623eb83a146088f3174148/include/uapi/linux/android/binder.h

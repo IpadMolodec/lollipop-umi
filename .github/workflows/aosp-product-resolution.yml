@@ -36,18 +36,26 @@ jobs:
       - name: Verify the AOSP r1 ARM toolchains are in the pinned manifest
         run: |
           set -euxo pipefail
-          git clone --depth 1 --branch android-5.0.0_r1 \
-            https://android.googlesource.com/platform/manifest /tmp/aosp-manifest
+          # Pin the manifest commit behind android-5.0.0_r1 rather than
+          # trusting a movable branch/tag name without checking its resolution.
+          AOSP_MANIFEST_SHA=eb87c6d749f1b064afe66bef504f9c56a5334d0a
+          git clone --no-checkout https://android.googlesource.com/platform/manifest /tmp/aosp-manifest
+          git -C /tmp/aosp-manifest fetch --depth 1 origin "$AOSP_MANIFEST_SHA"
+          git -C /tmp/aosp-manifest checkout --detach FETCH_HEAD
+          test "$(git -C /tmp/aosp-manifest rev-parse HEAD)" = "$AOSP_MANIFEST_SHA"
+          echo "Pinned AOSP android-5.0.0_r1 manifest: $AOSP_MANIFEST_SHA"
           manifest=/tmp/aosp-manifest/default.xml
           grep -F 'path="prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9"' "$manifest"
           grep -F 'path="prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8"' "$manifest"
           grep -F 'TARGET_GCC_VERSION := 4.9' /tmp/aosp-build/core/combo/TARGET_linux-arm64.mk
           grep -F 'TARGET_GCC_VERSION := 4.8' /tmp/aosp-build/core/combo/TARGET_linux-arm.mk
 
-      - name: Install legacy JDK required by AOSP r1
+      - name: Install host JDK for make-based resolver harness (no Java compilation)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # This job only resolves make/product configuration; it does not compile Java.
+          # The separate legacy-host workflow validates the required OpenJDK 7 toolchain.
           java-version: "8"
 
       - name: Fetch exact AOSP r1 ARM cross-compilers

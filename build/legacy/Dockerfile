@@ -3,10 +3,14 @@
 FROM ubuntu:14.04
 
 ENV DEBIAN_FRONTEND=noninteractive
-RUN sed -i \
-    -e 's|http://archive.ubuntu.com/ubuntu|http://old-releases.ubuntu.com/ubuntu|g' \
-    -e 's|http://security.ubuntu.com/ubuntu|http://old-releases.ubuntu.com/ubuntu|g' \
-    /etc/apt/sources.list \
+# The Trusty base image may carry ESM source entries. They are not needed for
+# this reproducible legacy host and can override archived Trusty package versions.
+RUN rm -f /etc/apt/sources.list.d/* \
+ && printf '%s\n' \
+    'deb http://archive.ubuntu.com/ubuntu trusty main restricted universe multiverse' \
+    'deb http://archive.ubuntu.com/ubuntu trusty-updates main restricted universe multiverse' \
+    'deb http://archive.ubuntu.com/ubuntu trusty-security main restricted universe multiverse' \
+    > /etc/apt/sources.list \
  && apt-get -o Acquire::Check-Valid-Until=false update \
  && apt-get install -y --no-install-recommends \
     openjdk-7-jdk \

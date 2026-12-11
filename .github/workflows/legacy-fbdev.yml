@@ -155,7 +155,7 @@ jobs:
 
           # Product selection and exact Lollipop build-system architecture.
           PRODUCT_MK="$GITHUB_WORKSPACE/device/xiaomi/umi/aosp_umi.mk"
-          for module in Launcher2 gralloc.umi libEGL libGLESv1_CM libGLESv2 libGLES_android libGLES_trace libETC1 libpixelflinger libui libhardware libsync libutils libbacktrace libunwind libunwind-ptrace libgccdemangle libcutils liblog; do
+          for module in Launcher2 surfaceflinger gralloc.umi libEGL libGLESv1_CM libGLESv2 libGLES_android libGLES_trace libETC1 libpixelflinger libui libhardware libsync libutils libbacktrace libunwind libunwind-ptrace libgccdemangle libcutils liblog; do
             grep -Eq "^[[:space:]]+$module([[:space:]\\\\]|$)" "$PRODUCT_MK"
           done
           ! grep -Eq '^[[:space:]]+(umi-fbdev-smoke|umi-binder-device-probe|umi-fbdev-probe)([[:space:]\\\\]|$)' "$PRODUCT_MK"
@@ -191,6 +191,9 @@ jobs:
           grep -Eq 'LOCAL_MODULE[[:space:]]*:?=[[:space:]]*libGLES_android' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -Eq 'LOCAL_MODULE_RELATIVE_PATH[[:space:]]*:?=[[:space:]]*egl' /tmp/frameworks-native/opengl/libagl/Android.mk
           grep -q 'LOCAL_32_BIT_ONLY' /tmp/frameworks-native/services/surfaceflinger/Android.mk
+          grep -Fq 'ifdef TARGET_32_BIT_SURFACEFLINGER' /tmp/frameworks-native/services/surfaceflinger/Android.mk
+          grep -Fq 'TARGET_32_BIT_SURFACEFLINGER := true' "$GITHUB_WORKSPACE/device/xiaomi/umi/BoardConfig.mk"
+          grep -Eq '^[[:space:]]+surfaceflinger([[:space:]\\]|$)' "$PRODUCT_MK"
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
           test -f /tmp/aosp-build/core/combo/include/arch/linux-arm64/AndroidConfig.h
 
@@ -216,8 +219,56 @@ jobs:
           done
           has_android_module libhardware /tmp/libhardware
           has_android_module Launcher2 /tmp/Launcher2
+          has_android_module surfaceflinger /tmp/frameworks-native
           has_android_module gralloc.umi "$GITHUB_WORKSPACE/hardware/xiaomi/umi"
           echo "Every checked first-boot package has a matching exact-tag module declaration."
+
+      - name: Cross-compile first 32-bit SurfaceFlinger translation units
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.8 \
+            /tmp/surfaceflinger-armv7-toolchain
+          git clone --depth 1 --branch android-5.0.0_r1 \
+            https://android.googlesource.com/platform/bionic /tmp/surfaceflinger-bionic
+          SF=/tmp/frameworks-native/services/surfaceflinger
+          MK="$SF/Android.mk"
+          test -s "$MK"
+          # Read the source list from the exact android-5.0.0_r1 checkout.
+          awk '
+            /^LOCAL_SRC_FILES[[:space:]]*:?=/ { in_src=1; next }
+            in_src && /^LOCAL_[A-Z_]+[[:space:]]*:?=/ { exit }
+            in_src {
+              for (i=1; i<=NF; i++) if ($i ~ /^[A-Za-z0-9_./-]+\.cpp$/) print $i
+            }
+          ' "$MK" | sort -u > /tmp/surfaceflinger-r1-sources.txt
+          test -s /tmp/surfaceflinger-r1-sources.txt
+          while IFS= read -r src; do test -s "$SF/$src"; done < /tmp/surfaceflinger-r1-sources.txt
+          # main_surfaceflinger.cpp is a separate executable module in this
+          # Android.mk, not part of the libsurfaceflinger LOCAL_SRC_FILES list.
+          test -s "$SF/main_surfaceflinger.cpp"
+          INCLUDES="-I$SF -I/tmp/frameworks-native/opengl/include -I/tmp/frameworks-native/include -I/tmp/frameworks-native/libs/gui/include -I/tmp/frameworks-native/libs/ui/include -I/tmp/frameworks-native/libs/math/include -I/tmp/frameworks-native/libs/binder/include -I/tmp/system-core/include -I/tmp/libhardware/include -I/tmp/surfaceflinger-bionic/libstdc++/include -I/tmp/surfaceflinger-bionic/libc/arch-arm/include -I/tmp/surfaceflinger-bionic/libc/include -I/tmp/surfaceflinger-bionic/libc/kernel/uapi -I/tmp/surfaceflinger-bionic/libc/kernel/uapi/asm-arm -I/tmp/surfaceflinger-bionic/libc/kernel/uapi/asm-generic -I/tmp/surfaceflinger-bionic/libm/include -I/tmp/surfaceflinger-bionic/libm/include/arm -I/tmp/libcore/include"
+          CXX=/tmp/surfaceflinger-armv7-toolchain/bin/arm-linux-androideabi-g++
+          GCC_INCLUDE="$("$CXX" -print-file-name=include)"
+          GCC_FIXED="$("$CXX" -print-file-name=include-fixed)"
+          FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -Wno-multichar -Wno-unused-variable -Wno-unused-parameter -Wno-enum-compare -Wno-sign-compare -Wno-reorder -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED -DANDROID -D__ANDROID__ -DGL_GLEXT_PROTOTYPES -DEGL_EGLEXT_PROTOTYPES -DSF_VSYNC_EVENT_PHASE_OFFSET_NS=0 -DLOG_TAG=\"SurfaceFlinger\" -DPRESENT_TIME_OFFSET_FROM_VSYNC_NS=0 -DVSYNC_EVENT_PHASE_OFFSET_NS=0"
+          CONFIG=/tmp/aosp-build/core/combo/include/arch/linux-arm/AndroidConfig.h
+          test -s "$CONFIG"
+          mkdir -p /tmp/surfaceflinger-armv7-objects
+          # Compile every translation unit declared by the exact r1 libsurfaceflinger
+          # module, then compile its separate executable entry point.
+          while IFS= read -r src; do
+            echo "=== compiling exact AOSP r1 libsurfaceflinger/$src for ARMv7 ==="
+            objname="$(printf '%s' "$src" | tr '/.' '__')"
+            "$CXX" $FLAGS $INCLUDES -include "$CONFIG" -c "$SF/$src" -o "/tmp/surfaceflinger-armv7-objects/$objname.o"
+            readelf -h "/tmp/surfaceflinger-armv7-objects/$objname.o" | grep -q 'Machine:.*ARM'
+          done < /tmp/surfaceflinger-r1-sources.txt
+          echo "=== compiling separate SurfaceFlinger executable entry point ==="
+          "$CXX" $FLAGS $INCLUDES -include "$CONFIG" -c "$SF/main_surfaceflinger.cpp" -o /tmp/surfaceflinger-armv7-objects/main_surfaceflinger.o
+          readelf -h /tmp/surfaceflinger-armv7-objects/main_surfaceflinger.o | grep -q 'Machine:.*ARM'
+          test "$(find /tmp/surfaceflinger-armv7-objects -name '*.o' | wc -l)" -eq "$(($(wc -l < /tmp/surfaceflinger-r1-sources.txt) + 1))"
+          cat /tmp/surfaceflinger-r1-sources.txt
+          file /tmp/surfaceflinger-armv7-objects/*.o
 
       - name: Validate framebuffer geometry with sanitizers
         working-directory: hardware/xiaomi/umi/legacy_fbdev
@@ -266,7 +317,7 @@ jobs:
           "$CXX" --version
           GCC_INCLUDE=$("$CXX" -print-file-name=include)
           GCC_FIXED=$("$CXX" -print-file-name=include-fixed)
-          INCLUDES="-I/tmp/bionic/libstdc++/include -Ihardware/xiaomi/umi/legacy_fbdev -I/tmp/libhardware/include -I/tmp/system-core/include -I/tmp/bionic/libc/arch-arm/include -I/tmp/bionic/libc/include -I/tmp/bionic/libc/kernel/uapi -I/tmp/bionic/libc/kernel/uapi/asm-arm -I/tmp/bionic/libc/kernel/uapi/asm-generic -I/tmp/bionic/libm/include -I/tmp/bionic/libm/include/arm"
+          INCLUDES="-I/tmp/bionic/libstdc++/include -Ihardware/xiaomi/umi/legacy_fbdev -I/tmp/libhardware/include -I/tmp/system-core/include -I/tmp/surfaceflinger-bionic/libc/arch-arm/include -I/tmp/surfaceflinger-bionic/libc/include -I/tmp/surfaceflinger-bionic/libc/kernel/uapi -I/tmp/surfaceflinger-bionic/libc/kernel/uapi/asm-arm -I/tmp/surfaceflinger-bionic/libc/kernel/uapi/asm-generic -I/tmp/surfaceflinger-bionic/libm/include -I/tmp/surfaceflinger-bionic/libm/include/arm"
           FLAGS="-std=gnu++11 -Wall -Wextra -Werror -Wno-literal-suffix -fPIC -march=armv7-a -mthumb -mfpu=neon -mfloat-abi=softfp -nostdinc -isystem $GCC_INCLUDE -isystem $GCC_FIXED"
           "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/gralloc.cpp -o /tmp/gralloc.armv7.o
           "$CXX" $FLAGS $INCLUDES -c hardware/xiaomi/umi/legacy_fbdev/fbdev_device.cpp -o /tmp/fbdev_device.armv7.o
@@ -490,7 +541,20 @@ jobs:
           BIONIC=/tmp/bionic
           SYSTEM_CORE=/tmp/system-core
           LIBHARDWARE=/tmp/libhardware
-          SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          # Derive the compilation list from the pinned AOSP r1 Android.mk,
+          # then assert it is the reviewed complete device source set.
+          SOURCES="$(awk '
+            /^LOCAL_SRC_FILES[[:space:]]*:?=/ { in_sources=1; next }
+            in_sources && /^LOCAL_SHARED_LIBRARIES/ { exit }
+            in_sources {
+              gsub(/\\/, "")
+              for (i=1; i<=NF; i++) if ($i ~ /^[A-Za-z0-9_]+\.cpp$/) print $i
+            }
+          ' "$NATIVE/libs/ui/Android.mk")"
+          EXPECTED_SOURCES="Fence.cpp FramebufferNativeWindow.cpp FrameStats.cpp GraphicBuffer.cpp GraphicBufferAllocator.cpp GraphicBufferMapper.cpp PixelFormat.cpp Rect.cpp Region.cpp UiConfig.cpp"
+          test "$(printf '%s\n' $SOURCES | wc -l)" -eq 10
+          diff -u <(printf '%s\n' $EXPECTED_SOURCES | tr ' ' '\n' | sort) <(printf '%s\n' $SOURCES | sort)
+          echo "Exact AOSP r1 libui device source set: $SOURCES"
           build_libui_abi() {
             ABI="$1"
             CXX="$2"
@@ -2009,7 +2073,9 @@ jobs:
             "$CXX" -shared -nostdlib -Wl,-soname,libui.so -L"$OUT" "$CRTBEGIN" $UI_OBJECTS -Wl,--no-as-needed -lcutils -llog -lutils "/tmp/libhardware.$ABI.so" "/tmp/libsync.$ABI.so" -lstdc++ -lc -lm "$CRTEND" -o "/tmp/libui.$ABI.so"
             readelf -h "/tmp/libui.$ABI.so" | grep -q "Machine:.*$ARCH"
             readelf -d "/tmp/libui.$ABI.so" | grep -q 'SONAME.*libui.so'
-            for dependency in libcutils.so liblog.so libutils.so libhardware.so libsync.so libstdc++.so libc.so libm.so; do readelf -d "/tmp/libui.$ABI.so" | grep -q "NEEDED.*$dependency"; done
+            EXPECTED_NEEDED="libcutils.so liblog.so libutils.so libhardware.so libsync.so libstdc++.so libc.so libm.so"
+            ACTUAL_NEEDED="$(readelf -d "/tmp/libui.$ABI.so" | sed -n 's/.*Shared library: \[\(.*\)\].*/\1/p' | sort)"
+            diff -u <(printf '%s\n' $EXPECTED_NEEDED | sort) <(printf '%s\n' $ACTUAL_NEEDED | sort)
             nm -D --defined-only "/tmp/libui.$ABI.so" | c++filt | grep -q 'android::Region::validate'
             # Undefined entries are normal for a DSO: the dynamic linker resolves them
             # from DT_NEEDED providers. Reject only Android C++ imports absent from

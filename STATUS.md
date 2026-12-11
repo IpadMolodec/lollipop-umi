@@ -41,6 +41,44 @@
 
 # Project status
 
+## Full target-library pipeline completed (2026-12-06)
+
+- HAL/graphics CI #254 completed successfully: all 66 workflow steps passed. This is the first complete pass of the expanded selected-library pipeline, including ARMv7 and ARM64 HAL/gralloc, libETC1, libGLES_android link-shape, libsync, libhardware, liblog, libcutils, libpixelflinger, libui, libutils, libbacktrace, libunwind, and C++ provider checks.
+- The run uploaded 22 artifacts, including linked target ELFs for gralloc, libETC1, libGLES_android, libui, libutils, libbacktrace, libunwind, and supporting platform providers. These are intermediate artifacts, not a complete Android system image. Artifacts expire between 2026-12-13 and 2026-12-20.
+- HAL/graphics CI #255 is a repeat run on the new commit and is still in progress; no failures had appeared at the latest poll.
+- Legacy host CI #17-#19 now includes a new check that clones the exact Android 5.0.0_r1 ARM64 GCC 4.9 and ARMv7 GCC 4.8 prebuilts inside Ubuntu Trusty, executes both C/C++ compilers, and verifies their output ELF machine types. This validates the official target compiler binaries on the legacy host, not a complete AOSP build. Runs #17-#19 are still in progress.
+- Full AOSP source sync, generic ARM64 system build, UMI product build, kernel integration, boot image assembly, and device boot remain incomplete. First boot remains 0%; no phone partitions have been modified.
+
+
+## Latest repeated host and graphics validation (2026-12-06)
+
+- Legacy host container CI #10, #11, #12, #13, and #14 all completed successfully. These reruns confirm the Ubuntu Trusty / OpenJDK 7 container and read-only preflight are reproducible.
+- HAL/graphics CI #253 completed successfully. It passed the exact AOSP r1 software-display integration audit, ARM64 and ARMv7 HAL object compilation, the libETC1 target ELF build, and the complete libutils source compilation stage. The workflow also completed its artifact and cleanup steps.
+- HAL/graphics CI #254 is still running. At the latest check, 53 of 65 steps had succeeded; it had reached the exact Android 5 libunwind / libunwind-ptrace build for both ARMv7 and ARM64. No step had failed.
+- CI #254 includes the broader repeated build chain: HAL/gralloc, libETC1, libui, libutils, libGLES_android, libsync, libhardware, liblog, libcutils, libpixelflinger, Binder ABI comparison, and unwind/backtrace providers.
+- These checks still produce selected target objects and shared-library link artifacts, not a complete Android /system, boot image, or phone boot.
+
+
+## Legacy build-host validation passed (2026-12-06)
+
+- CI [#9](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624939996) completed successfully using commit `07347b6b999369cdf2eefd0375f23e6e195de01a`.
+- Docker successfully built the Ubuntu 14.04 Trusty container and installed the archived OpenJDK 7 / multilib host dependencies.
+- The read-only host preflight passed all checks: Java 7 runtime, `javac` 7, JDK `tools.jar`, Python 2, GNU make, GCC/G++, and working 32-bit compiler support.
+- This validates the legacy host environment only. It does not validate the full AOSP source sync, generic ARM64 system build, UMI product build, boot image, or device boot.
+- Next gate: use this container with the pinned Android 5.0.0_r1 source and validate the official prebuilt toolchains, then attempt an unmodified generic ARM64 build before the UMI product build.
+
+
+## Target ELF linkage milestone (2026-12-06)
+
+- CI [#250](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624721619) completed successfully.
+- It produced ARMv7 and ARM64 target-architecture shared ELF link-smokes for Android 5.0 `libbacktrace.so`, `libutils.so`, `libui.so`, and the UMI `gralloc.umi.so` prototype, plus `libunwind`, `libunwind-ptrace`, `libstlport`, `libstdc++`, `libgccdemangle`, `libcutils`, `liblog`, `libhardware`, and `libsync` dependency artifacts.
+- CI artifacts are available for 14 days from run #250. They are intermediate target ELFs/link-smokes and object bundles, not a complete `/system` tree. API 21 `libc.so`/`libm.so` stubs are used only for link-time dependency modeling and are explicitly excluded from device/runtime artifacts.
+- The run also checked the declared C++/unwind provider closure for `libbacktrace` and `libutils`. This remains a scoped dependency check, not a complete Bionic/runtime closure or an Android system build.
+- Follow-up CI #251 and #252 continue compiling additional exact AOSP r1 graphics/runtime sources and checking the software-display integration.
+- The Ubuntu 14.04 host container remains unvalidated. Runs #7/#8 exposed TLS and then inconsistent Trusty package-version sources; commit `07347b6` now removes inherited ESM source entries and enables the matching Trusty release, updates, and security pockets. CI #9 is the current validation attempt.
+- Full AOSP source-tree sync/build, kernel integration, boot-image assembly, and actual device boot remain incomplete. First boot remains **0%**. No phone partitions were modified.
+
+
 ## Multilib framebuffer HAL path correction (2026-12-05)
 
 - Audited the exact AOSP `android-5.0.0_r1` `core/shared_library.mk` and `core/base_rules.mk`. Shared libraries default to both ABIs; the legacy build explicitly warns against `LOCAL_MODULE_PATH` in a multiarch build and provides `LOCAL_MODULE_RELATIVE_PATH` for the ABI-specific output directories.
@@ -620,3 +658,137 @@ CI #112 also confirms the HAL/gralloc checks and the GLES compile plus ELF link-
 - Documented the package boundary in `docs/product-config-audit.md`.
 - CI run [#217](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47551338364) failed in the product audit because its assertion still required `umi-fbdev-smoke` after that package had intentionally been removed. The product itself was not built; this was a stale CI assertion, not a HAL compile failure. The assertion was corrected in commit `81231276` and re-run as CI #218.
 - No new boot/build milestone is claimed. No boot image exists, no device boot has occurred, and no partitions have been modified.
+
+
+## Work checkpoint (2026-12-06, current build-path correction)
+
+- Created working branch `work/2026-12-06` from current `main` commit `be46e47bca8363259b439502ae6329d84fa13da7`. This avoids continuing from the older overnight branch, which predates the latest main-branch kernel audit.
+- Replaced the stale root `TASK.md`: the earlier GCC/JDK resolver failure is already superseded by successful product-resolution CI. The current milestone is a real, reproducible full AOSP build, beginning with validation of the legacy x86_64 host.
+- Updated `build/legacy/check-host.sh` to check for Java 7 specifically, the JDK compiler, and `$JAVA_HOME/lib/tools.jar`, in addition to Python 2, GNU make, x86_64 and 32-bit host compilation.
+- These are source changes only. The legacy Docker image has not yet been built, the revised preflight has not yet run inside it, and no full AOSP checkout/build has been attempted.
+- Current concrete blocker: the repository has no verified x86_64 legacy build host with sufficient disk/RAM for both a complete AOSP 5.0 checkout and its output directory. Do not launch a full sync in a small GitHub-hosted runner or on the ARM64 phone.
+- No image or boot artifact exists. No phone-side operation or partition write has been performed.
+
+
+- Tightened the host preflight once more: it now checks that both `java` and `javac` are specifically Java 7 and that `JAVA_HOME` is set to a JDK containing `lib/tools.jar`. This avoids a false pass from a Java runtime without the matching compiler.
+- CI run [#248](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47624323947) was observed running on the branch. Its long graphics/library checks were still in progress at the time of this note; they do not execute the legacy Docker build or full AOSP source build, so they cannot establish those milestones.
+
+## Exact Android 5.0 legacy host and toolchain validation (2026-12-06)
+
+- CI [#24](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47626027769) completed successfully on commit `904db847138ba498b4e9ac4140efa006d4b5be59`; all workflow steps passed.
+- The workflow audited the required project pins in the exact `android-5.0.0_r1` manifest, built the pinned Ubuntu 14.04 Trusty / OpenJDK 7 container, and passed the read-only legacy host preflight.
+- It then executed the pinned Android 5.0 ARM64 GCC 4.9 and ARMv7 GCC 4.8 toolchains inside that Trusty container. Both target compiler checks passed.
+- This confirms a reproducible legacy host environment and working official target compilers. It does not mean the complete AOSP source tree has been synced or built, and it does not produce a system image or boot image.
+- Next gate: fetch a bounded set of exact manifest-pinned AOSP projects and establish a practical source/build workspace. Do not start a full source sync on the undersized hosted runner.
+- Full AOSP product build, boot image assembly, and temporary boot on Mi 10 remain incomplete. First boot remains **0%**; no phone partitions have been modified.
+
+
+## Exact AOSP r1 source-patch validation (2026-12-06)
+
+- Legacy host CI #24 passed all 8 workflow steps. It confirmed the exact `android-5.0.0_r1` manifest audit, Ubuntu 14.04/JDK 7 container, read-only host preflight, and official ARM64 GCC 4.9 / ARMv7 GCC 4.8 compiler execution.
+- Added `build/legacy/check-source-patches.sh`. The new workflow step fetches only `frameworks/native`, `frameworks/base`, and `packages/apps/Launcher2` at their effective revisions from the pinned r1 manifest, then checks all seven local patches against those source trees without applying them.
+- This targeted source fetch is deliberately not a full AOSP sync. The new compatibility check is pending CI; no patch-compatibility result is claimed yet.
+- Full AOSP build, boot image, and phone boot remain incomplete. First boot remains **0%**; no phone partitions have been modified.
+
+
+### Exact-source patch validation (2026-12-06)
+
+- The checker was corrected to pass `git apply --unidiff-zero --check`, required for the repository's zero-context patch hunks.
+- GitHub Actions run #34, commit `4bc912ad75cdbbf16d94dd676647796b9b189351`, completed the exact-source patch-validation step successfully: **all seven local patches apply** to the official manifest-pinned Android 5.0.0_r1 revisions.
+- The check fetches only `frameworks/native`, `frameworks/base`, and `packages/apps/Launcher2`; it does not sync or build the complete AOSP tree.
+- This is a meaningful source-compatibility milestone, but it does not yet prove a full platform build, boot image creation, or device boot.
+
+### Legacy host and toolchain verification (2026-12-06)
+
+- GitHub Actions run #34 completed successfully end-to-end after the patch fix: exact AOSP r1 manifest audit, all seven source-patch checks, pinned Ubuntu 14.04/JDK 7 container build, read-only host preflight, and official AOSP r1 ARM64/ARMv7 toolchain execution.
+- This confirms the legacy host/toolchain environment is reproducible in CI. It is still not a full AOSP platform build.
+
+
+## Latest verified target-library run (2026-12-06)
+
+- HAL/graphics CI [#259](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47626540283) completed successfully: **66/66 steps** on commit `4bc912ad75cdbbf16d94dd676647796b9b189351`.
+- The run repeated the selected Android 5.0 ARMv7/ARM64 library pipeline and uploaded linked target ELFs for `libui`, `libutils`, `libbacktrace`, `libunwind`, plus supporting libraries and object bundles.
+- Downloaded ELF artifacts were independently inspected: `libui`, `libutils`, and `libbacktrace` have the expected ELF machine/class for ARMv7 and ARM64, and their SONAME/DT_NEEDED metadata was recorded in `docs/ci-2026-12-06-platform-library-link-milestone.md`.
+- Scope note: the current `libui.so` artifact is a selected-source link-smoke built from 10 translation units, not the complete AOSP `libui` module. The workflow's selected link harness also uses API 21 `libc.so`/`libm.so` stubs for link-time modeling only. These outputs are not installable system libraries or a complete `/system` image.
+- Next implementation gate: compile the full exact-tag graphics module set, then the 32-bit-only SurfaceFlinger service and its Binder/GUI dependency closure. Full AOSP product build, boot image, and actual phone boot remain incomplete. First boot remains **0%**; no phone partitions were modified.
+
+
+## SurfaceFlinger product wiring correction (2026-12-06)
+
+- Reviewing the exact Lollipop SurfaceFlinger makefile showed that the 32-bit-only executable behavior is conditional on `TARGET_32_BIT_SURFACEFLINGER`. The board file previously documented the intended 32-bit service but did not actually set the variable.
+- Added `TARGET_32_BIT_SURFACEFLINGER := true` to `device/xiaomi/umi/BoardConfig.mk`.
+- Added the `surfaceflinger` executable explicitly to `PRODUCT_PACKAGES`.
+- Extended CI to require the exact makefile conditional, the board variable, and the product package/module declaration. This is now under validation in the latest workflow run; it is not yet a full SurfaceFlinger compile.
+- The exact AOSP r1 `libui` makefile audit and uploaded object bundle confirm all ten device translation units were compiled for both ARMv7 and ARM64. The workflow now derives this source list from the pinned `Android.mk` and checks the exact dependency set of the linked `libui.so`.
+
+
+## Strict libui dependency audit correction (2026-12-06)
+
+- CI run #271 compiled and linked the complete ten-file `libui` source set for ARMv7, then failed in the newly added exact `DT_NEEDED` comparison. The ELF link itself succeeded; the failure was the audit's over-escaped `sed`/shell format strings, which caused the parser to read an empty dependency list.
+- Corrected the extraction expression and newline format in commit `f6918b2489635d3f66d7f1d1f9e46c23ee62fc69`.
+- The current workflow run #278 contains that correction plus the explicit 32-bit SurfaceFlinger board/product checks. Its result is pending. No claim is made yet that the stricter dependency audit has passed.
+
+
+### CI #278 live checkpoint
+
+At the latest check, workflow run [#278](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47627303355) had completed 53 of 65 steps with no failed steps. It was compiling the exact Android 5.0 `libunwind` and `libunwind-ptrace` targets for ARMv7 and ARM64. The final strict `libui.so` dependency audit and remaining upload steps had not yet run.
+
+
+## SurfaceFlinger compile bring-up (2026-12-06)
+
+- Added a CI stage that reads the SurfaceFlinger source list from the exact `android-5.0.0_r1` `services/surfaceflinger/Android.mk`, verifies every listed source exists, and cross-compiles three initial 32-bit ARM translation units: `Transform.cpp`, `FrameTracker.cpp`, and `main_surfaceflinger.cpp`.
+- This is the first actual SurfaceFlinger translation-unit compilation attempt, beyond the existing product/module wiring audit.
+- Validation is pending in CI run #283: https://github.com/IpadMolodec/lollipop-umi/actions/runs/47627772860
+- This stage is not a full `libsurfaceflinger.so` or `surfaceflinger` executable link. Any compiler errors will be used to expand the Android 5.0 include/configuration closure before attempting the complete module.
+
+
+## Full library-link milestone and next build gate (2026-12-06)
+
+- HAL/graphics CI [#309](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47629982245) completed successfully: **67/67 steps**.
+- In addition to the earlier platform objects, this run built `libunwind` and `libunwind-ptrace`, linked `libbacktrace.so`, linked `libutils.so`, passed the C++ provider closure audit, linked `libui.so`, and compile-checked HAL sources against exact Android 5.0 headers for ARMv7 and ARM64.
+- This is a successful selected-library build/link milestone. It is not a complete AOSP `/system`, a product build, or a bootable image.
+- Strengthened `build/legacy/check-host.sh` to verify `JAVA_HOME` points to a JDK, Java/Javac are both JDK 7, `tools.jar` exists, PATH resolves to that JDK, and both 32-bit C and C++ programs link and execute. The script now prints an informational disk/RAM snapshot and still performs no source sync.
+- Added `docs/full-build-readiness.md` and updated `build/legacy/README.md` with the full-build capacity and reproducibility gates. Version-specific historical AOSP guidance for Android 5.x lists 100 GB checkout plus 150 GB build output and 16 GB RAM/swap for a Linux VM; current-branch AOSP requirements are higher and are not directly transferable.
+- Host workflow [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) passed all 9 steps, including the strengthened preflight and both pinned AOSP r1 target toolchains.
+- The exact manifest tag is known, but its resolved manifest commit SHA and Repo-tool revision/checksum still need to be recorded before any full sync. Docker base-image digest/package lock also remains outstanding.
+- Full AOSP source sync and generic ARM64 build have **not** started. No `system.img`, `boot.img`, or device boot exists. First boot remains **0%**. No phone partitions have been modified.
+
+
+## Independent inspection of CI #309 artifacts (2026-12-06)
+
+- Downloaded the CI #309 artifacts for `libui.so`, `libutils.so`, and `libbacktrace.so` and inspected both ABI outputs with `file` and `readelf`.
+- Confirmed the ARMv7 outputs are ELF32 ARM EABI5 and the ARM64 outputs are ELF64 AArch64. SONAMEs match the expected library names.
+- Confirmed the direct `DT_NEEDED` entries match the dependency closure recorded in `docs/ci-2026-12-06-platform-library-link-milestone.md`.
+- This verifies architecture and dynamic-link metadata only. It does not prove runtime loading on the Mi 10, full transitive runtime closure, AOSP module installation, or bootability.
+- Strengthened host preflight and added a capacity/reproducibility gate. Host-container run [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) completed successfully (9/9). It verified Ubuntu 14.04, OpenJDK/Javac 7.0.201, Python 2.7.6, GNU Make 3.81, and 32-bit C/C++ host execution; pinned AOSP r1 ARM64 GCC 4.9 and ARMv7 GCC 4.8 both emitted valid target ELF objects.
+
+
+## Correction: historical AOSP host guidance (2026-12-06)
+
+- Corrected the disk-space planning figures in `docs/full-build-readiness.md`. The AOSP historical requirements page states 250 GB for checkout plus another 150 GB for the build, and at least 16 GB RAM/swap for a Linux VM. These are conservative planning figures, not a measured minimum for this exact manifest.
+- The previous note in this file citing 50 GB checkout + 100 GB output was inaccurate and is superseded by the official AOSP guidance above.
+- Clarified in `build/legacy/README.md` that AOSP lists Ubuntu 12.04 for Android 5.x in its manual legacy setup, while the AOSP Docker tooling explicitly describes Ubuntu Trusty as a compatible container for branches from Lollipop onward. Trusty remains a candidate container baseline, not a proven full-build environment.
+- Fixed the JDK 7 `javac -version` preflight pattern to avoid ambiguous backslash escaping.
+- These documentation/preflight changes do not constitute a source sync or a build. Full AOSP build remains unstarted.
+
+
+## Legacy host success and measured resource blocker (2026-12-06)
+
+- Host CI [#47630402765](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630402765) completed **9/9 steps successfully**: exact r1 manifest audit, all seven patch checks, Ubuntu 14.04/JDK 7 container build, strengthened preflight, and exact AOSP r1 ARM64/ARMv7 C/C++ compiler probes.
+- Verified versions: OpenJDK/Javac `1.7.0_201`, Python `2.7.6`, GNU Make `3.81`, Git `1.9.1`, host GCC/G++ `4.8.4`; target compilers are ARM64 GCC `4.9 20140514` and ARMv7 GCC `4.8`.
+- Actual runner capacity measured inside the container: 73 GB filesystem, 11 GB free; 7.8 GB RAM and 3.0 GB swap. This is nowhere near enough for a full AOSP checkout plus build output. A full `repo sync` was deliberately not started.
+- Corrected the build-readiness document to distinguish Android 5.x historical host guidance (Ubuntu 12.04/OpenJDK 7; historical disk guidance 100 GB checkout + 150 GB build, 16 GB RAM/swap for a VM) from current-branch requirements. Ubuntu Trusty remains a successfully tested container/toolchain environment here, not a claim that the full Lollipop build is proven.
+- The latest AOSP product-resolution workflow [#47630528246](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630528246) has reached the real AOSP r1 product resolver after fetching the pinned build system, verifying manifest toolchain pins, installing JDK, and fetching target cross-compilers. Resolver result is pending.
+- The current GitHub-hosted runner is blocked for full source sync/build due measured disk and memory capacity. Continue only bounded source/product-resolution checks until a sufficiently provisioned build host is available.
+- No complete source sync, `system.img`, `boot.img`, or phone boot exists. First boot remains **0%**. No phone partitions have been modified.
+
+
+## AOSP r1 product resolver milestone (2026-12-06)
+
+- Product-resolution workflow [#47630528246](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630528246) completed successfully, **10/10 steps**.
+- The harness fetched the exact Android 5.0.0_r1 build-system tag and ran the real AOSP r1 product discovery/import checks, config.mk dumpvar entry point, and source build/envsetup.sh followed by lunch aosp_umi-eng.
+- Resolved product: aosp_umi, device umi, model Mi 10, Android 5.0 / build ID LRX21L.
+- Resolved architecture: ARM64 armv8-a primary and ARM armv7-a-neon secondary. ABI lists: arm64-v8a, armeabi-v7a, armeabi.
+- Product resolver found 338 packages, including Launcher2; AOSP r1 selected the expected GCC 4.9 ARM64 and GCC 4.8 ARMv7 toolchain paths.
+- This is a genuine product/configuration-resolution milestone, not compilation of those 338 packages. The resolver workflow uses JDK 8 only for its make/configuration harness; its step label was corrected to avoid claiming that this is the Lollipop build JDK. The separate legacy-host workflow verifies OpenJDK 7.
+- The measured hosted runner remains insufficient for full AOSP sync/build (11 GB free disk, 7.8 GB RAM + 3 GB swap). No full source sync or full m invocation was started.

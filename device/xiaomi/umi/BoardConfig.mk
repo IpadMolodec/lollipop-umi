@@ -26,8 +26,14 @@ TARGET_2ND_CPU_VARIANT := generic
 TARGET_2ND_CPU_ABI := armeabi-v7a
 TARGET_2ND_CPU_ABI2 := armeabi
 
-# Match the 64-bit Binder ABI selected by the normal ARM64 kernel UAPI.
-# Exact Lollipop header/layout compatibility still requires a separate audit.
+# Match the normal 64-bit Binder ABI. The exact AOSP 5.0.0_r1 vs Mi 10
+# kernel UAPI source audit confirms protocol v8 and the shared transaction
+# layouts/ioctls. Compile-time target probes and device runtime tests remain.
 TARGET_USES_64_BIT_BINDER := true
 
 TARGET_NO_BOOTLOADER := true
+
+# The Android 5.0 software-display bring-up deliberately runs the
+# SurfaceFlinger executable in the 32-bit secondary ABI. The AOSP r1
+# SurfaceFlinger Android.mk gates LOCAL_32_BIT_ONLY on this board variable.
+TARGET_32_BIT_SURFACEFLINGER := true

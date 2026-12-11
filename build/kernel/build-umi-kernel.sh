@@ -1,0 +1,313 @@
+#!/bin/sh
+# Reproducible, device-independent build probe for Xiaomi's published Mi 10 kernel.
+# This builds only the kernel Image in a disposable CI workspace. It never
+# interacts with a phone and does not assemble or flash an Android boot image.
+set -eu
+
+KERNEL_REPO=https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git
+KERNEL_COMMIT=db67ca6001320efc1f945c270635434fc403a9d4
+TOOLCHAIN_REPO=https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
+TOOLCHAIN_TAG=android-5.0.0_r1
+ROOT=/tmp/lollipop-umi-kernel-probe
+KERNEL="$ROOT/kernel"
+TOOLCHAIN="$ROOT/aarch64-gcc"
+
+rm -rf "$ROOT"
+mkdir -p "$ROOT"
+
+git init "$KERNEL"
+git -C "$KERNEL" remote add origin "$KERNEL_REPO"
+git -C "$KERNEL" fetch --depth 1 origin "$KERNEL_COMMIT"
+git -C "$KERNEL" checkout --detach FETCH_HEAD
+ACTUAL=$(git -C "$KERNEL" rev-parse HEAD)
+[ "$ACTUAL" = "$KERNEL_COMMIT" ] || {
+    echo "Unexpected kernel revision: $ACTUAL"
+    exit 1
+}
+printf 'Kernel revision: %s\n' "$ACTUAL"
+
+# Apply narrow, deterministic GCC format/prototype fixes. Keep warning checks enabled.
+python - "$KERNEL" <<'PY'
+import os
+import sys
+
+root = sys.argv[1]
+patches = [
+    ("arch/arm64/kernel/hwconf_manager.c",
+     "static char *hw_item_dump()",
+     "static char *hw_item_dump(void)"),
+    ("kernel/sched/walt.h",
+     "static int in_sched_bug;",
+     "static int in_sched_bug __maybe_unused;"),
+    ("kernel/sched/walt.c",
+     "\t\t\tp->ravg.curr_window_cpu[task_cpu]);",
+     "\t\t\t(unsigned long long)p->ravg.curr_window_cpu[task_cpu]);"),
+    ("kernel/sched/walt.c",
+     "\t\t\tp->ravg.prev_window_cpu[task_cpu]);",
+     "\t\t\t(unsigned long long)p->ravg.prev_window_cpu[task_cpu]);"),
+    ("kernel/sched/walt.c",
+     "\t\t\t\tp->ravg.curr_window_cpu[cpu]);",
+     "\t\t\t\t(unsigned long long)p->ravg.curr_window_cpu[cpu]);"),
+    ("kernel/sched/walt.c",
+     "\t\t\t\tp->ravg.prev_window_cpu[cpu]);",
+     "\t\t\t\t(unsigned long long)p->ravg.prev_window_cpu[cpu]);"),
+    ("kernel/sched/walt.c",
+     "\t\t\t\tp->ravg.curr_window);",
+     "\t\t\t\t(unsigned long long)p->ravg.curr_window);"),
+    ("kernel/sched/walt.c",
+     "\t\t\t\tp->ravg.prev_window);",
+     "\t\t\t\t(unsigned long long)p->ravg.prev_window);"),
+    ("kernel/sched/walt.h",
+     'printk_deferred("Time last window changed=%lu\\n",\n\t\t\tsched_ravg_window_change_time);',
+     'printk_deferred("Time last window changed=%llu\\n",\n\t\t\t(unsigned long long)sched_ravg_window_change_time);'),
+    ("kernel/sched/walt.h",
+     '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, arg)',
+     '#define SCHED_PRINT(arg)        printk_deferred("%s=%llu", #arg, (unsigned long long)(arg))'),
+    ("kernel/sched/walt.c",
+     '"ALERT: changing window size from %u to %u at %lu\\n",\n\t\t\t\t\tsched_ravg_window,\n\t\t\t\t\tnew_sched_ravg_window,\n\t\t\t\t\tsched_ravg_window_change_time);',
+     '"ALERT: changing window size from %u to %u at %llu\\n",\n\t\t\t\t\tsched_ravg_window,\n\t\t\t\t\tnew_sched_ravg_window,\n\t\t\t\t\t(unsigned long long)sched_ravg_window_change_time);'),
+    ("kernel/taskstats.c",
+     "}\n#elif\nstatic void sysstats_fill_zoneinfo",
+     "}\n#else\nstatic void sysstats_fill_zoneinfo"),
+    ("drivers/block/vs_block_client.c",
+     "\tint id;\n\tint ret;",
+     "\tint ret;"),
+    ("drivers/block/vs_block_client.c",
+     "ida_alloc_range(&vs_block_ida, 0, id, GFP_KERNEL);",
+     "ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);"),
+    ("drivers/block/vs_block_client.c",
+     "\treturn id;",
+     "\treturn ret;"),
+    ("include/trace/events/psi.h",
+     '"State: %d Threshold: %#llu ns"',
+     '"State: %d Threshold: %llu ns"'),
+    ("drivers/char/diag/diag_memorydevice.c",
+     "\tunsigned long flags, flags_sec;",
+     "\tunsigned long flags, flags_sec = 0;"),
+    ("drivers/char/diag/diag_masks.c",
+     "\tstruct diag_event_mask_config_sub_t *req_sub;",
+     "\tstruct diag_event_mask_config_sub_t *req_sub = NULL;"),
+    ("drivers/bus/mhi/core/mhi_internal.h",
+     "#define MHI_BW_SCALE_SETUP(er_index) ((MHI_BW_SCALE_CHAN_DB << \\\n\tBW_SCALE_CFG_CHAN_DB_ID_SHIFT) & BW_SCALE_CFG_CHAN_DB_ID_MASK | \\\n\t(1 << BW_SCALE_CFG_ENABLED_SHIFT) & BW_SCALE_CFG_ENABLED_MASK | \\\n\t((er_index) << BW_SCALE_CFG_ER_ID_SHIFT) & BW_SCALE_CFG_ER_ID_MASK)",
+     "#define MHI_BW_SCALE_SETUP(er_index) (((MHI_BW_SCALE_CHAN_DB << \\\n\tBW_SCALE_CFG_CHAN_DB_ID_SHIFT) & BW_SCALE_CFG_CHAN_DB_ID_MASK) | \\\n\t((1 << BW_SCALE_CFG_ENABLED_SHIFT) & BW_SCALE_CFG_ENABLED_MASK) | \\\n\t(((er_index) << BW_SCALE_CFG_ER_ID_SHIFT) & BW_SCALE_CFG_ER_ID_MASK))"),
+    ("drivers/bus/mhi/controllers/mhi_arch_qcom.c",
+     '"%6u.%06lu 0x%llx",\n\t\t\t       REMOTE_TICKS_TO_SEC(remote_time),\n\t\t\t       REMOTE_TIME_REMAINDER_US(remote_time),\n\t\t\t       remote_time);',
+     '"%6llu.%06llu 0x%llx",\n\t\t\t       (unsigned long long)REMOTE_TICKS_TO_SEC(remote_time),\n\t\t\t       (unsigned long long)REMOTE_TIME_REMAINDER_US(remote_time),\n\t\t\t       (unsigned long long)remote_time);'),
+    ("include/trace/events/sched.h",
+     '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%llu eval_cpu=%d eval_energy=%llu best_energy_cpu=%d best_energy=%llu",',
+     '	TP_printk("pid=%d comm=%s util=%lu prev_cpu=%d prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu",'),
+    ("mm/cma_debug.c",
+     'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%lx\\n");',
+     'DEFINE_SIMPLE_ATTRIBUTE(cma_debugfs_fops, cma_debugfs_get, NULL, "0x%llx\\n");'),
+    ("drivers/char/adsprpc.c",
+     '"sent pkt %pK (sz %d): ctx 0x%llx, handle 0x%x, sc 0x%x (rpmsg err %d)",',
+     '"sent pkt %pK (sz %lu): ctx 0x%llx, handle 0x%x, sc 0x%x (rpmsg err %d)",'),
+    ("drivers/char/adsprpc.c",
+     "\t\t(void *)msg, sizeof(*msg),",
+     "\t\t(void *)msg, (unsigned long)sizeof(*msg),"),
+    ("drivers/char/diag/diagfwd_mhi.c",
+     '"diag: Cannot write to MHI channel %s, len %d, err: %d\\n",',
+     '"%s: diag: Cannot write to MHI channel %s, len %d, err: %d\\n",'),
+    ("drivers/clk/qcom/debugcc-kona.c",
+     '"Unable to register %s, err:(%d)\\n",',
+     '"Unable to register %s, err:(%ld)\\n",'),
+    ("techpack/display/msm/dp/dp_usbpd.c",
+     'DP_DEBUG("peer_usb_comm: %d\\n");',
+     'DP_DEBUG("peer_usb_comm: %d\\n", peer_usb_comm);'),
+    ("techpack/camera/drivers/cam_cpas/cam_cpas_hw.c",
+     '"index Invalid: %d", path_data_type',
+     '"index Invalid: %d", *path_data_type'),
+    ("techpack/camera/drivers/cam_cpas/cam_cpas_soc.c",
+     '"index Invalid: %d", path_data_type',
+     '"index Invalid: %d", *path_data_type'),
+    ("techpack/camera/drivers/cam_cust/cam_custom_hw_mgr/cam_custom_hw_mgr.c",
+     '"Custom csid acquire failed rc %d");',
+     '"Custom csid acquire failed rc %d", rc);'),
+    ("drivers/char/adsprpc.c",
+     '"adsprpc: %s: SSR notifier register failed for %s with err %d\\n",',
+     '"adsprpc: %s: SSR notifier register failed for %s with err %ld\\n",'),
+    ("drivers/char/adsprpc.c",
+     '"adsprpc: Error: %s: wakeup_source_register failed with err %d\\n",',
+     '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
+    ("techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c",
+     '"Invalid offset, i: %d offset: %u len: %zu size: %zu",',
+     '"Invalid offset, i: %d offset: %u len: %zu size: %zu",'),
+    ("drivers/devfreq/arm-memlat-mon.c",
+     '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
+     '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
+    ("drivers/cpufreq/cpu-boost.c",
+     'show_one(sched_boost_on_powerkey_input);\nstore_one(sched_boost_on_powerkey_input);',
+     '''static ssize_t store_sched_boost_on_powerkey_input(
+\tstruct kobject *kobj, struct kobj_attribute *attr,
+\tconst char *buf, size_t count)
+{
+\tbool value;
+\tint ret = kstrtobool(buf, &value);
+
+\tif (ret)
+\t\treturn ret;
+\tsched_boost_on_powerkey_input = value;
+\treturn count;
+}
+show_one(sched_boost_on_powerkey_input);'''),
+    ("techpack/display/pll/pll_trace.h",
+     "#define TRACE_INCLUDE_PATH .",
+     "#define TRACE_INCLUDE_PATH techpack/display/pll"),
+    ("drivers/hid/hid-qvr.c",
+     'pr_err("%s: alloc_chrdev_region failed\\n");',
+     'pr_err("%s: alloc_chrdev_region failed\\n", __func__);'),
+    ("drivers/hid/hid-qvr.c",
+     'pr_err("%s: cdev_add failed\\n");',
+     'pr_err("%s: cdev_add failed\\n", __func__);'),
+    ("techpack/display/msm/dp/dp_display.c",
+     '"MSTM_CTRL is not cleared, wait %dus\\n",',
+     '"MSTM_CTRL is not cleared, wait %luus\\n",'),
+]
+# The same log response pointer declaration exists in both get/set handlers.
+# Initialize only the set handler implicated by GCC's maybe-uninitialized warning.
+diag_path = os.path.join(root, "drivers/char/diag/diag_masks.c")
+diag_source = open(diag_path, "r").read()
+handler = "static int diag_cmd_set_log_mask("
+start = diag_source.find(handler)
+if start < 0:
+    raise SystemExit("diag_cmd_set_log_mask handler not found")
+end = diag_source.find("\n}", start)
+if end < 0:
+    raise SystemExit("diag_cmd_set_log_mask handler end not found")
+chunk = diag_source[start:end]
+before = "\tstruct diag_log_config_rsp_sub_t *req_sub;"
+after = "\tstruct diag_log_config_rsp_sub_t *req_sub = NULL;"
+if chunk.count(before) != 1:
+    raise SystemExit("Expected one req_sub declaration inside diag_cmd_set_log_mask, found %d" % chunk.count(before))
+chunk = chunk.replace(before, after)
+diag_source = diag_source[:start] + chunk + diag_source[end:]
+open(diag_path, "w").write(diag_source)
+
+# The disable handler assigns req in its cmd_ver branch before reading it.
+# Initialize the local pointer explicitly for GCC 4.9's flow analysis.
+handler = "static int diag_cmd_disable_log_mask("
+start = diag_source.find(handler)
+if start < 0:
+    raise SystemExit("diag_cmd_disable_log_mask handler not found")
+end = diag_source.find("\n}", start)
+if end < 0:
+    raise SystemExit("diag_cmd_disable_log_mask handler end not found")
+chunk = diag_source[start:end]
+before = "\tstruct diag_log_config_rsp_sub_t *req;"
+after = "\tstruct diag_log_config_rsp_sub_t *req = NULL;"
+if chunk.count(before) != 1:
+    raise SystemExit("Expected one req declaration inside diag_cmd_disable_log_mask, found %d" % chunk.count(before))
+chunk = chunk.replace(before, after)
+diag_source = diag_source[:start] + chunk + diag_source[end:]
+open(diag_path, "w").write(diag_source)
+
+for path, before, after in patches:
+    full = os.path.join(root, path)
+    data = open(full, "r").read()
+    count = data.count(before)
+    expected = 2 if (path == "kernel/sched/walt.c" and "p->ravg." in before) or path == "drivers/clk/qcom/debugcc-kona.c" else 1
+    if count != expected:
+        raise SystemExit("Expected %d patch targets in %s, found %d" % (expected, path, count))
+    data = data.replace(before, after)
+    open(full, "w").write(data)
+print("Applied narrow GCC 4.9 source compatibility fixes.")
+PY
+grep -Fq 'unsigned long flags, flags_sec = 0;' "$KERNEL/drivers/char/diag/diag_memorydevice.c"
+grep -Fq 'struct diag_event_mask_config_sub_t *req_sub = NULL;' "$KERNEL/drivers/char/diag/diag_masks.c"
+python - "$KERNEL/drivers/char/diag/diag_masks.c" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+start = s.find("static int diag_cmd_set_log_mask(")
+end = s.find("\n}", start)
+if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req_sub = NULL;" not in s[start:end]:
+    raise SystemExit("diag_cmd_set_log_mask req_sub initialization missing")
+print("DIAG log-mask handler initialization verified.")
+start = s.find("static int diag_cmd_disable_log_mask(")
+end = s.find("\n}", start)
+if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req = NULL;" not in s[start:end]:
+    raise SystemExit("diag_cmd_disable_log_mask req initialization missing")
+print("DIAG disable-log-mask handler initialization verified.")
+PY
+grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
+grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
+grep -Fq '(unsigned long long)p->ravg.curr_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)p->ravg.prev_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)p->ravg.curr_window_cpu[cpu]' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)p->ravg.prev_window_cpu[cpu]' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)p->ravg.curr_window' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)p->ravg.prev_window' "$KERNEL/kernel/sched/walt.c"
+grep -Fq 'Time last window changed=%llu' "$KERNEL/kernel/sched/walt.h"
+grep -Fq '(unsigned long long)(arg)' "$KERNEL/kernel/sched/walt.h"
+grep -Fq 'ALERT: changing window size from %u to %u at %llu' "$KERNEL/kernel/sched/walt.c"
+grep -Fq '(unsigned long long)sched_ravg_window_change_time' "$KERNEL/kernel/sched/walt.c"
+grep -Fq 'prev_energy=%lu eval_cpu=%d eval_energy=%lu best_energy_cpu=%d best_energy=%lu' "$KERNEL/include/trace/events/sched.h"
+grep -Fq '"State: %d Threshold: %llu ns"' "$KERNEL/include/trace/events/psi.h"
+grep -Fq '(unsigned long long)REMOTE_TICKS_TO_SEC(remote_time)' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
+grep -Fq '"%6llu.%06llu 0x%llx"' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
+grep -Fq '(unsigned long long)REMOTE_TIME_REMAINDER_US(remote_time)' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
+grep -Fq '(unsigned long long)remote_time);' "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c"
+python - "$KERNEL/drivers/bus/mhi/controllers/mhi_arch_qcom.c" <<'PY'
+import re, sys
+source = open(sys.argv[1]).read()
+match = re.search(r'ipc_log_string\(arch_info->tsync_ipc_log,\s*"([^"]+)"\s*,(.*?)\);', source, re.S)
+if not match:
+    raise SystemExit("MHI timesync log call not found")
+fmt, args = match.groups()
+specifiers = re.findall(r'%(?!%)(?:[-+ #0]*\d*(?:\.\d+)?)?(?:hh|h|ll|l|z|t|j)?[diuoxXfFeEgGaAcspn]', fmt)
+arguments = [x for x in args.split(",") if x.strip()]
+if len(specifiers) != len(arguments):
+    raise SystemExit("MHI timesync printf mismatch: %d format specifiers, %d arguments" % (len(specifiers), len(arguments)))
+print("MHI timesync printf arguments verified: %d/%d" % (len(specifiers), len(arguments)))
+PY
+grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNEL/drivers/block/vs_block_client.c"
+grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
+grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
+grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
+grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq 'cpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus)' "$KERNEL/drivers/devfreq/arm-memlat-mon.c"
+grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
+! grep -Fq 'store_one(sched_boost_on_powerkey_input);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
+grep -Fq '#define TRACE_INCLUDE_PATH techpack/display/pll' "$KERNEL/techpack/display/pll/pll_trace.h"
+grep -Fq '"MSTM_CTRL is not cleared, wait %luus\n"' "$KERNEL/techpack/display/msm/dp/dp_display.c"
+
+
+grep -Fq 'pr_err("%s: alloc_chrdev_region failed\\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
+grep -Fq 'pr_err("%s: cdev_add failed\\n", __func__);' "$KERNEL/drivers/hid/hid-qvr.c"
+grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KERNEL/Makefile" | head -3
+
+git clone --depth 1 --branch "$TOOLCHAIN_TAG" "$TOOLCHAIN_REPO" "$TOOLCHAIN"
+export PATH="$TOOLCHAIN/bin:$PATH"
+CROSS_COMPILE=aarch64-linux-android-
+"${CROSS_COMPILE}gcc" --version | head -1
+
+cd "$KERNEL"
+make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" umi_user_defconfig
+make ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
+
+require_y() {
+    grep -qx "$1=y" .config || {
+        echo "Required kernel option missing after olddefconfig: $1"
+        exit 1
+    }
+}
+require_y CONFIG_ARM64
+require_y CONFIG_ARCH_KONA
+require_y CONFIG_ANDROID_BINDER_IPC
+require_y CONFIG_ASHMEM
+require_y CONFIG_ION
+require_y CONFIG_QCOM_KGSL
+require_y CONFIG_BUILD_ARM64_UNCOMPRESSED_KERNEL
+
+echo "Resolved UMI kernel configuration:"
+grep -E '^(CONFIG_(ANDROID_BINDER_IPC|ANDROID_BINDER_IPC_32BIT|ASHMEM|ION|QCOM_KGSL|SYNC_FILE|SW_SYNC|DEBUG_FS|BUILD_ARM64_UNCOMPRESSED_KERNEL))=' .config || true
+grep -E '^# CONFIG_(ANDROID_BINDER_IPC_32BIT|SYNC_FILE|SW_SYNC|DEBUG_FS) is not set$' .config || true
+
+echo "Building ARM64 Image with the pinned AOSP r1 GCC 4.9 toolchain..."
+make -j2 ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" Image
+test -s arch/arm64/boot/Image
+OUTPUT_DIR=${OUTPUT_DIR:-/out}
+mkdir -p "$OUTPUT_DIR"
+install -m 0644 arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
+sha256sum arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
+ls -lh arch/arm64/boot/Image "$OUTPUT_DIR/umi-Image"
+echo "UMI kernel Image build passed. This is not a boot.img and has not been tested on hardware."

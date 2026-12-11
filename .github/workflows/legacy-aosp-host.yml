@@ -1,0 +1,49 @@
+name: Legacy AOSP 5.0 host container
+
+on:
+  push:
+    paths:
+      - "build/legacy/**"
+      - ".github/workflows/legacy-aosp-host.yml"
+  pull_request:
+    paths:
+      - "build/legacy/**"
+      - ".github/workflows/legacy-aosp-host.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-check-legacy-host:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Audit exact Android 5.0.0_r1 manifest project pins
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch android-5.0.0_r1 https://android.googlesource.com/platform/manifest /tmp/aosp-r1-manifest
+          echo "AOSP manifest tag: $(git -C /tmp/aosp-r1-manifest describe --tags --exact-match)"
+          echo "AOSP manifest commit: $(git -C /tmp/aosp-r1-manifest rev-parse HEAD)"
+          python3 build/legacy/check-manifest.py /tmp/aosp-r1-manifest/default.xml
+
+      - name: Fetch exact AOSP r1 patch targets and verify all local patches
+        run: |
+          set -euxo pipefail
+          bash build/legacy/check-source-patches.sh /tmp/aosp-r1-manifest/default.xml
+
+      - name: Build pinned Ubuntu 14.04 and JDK 7 container
+        run: docker build --pull -f build/legacy/Dockerfile -t lollipop-umi-build:trusty .
+
+      - name: Run read-only legacy host preflight
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/work:ro" \
+            lollipop-umi-build:trusty \
+            sh /work/build/legacy/check-host.sh
+
+      - name: Execute pinned AOSP r1 ARM64 and ARMv7 toolchains inside Trusty
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/work:ro" \
+            lollipop-umi-build:trusty \
+            sh /work/build/legacy/check-toolchains.sh

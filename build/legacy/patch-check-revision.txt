@@ -1,0 +1,1 @@
+The source-patch check resolves the manifest's relative `..` remote against the official platform/manifest URL before fetching exact refs.

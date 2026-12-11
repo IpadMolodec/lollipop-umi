@@ -55,14 +55,14 @@ The inspected Mi 10 kernel source contains Binder, Ashmem, ION, KGSL, and sync_f
 
 Required checks:
 
-- Compare the exact Lollipop Binder UAPI definitions and ioctl values with the target kernel UAPI.
+- Exact AOSP 5.0.0_r1 versus Xiaomi kernel Binder UAPI source comparison is complete for protocol v8, the common transaction structures, and the shared ioctl encodings. The ARMv7/ARM64 compile-time probe and device-side ioctl/transaction checks remain separate gates.
 - Build a merged kernel config from the actual Kona defconfig and Xiaomi fragments; inspect the final values, not just individual fragments.
 - Verify Ashmem and ION device nodes, permissions, and expected ioctl behavior.
 - Determine whether Lollipop's sync interfaces can be supported by the selected kernel configuration.
 
 Do not force a legacy Binder protocol version or patch out libbinder's version check without proving structure and ioctl compatibility.
 
-Exit condition: ABI comparison plus a small userspace probe built for the target ABI. Runtime validation remains a later device test.
+Exit condition: the compile-time ABI probe passes for the target ABIs and the final kernel config/device-node setup is verified. Runtime validation still requires device-side ioctl and Binder transaction tests.
 
 ### 4. Bring up display without assuming Adreno acceleration
 
