@@ -153,6 +153,9 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("techpack/display/pll/pll_trace.h",
      "#define TRACE_INCLUDE_PATH .",
      "#define TRACE_INCLUDE_PATH techpack/display/pll"),
+    ("drivers/hid/hid-trace.h",
+     "#define TRACE_INCLUDE_PATH .",
+     "#define TRACE_INCLUDE_PATH drivers/hid"),
     ("drivers/hid/hid-qvr.c",
      'pr_err("%s: alloc_chrdev_region failed\\n");',
      'pr_err("%s: alloc_chrdev_region failed\\n", __func__);'),
@@ -268,6 +271,7 @@ grep -Fq 'cpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus)' "$KERNEL
 grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
 ! grep -Fq 'store_one(sched_boost_on_powerkey_input);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
 grep -Fq '#define TRACE_INCLUDE_PATH techpack/display/pll' "$KERNEL/techpack/display/pll/pll_trace.h"
+grep -Fq '#define TRACE_INCLUDE_PATH drivers/hid' "$KERNEL/drivers/hid/hid-trace.h"
 grep -Fq '"MSTM_CTRL is not cleared, wait %luus\n"' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 
 
