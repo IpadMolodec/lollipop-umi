@@ -141,7 +141,7 @@ patches = [
      '"adsprpc: Error: %s: wakeup_source_register failed with err %d\\n",',
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
     ("techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c",
-     '"Invalid offset, i: %d offset: %u len: %zu size: %zu",',
+     '"Invalid offset, i: %d offset: %zu len: %zu size: %zu",',
      '"Invalid offset, i: %d offset: %zu len: %zu size: %zu",'),
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
@@ -194,6 +194,9 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("techpack/display/msm/dp/dp_display.c",
      '"MSTM_CTRL is not cleared, wait %dus\\n",',
      '"MSTM_CTRL is not cleared, wait %luus\\n",'),
+    ("techpack/display/msm/sde/sde_crtc.c",
+     '"fps: %d.%d duration:%d frame_count:%lld\\n", fps_int, fps_decimal,',
+     '"fps: %llu.%llu duration:%u frame_count:%llu\\n", (unsigned long long)fps_int, (unsigned long long)fps_decimal,'),
 ]
 # The same log response pointer declaration exists in both get/set handlers.
 # Initialize only the set handler implicated by GCC's maybe-uninitialized warning.
@@ -269,6 +272,22 @@ chunk = chunk.replace("\tint rc;", "\tint rc = 0;", 1)
 mst_source = mst_source[:start] + chunk + mst_source[end:]
 open(mst_path, "w").write(mst_source)
 
+
+# Initialize the FPC regulator helper result for its GPIO-release path.
+fpc_path = os.path.join(root, "drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c")
+fpc_source = open(fpc_path, "r").read()
+handler = "static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)"
+start = fpc_source.find(handler)
+end = fpc_source.find("\\n}", start)
+if start < 0 or end < 0:
+    raise SystemExit("FPC request_vreg_gpio handler not found")
+chunk = fpc_source[start:end]
+if chunk.count("\\tint rc;") != 1:
+    raise SystemExit("Expected one rc declaration in FPC request_vreg_gpio")
+chunk = chunk.replace("\\tint rc;", "\\tint rc = 0;", 1)
+fpc_source = fpc_source[:start] + chunk + fpc_source[end:]
+open(fpc_path, "w").write(fpc_source)
+
 # Add the missing hardware index to the CSID sync-mode diagnostic.
 csid_path = os.path.join(root, "techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c")
 csid_source = open(csid_path, "r").read()
@@ -317,6 +336,15 @@ if start < 0 or end < 0 or "\tstruct diag_log_config_rsp_sub_t *req = NULL;" not
 print("DIAG disable-log-mask handler initialization verified.")
 PY
 grep -Fq 'dev_info(dev, "regulator p_2v9_vreg is %p\n", p_2v9_vreg);' "$KERNEL/drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c"
+python - "$KERNEL/drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+start = s.find("static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)")
+end = s.find("\\n}", start)
+if start < 0 or end < 0 or "\\tint rc = 0;" not in s[start:end]:
+    raise SystemExit("FPC request_vreg_gpio rc initialization missing")
+print("FPC request_vreg_gpio return-code initialization verified.")
+PY
 grep -Fq 'static char *hw_item_dump(void)' "$KERNEL/arch/arm64/kernel/hwconf_manager.c"
 grep -Fq 'static int in_sched_bug __maybe_unused;' "$KERNEL/kernel/sched/walt.h"
 grep -Fq '(unsigned long long)p->ravg.curr_window_cpu[task_cpu]' "$KERNEL/kernel/sched/walt.c"
@@ -353,7 +381,7 @@ grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNE
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
-grep -Fq '"Invalid offset, i: %d offset: %zu len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'offset: %zu len: %zu size: %zu' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
