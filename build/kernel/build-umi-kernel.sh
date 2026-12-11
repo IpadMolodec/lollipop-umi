@@ -131,7 +131,7 @@ patches = [
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
     ("techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c",
      '"Invalid offset, i: %d offset: %u len: %zu size: %zu",',
-     '"Invalid offset, i: %d offset: %u len: %zu size: %u",'),
+     '"Invalid offset, i: %d offset: %u len: %u size: %u",'),
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
@@ -162,15 +162,6 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("drivers/hid/hid-qvr.c",
      'pr_err("%s: cdev_add failed\\n");',
      'pr_err("%s: cdev_add failed\\n", __func__);'),
-    ("techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c",
-     'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\n\t\t\treserve->sync_mode);',
-     'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\n\t\t\tcsid_hw->hw_intf->hw_idx, reserve->sync_mode);'),
-    ("techpack/display/msm/dp/dp_display.c",
-     "\tstruct dp_display_private *dp;",
-     "\tstruct dp_display_private *dp = NULL;"),
-    ("techpack/display/msm/dp/dp_display.c",
-     "SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp->state);",
-     "SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);"),
     ("techpack/display/msm/dp/dp_display.c",
      '"MSTM_CTRL is not cleared, wait %dus\\n",',
      '"MSTM_CTRL is not cleared, wait %luus\\n",'),
@@ -212,6 +203,32 @@ if chunk.count(before) != 1:
 chunk = chunk.replace(before, after)
 diag_source = diag_source[:start] + chunk + diag_source[end:]
 open(diag_path, "w").write(diag_source)
+
+# Patch the DP disconnect callback in its own function scope.
+dp_path = os.path.join(root, "techpack/display/msm/dp/dp_display.c")
+dp_source = open(dp_path, "r").read()
+handler = "static int dp_display_usbpd_disconnect_cb(struct device *dev)"
+start = dp_source.find(handler)
+end = dp_source.find("\\n}", start)
+if start < 0 or end < 0:
+    raise SystemExit("DP USB-PD disconnect callback not found")
+chunk = dp_source[start:end]
+before = "\\tstruct dp_display_private *dp;"
+if chunk.count(before) != 1:
+    raise SystemExit("Expected one DP pointer declaration in disconnect callback")
+chunk = chunk.replace(before, "\\tstruct dp_display_private *dp = NULL;")
+dp_source = dp_source[:start] + chunk + dp_source[end:]
+open(dp_path, "w").write(dp_source)
+
+# Add the missing hardware index to the CSID sync-mode diagnostic.
+csid_path = os.path.join(root, "techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c")
+csid_source = open(csid_path, "r").read()
+old = 'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\\n\\t\\t\\treserve->sync_mode);'
+new = 'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\\n\\t\\t\\tcsid_hw->hw_intf->hw_idx, reserve->sync_mode);'
+if csid_source.count(old) != 1:
+    raise SystemExit("Expected one CSID sync-mode diagnostic")
+csid_source = csid_source.replace(old, new)
+open(csid_path, "w").write(csid_source)
 
 for path, before, after in patches:
     full = os.path.join(root, path)
@@ -277,7 +294,8 @@ grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
 grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
-grep -Fq 'SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);' "$KERNEL/techpack/display/msm/dp/dp_display.c"
+grep -Fq 'len: %u size: %u' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq 'cpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus)' "$KERNEL/drivers/devfreq/arm-memlat-mon.c"
 grep -Fq 'int ret = kstrtobool(buf, &value);' "$KERNEL/drivers/cpufreq/cpu-boost.c"
