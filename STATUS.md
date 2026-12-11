@@ -1,3 +1,11 @@
+## HID trace include-path correction (2026-12-11)
+
+- Kernel build run [#113](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48764222120) passed source patch validation and entered kernel compilation, then failed because `drivers/hid/hid-trace.h` declared `TRACE_INCLUDE_PATH .`. The trace generator consequently searched for `./hid-trace.h` from the kernel build include context and could not resolve the header.
+- Updated the deterministic source patch in `build/kernel/build-umi-kernel.sh` to set `TRACE_INCLUDE_PATH drivers/hid`, and added an explicit post-patch validation.
+- Fix commit: `dae87ba6d1a11a262851a8266bf5fdfa5a321d50`.
+- Kernel build run [#114](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48765831315) is running against that exact commit. The legacy container and checkout steps passed; kernel compilation is in progress. No artifact or successful kernel Image is claimed yet.
+- Scope remains kernel Image only, not a boot image or complete Android 5.0 ROM. No device partitions have been modified.
+
 ## Kernel Image probe continuation (2026-12-11)
 
 - The initial standalone kernel workflow reached the toolchain step but failed because the unpinned/default toolchain checkout did not provide the expected GCC executable.
