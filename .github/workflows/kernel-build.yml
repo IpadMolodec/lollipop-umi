@@ -1,0 +1,79 @@
+name: UMI experimental kernel build
+
+on:
+  push:
+    branches:
+      - kernel/umi-q-oss-build
+    paths:
+      - .github/workflows/kernel-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: umi-q-oss-kernel-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Linux 4.19.81 ARM64 kernel
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex git libelf-dev libssl-dev python3
+
+      - name: Checkout pinned Xiaomi kernel source
+        run: |
+          git clone --filter=blob:none https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+          git -C kernel fetch --depth=1 origin db67ca6001320efc1f945c270635434fc403a9d4
+          git -C kernel checkout --detach db67ca6001320efc1f945c270635434fc403a9d4
+          test "$(git -C kernel rev-parse HEAD)" = "db67ca6001320efc1f945c270635434fc403a9d4"
+          grep -q '^VERSION = 4$' kernel/Makefile
+          grep -q '^PATCHLEVEL = 19$' kernel/Makefile
+          grep -q '^SUBLEVEL = 81$' kernel/Makefile
+
+      - name: Install pinned Android GCC 4.9 toolchain
+        run: |
+          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 toolchain
+          test -x toolchain/bin/aarch64-linux-android-gcc
+          toolchain/bin/aarch64-linux-android-gcc --version
+
+      - name: Generate Mi 10 user configuration
+        run: |
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-android-" umi_user_defconfig
+          test -s out/.config
+          grep -E '^(CONFIG_(ANDROID_BINDER_IPC|ASHMEM|ION|QCOM_KGSL|BUILD_ARM64_UNCOMPRESSED_KERNEL)=y)$' out/.config
+          cp out/.config kernel.config
+
+      - name: Build ARM64 kernel and device trees
+        run: |
+          make -C kernel O="$GITHUB_WORKSPACE/out" ARCH=arm64 CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-android-" -j2 Image dtbs
+          test -s out/arch/arm64/boot/Image
+          mkdir -p artifacts
+          cp out/arch/arm64/boot/Image artifacts/Image
+          cp kernel.config artifacts/kernel.config
+          find out/arch/arm64/boot/dts -type f -name '*.dtb' -exec cp --parents '{}' artifacts/ \;
+          printf '%s\n' \
+            'device=umi (Xiaomi Mi 10)' \
+            'kernel=Linux 4.19.81' \
+            'source=https://github.com/MiCode/Xiaomi_Kernel_OpenSource' \
+            'branch=umi-q-oss' \
+            'commit=db67ca6001320efc1f945c270635434fc403a9d4' \
+            'defconfig=umi_user_defconfig' \
+            'arch=arm64' \
+            'scope=compile-only; not a boot image; not validated on device' \
+            > artifacts/BUILD-MANIFEST.txt
+          file artifacts/Image
+          sha256sum artifacts/Image
+
+      - name: Upload private build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: umi-q-oss-kernel-4.19.81
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
