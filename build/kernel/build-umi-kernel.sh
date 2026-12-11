@@ -142,7 +142,7 @@ patches = [
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
     ("techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c",
      '"Invalid offset, i: %d offset: %u len: %zu size: %zu",',
-     '"Invalid offset, i: %d offset: %u len: %u size: %u",'),
+     '"Invalid offset, i: %d offset: %zu len: %zu size: %zu",'),
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
@@ -254,6 +254,21 @@ chunk = chunk.replace(exit_log, safe_exit_log)
 dp_source = dp_source[:start] + chunk + dp_source[end:]
 open(dp_path, "w").write(dp_source)
 
+# Initialize the MST callback result before the conditional paths that log it.
+mst_path = os.path.join(root, "techpack/display/msm/dp/dp_mst_drm.c")
+mst_source = open(mst_path, "r").read()
+handler = "static void dp_mst_display_hpd(void *dp_display, bool hpd_status,"
+start = mst_source.find(handler)
+end = mst_source.find("\n}", start)
+if start < 0 or end < 0:
+    raise SystemExit("DP MST HPD callback not found")
+chunk = mst_source[start:end]
+if chunk.count("\tint rc;") != 1:
+    raise SystemExit("Expected one rc declaration in DP MST HPD callback")
+chunk = chunk.replace("\tint rc;", "\tint rc = 0;", 1)
+mst_source = mst_source[:start] + chunk + mst_source[end:]
+open(mst_path, "w").write(mst_source)
+
 # Add the missing hardware index to the CSID sync-mode diagnostic.
 csid_path = os.path.join(root, "techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c")
 csid_source = open(csid_path, "r").read()
@@ -338,9 +353,9 @@ grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNE
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
 grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$KERNEL/drivers/char/adsprpc.c"
-grep -Fq '"Invalid offset, i: %d offset: %u len: %u size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq '"Invalid offset, i: %d offset: %zu len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
-grep -Fq 'len: %u size: %u' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
+grep -Fq 'offset: %zu len: %zu size: %zu' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq '"Drop data, offset = %ld, len = %zu\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
 grep -Fq '"Drop data, offset = %ld, seq = %d, irq = %d\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
