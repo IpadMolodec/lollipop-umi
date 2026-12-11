@@ -179,6 +179,12 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("drivers/hwtracing/coresight/coresight-byte-cntr.c",
      '"Drop data, offset = %d, seq = %d, irq = %d\\n",',
      '"Drop data, offset = %ld, seq = %d, irq = %d\\n",'),
+    ("drivers/i3c/master/i3c-master-qcom-geni.c",
+     '"Error creating a generic IBI pool %d\\n",' ,
+     '"Error creating a generic IBI pool %ld\\n",' ),
+    ("drivers/hwtracing/coresight/coresight-csr.c",
+     '"%#lx\\n", drvdata->flushperiod' ,
+     '"%#x\\n", drvdata->flushperiod' ),
     ("techpack/display/msm/dp/dp_display.c",
      '"MSTM_CTRL is not cleared, wait %dus\\n",',
      '"MSTM_CTRL is not cleared, wait %luus\\n",'),
@@ -235,6 +241,8 @@ if chunk.count(before) != 1:
     raise SystemExit("Expected one DP pointer declaration in disconnect callback")
 chunk = chunk.replace(before, "\tstruct dp_display_private *dp = NULL;")
 exit_log = "\tSDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp->state);"
+grep -Fq '"Error creating a generic IBI pool %ld\n"' "$KERNEL/drivers/i3c/master/i3c-master-qcom-geni.c"
+grep -Fq '"%#x\n", drvdata->flushperiod' "$KERNEL/drivers/hwtracing/coresight/coresight-csr.c"
 safe_exit_log = "\tSDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);"
 if chunk.count(exit_log) != 1:
     raise SystemExit("Expected one DP disconnect exit event")
