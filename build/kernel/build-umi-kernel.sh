@@ -259,6 +259,7 @@ if len(specifiers) != len(arguments):
     raise SystemExit("MHI timesync printf mismatch: %d format specifiers, %d arguments" % (len(specifiers), len(arguments)))
 print("MHI timesync printf arguments verified: %d/%d" % (len(specifiers), len(arguments)))
 PY
+set -x
 grep -Fq 'ret = ida_alloc_range(&vs_block_ida, 0, INT_MAX, GFP_KERNEL);' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq 'return ret;' "$KERNEL/drivers/block/vs_block_client.c"
 grep -Fq '"0x%llx\n"' "$KERNEL/mm/cma_debug.c"
