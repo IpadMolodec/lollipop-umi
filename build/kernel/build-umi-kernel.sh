@@ -339,7 +339,7 @@ grep -Fq 'dev_info(dev, "regulator p_2v9_vreg is %p\n", p_2v9_vreg);' "$KERNEL/d
 python - "$KERNEL/drivers/input/fingerprint/fpc_fod/fpc1020_platform_tee.c" <<'PY'
 import sys
 s = open(sys.argv[1]).read()
-start = s.find("static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)\\n{")
+start = s.find("static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)\n{")
 end = s.find("\n}", start)
 if start < 0 or end < 0 or "\tint rc = 0;" not in s[start:end]:
     raise SystemExit("FPC request_vreg_gpio rc initialization missing")
