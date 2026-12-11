@@ -1,3 +1,12 @@
+## Kernel Image probe continuation (2026-12-11)
+
+- The initial standalone kernel workflow reached the toolchain step but failed because the unpinned/default toolchain checkout did not provide the expected GCC executable.
+- The revised workflow now uses the Android 5.0.0_r1 GCC 4.9 toolchain tag and a disposable Ubuntu Trusty build container.
+- Run [48763799007](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48763799007) built the container, fetched the pinned Xiaomi kernel source, and applied the compatibility patch set. It then stopped in a source-validation grep because the HID log-string check was over-escaped. The kernel compiler was not reached.
+- Corrected the HID validation patterns in commit `52e95e1c0ef4a0dd92b63e6a07bcda55f27ee67b`.
+- Run [48764222120](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48764222120) is testing that correction. No `umi-Image` artifact exists yet.
+- This remains a kernel-only probe. It does not produce a boot image, system image, or complete Android ROM, and no device partitions are touched.
+
 ## AOSP r1 product resolver milestone (2026-12-06)
 
 - Dedicated CI [run #5](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47563788317) passed on commit `a562e88ea014d7bfa10bdba446e2f95cd2de5253`.
