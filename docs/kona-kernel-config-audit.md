@@ -1,3 +1,12 @@
+## Scope note (2026-12-14)
+
+This audit is specific to the older Lineage 20 Linux 4.19.312 source tree
+pinned below. The active kernel-only probe uses the official MiCode Linux
+4.19.81 source at `db67ca6001320efc1f945c270635434fc403a9d4`. Its Binder
+UAPI header is byte-for-byte identical to the header compared in this audit,
+but the defconfig and other Kconfig findings below must not be transferred
+to the MiCode source without rechecking its own merged configuration.
+
 # Kona kernel configuration audit
 
 Date: 2026-12-05

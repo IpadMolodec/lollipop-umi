@@ -136,3 +136,4 @@ This supersedes the earlier statement in this document that the exact Lollipop h
 Sources:
 - AOSP 5.0.0_r1 Bionic header: https://github.com/aosp-mirror/platform_bionic/blob/android-5.0.0_r1/libc/kernel/uapi/linux/binder.h
 - Xiaomi kernel UAPI header: https://github.com/xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250/blob/f3d39dae3253e7f8bb623eb83a146088f3174148/include/uapi/linux/android/binder.h
+- Current official Xiaomi build-source header (byte-for-byte identical at the pinned commits): https://github.com/MiCode/Xiaomi_Kernel_OpenSource/blob/db67ca6001320efc1f945c270635434fc403a9d4/include/uapi/linux/android/binder.h

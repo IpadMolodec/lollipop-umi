@@ -6,7 +6,7 @@ The earlier reference header is from `xiaomi-sm8250-devs/android_kernel_xiaomi_s
 
 ## Confirmed on the Mi 10 kernel side
 
-- The target kernel UAPI header is `include/uapi/linux/android/binder.h`.
+- The target kernel UAPI header is `include/uapi/linux/android/binder.h`. The current MiCode build-source header at commit `db67ca6001320efc1f945c270635434fc403a9d4` was verified byte-for-byte identical to the earlier Lineage 20 reference header.
 - It defines `BINDER_CURRENT_PROTOCOL_VERSION 8` for the normal 64-bit Binder ABI.
 - The legacy `BINDER_IPC_32BIT` mode selects protocol version 7.
 - The target kernel's normal ARM64 configuration does not intentionally select the legacy 32-bit Binder mode (the separate Kconfig option is not enabled in the reviewed defconfig).
