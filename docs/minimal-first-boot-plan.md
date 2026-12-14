@@ -6,7 +6,7 @@ Date: 2026-12-04
 
 - The exact AOSP r1 product/lunch configuration has passed its bounded CI validation. A complete AOSP source sync, full product build, `system.img`, and `boot.img` do not exist.
 - The common ARM64 Binder protocol-v8 UAPI structures and ioctl layouts have been compared against the pinned MiCode kernel header and the AOSP 5.0 header. The source-level comparison passed; final merged kernel configuration and device runtime tests remain open.
-- An experimental legacy framebuffer/gralloc HAL now exists. Host tests and ARMv7/ARM64 cross-compilation/link-shape checks have passed, but the HAL has not been run on the Mi 10. A DRM 32-bit framebuffer-format regression test and correction are currently under CI validation.
+- An experimental legacy framebuffer/gralloc HAL now exists. Host tests and ARMv7/ARM64 cross-compilation/link-shape checks have passed, but the HAL has not been run on the Mi 10. The DRM 32-bit framebuffer-format regression test and correction passed legacy HAL workflow #399 (67/67 steps). The HAL remains untested on the phone.
 - The kernel-only build probe uses the pinned official MiCode source. A successful kernel `Image` is still a separate gate from assembling a Lollipop boot image.
 - No stock boot image has been parsed, no Android system or boot image has been built, and no device boot has been attempted.
 

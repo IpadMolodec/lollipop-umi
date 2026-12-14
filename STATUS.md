@@ -1,3 +1,10 @@
+## HAL and boot-image parser regression suites passed (2026-12-14)
+
+- Legacy HAL workflow [#399](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49267758580) passed **67/67 steps**. This includes the DRM framebuffer layout regression test, framebuffer geometry and gralloc metadata tests under sanitizers, ARM64/ARMv7 HAL compilation, and target gralloc linking.
+- Boot-image parser workflow [#2](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49268307912) passed **3/3 tests**, including refusal to overwrite a non-empty extraction directory and rejection of an empty kernel section.
+- The kernel baseline probe [#143](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49268501483) is running with the latest CSID/IOMMU/PDC corrections. Its result is not yet known.
+- These results are host/CI validation only. The HAL has not been run on the Mi 10, and no Android system/boot image exists.
+
 ## Kernel compile: fix CSID array logging, IOMMU u64 fields, and PDC hwirq format (2026-12-14)
 
 - Kernel build [#142](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49266827397) passed the previous camera-size and AW8697 fixes, then exposed three more upstream format/type issues.
@@ -12,7 +19,7 @@
 - Added focused Python regression tests for the Android boot-image inspector.
 - The red test run [#1](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49268185777) confirmed two defects: an empty kernel section was accepted, and extraction silently overwrote files in a non-empty output directory.
 - The parser now rejects zero-length kernel sections and files shorter than the declared boot page. Extraction refuses to write into a non-empty directory or a path that is not a directory, preventing accidental replacement of existing files.
-- The valid-image extraction test passed before the fix; the two safety/validation tests failed for the expected reasons. The follow-up CI run must pass all three.
+- The valid-image extraction test passed before the fix; the two safety/validation tests failed for the expected reasons. The follow-up parser workflow [#2](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49268307912) passed all 3 tests.
 - This tool remains a read-only boot-image inspection utility. It does not flash, modify, or interact with a device.
 
 ## HAL framebuffer format detection: support the DRM fbdev layout (2026-12-14)
@@ -20,7 +27,7 @@
 - Added a regression test for the exact pixel layout emitted by the pinned kernel's DRM fbdev helper: 32 bpp, red offset 16, green 8, blue 0, and optional transparency at offset 24.
 - The previous HAL accepted only red offset 0 / blue offset 16. That rejected the standard DRM XRGB/ARGB layout even though the pixel blitter already supported it.
 - Added a bounds-checked 32-bit bitfield validator: RGB channels must be 8 bits, non-overlapping, and within 32 bpp; transparency may be absent or a non-overlapping 8-bit field. The HAL now uses this validator before advertising RGBA8888 source buffers. RGB565 behavior is unchanged.
-- The test-first CI run [#398](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49267425899) failed at the new assertion because the validator did not yet exist; this confirmed the regression test exercised the missing behavior. The implementation is now added; the next CI run must pass the geometry test and all existing HAL checks.
+- The test-first CI run [#398](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49267425899) failed at the new assertion because the validator did not yet exist; this confirmed the regression test exercised the missing behavior. The implementation is now added; legacy HAL workflow [#399](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49267758580) passed all 67 steps, including the geometry regression, gralloc checks, and ARM64/ARMv7 HAL build/link checks.
 - No framebuffer has been tested on the phone; this remains a source/host-test correction.
 
 ## Kernel compile: correct camera size and IOMMU pointer formats (2026-12-14)
@@ -65,7 +72,7 @@
 
 ## Repository-wide static audit follow-up (2026-12-14)
 
-- Reviewed the active 75-file work-branch tree, including workflows, device/product makefiles, build scripts, HAL sources, host tests, and all patch files.
+- Reviewed the active 77-file work-branch tree, including workflows, device/product makefiles, build scripts, HAL sources, host tests, and all patch files.
 - Confirmed documentation drift in the framebuffer README: it incorrectly claimed the smoke client was in the default product and described `HW_RENDER`/`HW_COMPOSER` as unconditionally rejected. The actual product excludes the smoke utility, and the allocator accepts those compatibility bits only when `HW_FB` is also present. Updated the README to match the code and tests.
 - Found that the legacy fbdev workflow's pull-request path filter omitted several paths that its checks consume (device config, patches, build/legacy, and binder tests). Aligned the PR filter with the push filter so relevant PR changes cannot silently skip this validation.
 - Expanded the standalone host-test runner to run framebuffer geometry tests as well as pixel tests, and to run gralloc-handle tests when exact AOSP header include paths are supplied. The CI workflow already runs all three test groups in separate steps.
