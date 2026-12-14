@@ -18,8 +18,10 @@ The current probe enables DRM fbdev emulation through
 `patches/kernel/0002-enable-fbdev-emulation-umi-defconfig.patch`, because
 the official UMI defconfig otherwise leaves `CONFIG_DRM_FBDEV_EMULATION`
 unset and the MSM DRM driver only registers its `/dev/fb0` bridge when that
-option is enabled. The option is now required by the build script; runtime
-fbdev availability remains unverified.
+option is enabled. The top-level `umi_user_defconfig` is a symlink to
+`vendor/umi_user_defconfig`, so the patch updates the real vendor file. The
+option is required by the build script; runtime fbdev availability remains
+unverified.
 
 # Kernel compatibility audit: Xiaomi Mi 10 (umi) vs Android 5.0
 

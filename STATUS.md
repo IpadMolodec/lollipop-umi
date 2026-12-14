@@ -1,3 +1,10 @@
+## Correct the UMI defconfig patch target (2026-12-14)
+
+- Kernel build [#140](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49264428532) stopped during patch application with `arch/arm64/configs/umi_user_defconfig: wrong type`.
+- Inspected the pinned Git tree: the top-level `arch/arm64/configs/umi_user_defconfig` has mode `120000` and is a symlink to `vendor/umi_user_defconfig`; the vendor path is the regular tracked file.
+- Corrected `0002-enable-fbdev-emulation-umi-defconfig.patch` to modify only the real vendor defconfig. The build script still verifies both paths; the top-level check follows the symlink.
+- No kernel compilation occurred in run #140. The next run will retest patch application, config resolution and compilation.
+
 ## Kernel display-interface config audit (2026-12-14)
 
 - Inspected the exact official Xiaomi kernel source pinned by the current build probe: `MiCode/Xiaomi_Kernel_OpenSource` commit `db67ca6001320efc1f945c270635434fc403a9d4`.
