@@ -156,11 +156,11 @@ patches = [
      '"adsprpc: Error: %s: wakeup_source_register failed with err %d\\n",',
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
     ("drivers/misc/Kconfig",
-     "config MOTOR_DRV8846\\n",
-     "config MOTOR_DRV8846\\n\\tbool\\n"),
+     "config MOTOR_DRV8846\n",
+     "config MOTOR_DRV8846\n\tbool\n"),
     ("drivers/misc/Kconfig",
-     "config HALL_AKM09970\\n",
-     "config HALL_AKM09970\\n\\tbool\\n"),
+     "config HALL_AKM09970\n",
+     "config HALL_AKM09970\n\tbool\n"),
     ("drivers/irqchip/qcom-pdc.c",
      'ipc_log_string(pdc_ipc_log, "PIN=%d enable=%d", d->hwirq, on);',
      'ipc_log_string(pdc_ipc_log, "PIN=%lu enable=%d", d->hwirq, on);'),
@@ -349,8 +349,8 @@ csid_source = csid_source.replace(old_values, new_values, 1)
 open(csid_path, "w").write(csid_source)
 
 # Fix the remaining 64-bit clock-rate diagnostic found by GCC 4.9.
-csid_clk_old = 'CAM_ERR(CAM_ISP, "Failed to get clk level for rate %d",\\n\\t\\t\\tcsid_hw->clk_rate);'
-csid_clk_new = 'CAM_ERR(CAM_ISP, "Failed to get clk level for rate %llu",\\n\\t\\t\\t(unsigned long long)csid_hw->clk_rate);'
+csid_clk_old = 'CAM_ERR(CAM_ISP, "Failed to get clk level for rate %d",\n\t\t\tcsid_hw->clk_rate);'
+csid_clk_new = 'CAM_ERR(CAM_ISP, "Failed to get clk level for rate %llu",\n\t\t\t(unsigned long long)csid_hw->clk_rate);'
 if csid_source.count(csid_clk_old) != 1:
     raise SystemExit("Expected one CSID uint64 clock-rate format warning site")
 csid_source = csid_source.replace(csid_clk_old, csid_clk_new, 1)
@@ -359,8 +359,8 @@ open(csid_path, "w").write(csid_source)
 # Preserve the full long value in the SMMU hexadecimal debug output.
 smmu_path = os.path.join(root, "drivers/iommu/arm-smmu.c")
 smmu_source = open(smmu_path, "r").read()
-smmu_old = 'snprintf(buf, buf_len, "0x%0x\\\\n", val);'
-smmu_new = 'snprintf(buf, buf_len, "0x%0lx\\\\n", (unsigned long)val);'
+smmu_old = 'snprintf(buf, buf_len, "0x%0x\\n", val);'
+smmu_new = 'snprintf(buf, buf_len, "0x%0lx\\n", (unsigned long)val);'
 if smmu_source.count(smmu_old) != 1:
     raise SystemExit("Expected one SMMU long-value format warning site")
 smmu_source = smmu_source.replace(smmu_old, smmu_new, 1)
