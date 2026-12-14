@@ -1,7 +1,7 @@
 # Graphics compatibility audit: Android 5.0 vs Xiaomi Mi 10
 
 Date: 2026-12-04  
-Scope: source-level comparison of the current Mi 10 device/vendor configuration with Android 5.0 graphics interfaces. No binaries have been built or run.
+Scope: source-level comparison of the current Mi 10 device/vendor configuration with Android 5.0 graphics interfaces. The vendor ELF inventory and dependency metadata have been inspected; selected Android 5.0 platform libraries and HAL components have since been cross-compiled in CI, but no complete Lollipop system image or device runtime test exists.
 
 ## Executive finding
 

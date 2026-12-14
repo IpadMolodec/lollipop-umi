@@ -7,7 +7,7 @@ Date: 2026-12-04
 This audit compares Android 5.0-era framework interfaces with the component names listed in a public Mi 10 vendor makefile:
 https://github.com/markakash/vendor_xiaomi_umi/blob/rippa-vendor/umi-vendor.mk
 
-The makefile is a proprietary-file copy manifest from a later Android vendor tree. It proves that the listed paths are expected by that tree, but it does not prove the binaries are from the original Android 10 stock package, nor that they are ABI-compatible with Lollipop. The actual ELF files and their dependency graphs have not been inspected.
+The makefile is a proprietary-file copy manifest from a later Android vendor tree. It proves that the listed paths are expected by that tree, but it does not prove the binaries are from the original Android 10 stock package, nor that they are ABI-compatible with Lollipop. A later graphics audit inspected ELF metadata and dependency edges for selected vendor libraries; that still does not prove Lollipop ABI compatibility or runtime loading.
 
 ## Summary
 

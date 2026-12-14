@@ -1,3 +1,19 @@
+## Later validation update (2026-12-14)
+
+The earlier scope notes below describe intermediate runs and are superseded
+where noted. Dedicated CI [run #19](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47564988874)
+passed the actual AOSP r1 `source build/envsetup.sh; lunch aosp_umi-eng`
+flow, including `check_product`, `setpaths`, `set_sequence_number`,
+and `printconfig`. The later product-resolution milestone
+[run #47630528246](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47630528246)
+also completed its bounded product-resolution harness successfully.
+
+This validates product/lunch configuration in the bounded CI harness. It
+does **not** mean the complete AOSP source tree was synced, all product
+packages were compiled, or a `system.img`/boot image was produced. The
+current full-build blocker remains host disk/RAM capacity and reproducible
+Repo/base-image pinning.
+
 # Android 5.0 product configuration audit
 
 Date: 2026-12-04
@@ -80,7 +96,7 @@ PRODUCT_MAKEFILES := \\
 
 resolves to product key `aosp_umi`. The product file sets `PRODUCT_NAME := aosp_umi` and `PRODUCT_BRAND := Xiaomi`, satisfying the corresponding name/brand checks. The `LOCAL_DIR` usage is exactly what the AOSP parser expects. No edit to `AndroidProducts.mk` is indicated by this audit.
 
-This is a source-level validation only. The actual `lunch aosp_umi-eng` flow has not been run because a complete Android 5.0 source checkout and pinned build environment are not yet available.
+This paragraph describes the state before CI run #19. The later actual `lunch aosp_umi-eng` validation is recorded in the update at the top of this document; a complete AOSP source sync and product build remain outstanding.
 
 Exact sources:
 - https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/core/product.mk
@@ -197,7 +213,7 @@ The UMI `BoardConfig.mk` now snapshots any pre-existing primary `TARGET_GLOBAL_C
 - ARMv7 secondary CFLAGS retain `-march=armv7-a`, `-mfloat-abi=softfp`, and `-mfpu=neon`.
 - Both ABI-specific AndroidConfig headers and compiler path selections resolve.
 
-This validates Make-level configuration and path selection only. The GCC binaries have not been downloaded or executed by this harness, and this is not a full `lunch` or platform build.
+This run validates Make-level configuration and path selection only. Later CI run #19 separately passed the actual `lunch aosp_umi-eng` flow; neither run constitutes a full platform build.
 
 
 ## Exact AOSP r1 application ABI list resolution
@@ -214,7 +230,7 @@ CI [run #13](https://github.com/IpadMolodec/lollipop-umi/actions/runs/4756453880
 | 32-bit app support | `true` |
 | 64-bit app support | `true` |
 
-The product's `core_64_bit.mk` inheritance supplies support for both app ABIs. The ABI lists are generated using the exact r1 selection rules and validated by the harness. This still does not constitute a full `lunch` or build.
+The product's `core_64_bit.mk` inheritance supplies support for both app ABIs. The ABI lists are generated using the exact r1 selection rules and validated by the harness. Later CI run #19 passed the actual `lunch` flow, but a full product build remains outstanding.
 
 
 ## Exact AOSP r1 config.mk evaluation

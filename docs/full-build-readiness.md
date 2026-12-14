@@ -6,10 +6,10 @@ Target device product: Xiaomi Mi 10 (`umi`)
 
 ## Verified state
 
-- HAL/graphics CI #309 passed all 67 workflow steps.
+- HAL/graphics CI #309 passed all 67 workflow steps; the later run [#395](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49264695193) also passed all 67 steps, including the current Binder UAPI source check.
 - The run compiled and linked selected Android 5.0 platform libraries for ARMv7 and ARM64, including `libbacktrace`, `libutils`, and `libui`.
 - The legacy Ubuntu Trusty/OpenJDK 7 container has previously built and passed its host preflight.
-- The host preflight is being strengthened to verify that `JAVA_HOME` points to a complete JDK, that the selected Java/Javac are both version 7, that `tools.jar` exists, and that both 32-bit C and C++ programs can link and execute.
+- The strengthened host preflight has passed: `JAVA_HOME` points to a complete JDK 7, `tools.jar` exists, Java/Javac resolve to version 7, and both 32-bit C and C++ programs link and execute.
 - The exact AOSP r1 `lunch aosp_umi-eng` product resolver has now passed: Android 5.0 / LRX21L, ARM64 primary + ARMv7 secondary, 338 product packages, and Launcher2 present. This is product/configuration resolution only, not a module compile or full `m` build.
 - No complete AOSP source checkout or full `m` build has been performed. No `system.img`, `boot.img`, or first boot exists.
 
