@@ -155,6 +155,12 @@ patches = [
     ("drivers/char/adsprpc.c",
      '"adsprpc: Error: %s: wakeup_source_register failed with err %d\\n",',
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
+    ("drivers/misc/Kconfig",
+     "config MOTOR_DRV8846\\n",
+     "config MOTOR_DRV8846\\n\\tbool\\n"),
+    ("drivers/misc/Kconfig",
+     "config HALL_AKM09970\\n",
+     "config HALL_AKM09970\\n\\tbool\\n"),
     ("drivers/irqchip/qcom-pdc.c",
      'ipc_log_string(pdc_ipc_log, "PIN=%d enable=%d", d->hwirq, on);',
      'ipc_log_string(pdc_ipc_log, "PIN=%lu enable=%d", d->hwirq, on);'),
@@ -342,6 +348,24 @@ if csid_source.count(old_values) != 1:
 csid_source = csid_source.replace(old_values, new_values, 1)
 open(csid_path, "w").write(csid_source)
 
+# Fix the remaining 64-bit clock-rate diagnostic found by GCC 4.9.
+csid_clk_old = 'CAM_ERR(CAM_ISP, "Failed to get clk level for rate %d",\\n\\t\\t\\tcsid_hw->clk_rate);'
+csid_clk_new = 'CAM_ERR(CAM_ISP, "Failed to get clk level for rate %llu",\\n\\t\\t\\t(unsigned long long)csid_hw->clk_rate);'
+if csid_source.count(csid_clk_old) != 1:
+    raise SystemExit("Expected one CSID uint64 clock-rate format warning site")
+csid_source = csid_source.replace(csid_clk_old, csid_clk_new, 1)
+open(csid_path, "w").write(csid_source)
+
+# Preserve the full long value in the SMMU hexadecimal debug output.
+smmu_path = os.path.join(root, "drivers/iommu/arm-smmu.c")
+smmu_source = open(smmu_path, "r").read()
+smmu_old = 'snprintf(buf, buf_len, "0x%0x\\\\n", val);'
+smmu_new = 'snprintf(buf, buf_len, "0x%0lx\\\\n", (unsigned long)val);'
+if smmu_source.count(smmu_old) != 1:
+    raise SystemExit("Expected one SMMU long-value format warning site")
+smmu_source = smmu_source.replace(smmu_old, smmu_new, 1)
+open(smmu_path, "w").write(smmu_source)
+
 # Bounds-check the PDC config register before forming an MMIO pointer.
 pdc_path = os.path.join(root, "drivers/irqchip/qcom-pdc.c")
 pdc_source = open(pdc_path, "r").read()
@@ -500,6 +524,18 @@ grep -Fq '"Set type: PIN=%d pdc_type=%d gic_type=%u"' "$KERNEL/drivers/irqchip/q
 grep -Fq '"Alloc: PIN=%lu GIC-SPI=%lu"' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq '"GPIO alloc: PIN=%lu GIC-SPI=%lu"' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq 'cfg_offset > pdc_cfg_size - sizeof(u32)' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+python - "$KERNEL/drivers/misc/Kconfig" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+for symbol in ("MOTOR_DRV8846", "HALL_AKM09970"):
+    start = s.find("config " + symbol + "\\n")
+    if start < 0 or not s[start:].splitlines()[1].strip() == "bool":
+        raise SystemExit("Kconfig type missing for " + symbol)
+print("Misc Kconfig symbol types verified.")
+PY
+grep -Fq 'Failed to get clk level for rate %llu' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
+grep -Fq '(unsigned long long)csid_hw->clk_rate);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
+grep -Fq 'snprintf(buf, buf_len, "0x%0lx\\n", (unsigned long)val);' "$KERNEL/drivers/iommu/arm-smmu.c"
 ! grep -Fq 'if (pin * 4 > pdc_cfg_size)' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq 'effect->pattern_length=%d  effect->pattern=%p' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
 ! grep -Fq '(int)effect->pattern' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
