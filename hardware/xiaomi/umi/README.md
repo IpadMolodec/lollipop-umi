@@ -4,8 +4,9 @@ Status: experimental source implementation. All three HAL translation units
 now cross-compile to AArch64 ELF objects with the exact AOSP Android 5.0 GCC
 4.9 toolchain and matching Bionic headers. They are not yet linked into a
 working `gralloc.umi.so` and are not device-tested. An explicitly invoked
-`umi-fbdev-smoke` client is now included in the product for a later display
-probe. There is no bootable image.
+`umi-fbdev-smoke` diagnostic client exists in the source tree, but is
+deliberately excluded from the default first-boot product package list.
+There is no bootable image.
 
 ## Target architecture
 
@@ -56,11 +57,12 @@ partition is modified by this source code.
   freeing must agree on FD ownership and mapping lifetime.
 - Framebuffer dimensions, virtual dimensions, stride, bpp and channel offsets
   must come from the kernel ioctls, not hardcoded Mi 10 assumptions.
-- Unsupported pixel formats, protected buffers, camera/video usages, and GPU/HWC
-  allocation flags (`HW_TEXTURE`, `HW_RENDER`, `HW_COMPOSER`) are rejected.
-  The allocator currently accepts software read/write access and `HW_FB` only.
-  `HW_FB` buffers are CPU-backed and copied synchronously to fbdev; this does
-  not provide GPU import or hardware composition.
+- Unsupported pixel formats, protected buffers, camera/video usages, and
+  `HW_TEXTURE` are rejected. The allocator accepts software read/write flags
+  and `HW_FB`. For the legacy SurfaceFlinger framebuffer-target request it
+  also accepts `HW_RENDER` and `HW_COMPOSER` only when `HW_FB` is present.
+  Those compatibility bits do not provide GPU import or hardware composition:
+  the buffers remain CPU-backed and are copied synchronously to fbdev.
 - The implementation supports only exact RGBA8888 and RGB565 bitfield layouts.
   Other layouts are rejected.
 - The implementation is a CPU presentation prototype, not GPU acceleration.
@@ -115,7 +117,8 @@ HAL posting chain without requiring SurfaceFlinger:
 5. Post the buffer through `framebuffer_device_t::post`, then release the
    buffer and both devices.
 
-The utility is deliberately not an init service. It must not be launched
+The utility is deliberately not included in the default `PRODUCT_PACKAGES`
+and is not an init service. It must not be launched
 until the framebuffer HAL has been built into a reviewed test image and the
 actual framebuffer device has been verified. A successful color-bar display
 would validate the gralloc-to-fbdev presentation path only; it would not mean

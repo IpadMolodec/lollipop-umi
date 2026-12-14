@@ -1,3 +1,12 @@
+## Repository-wide static audit follow-up (2026-12-14)
+
+- Reviewed the active 74-file work-branch tree, including workflows, device/product makefiles, build scripts, HAL sources, host tests, and all patch files.
+- Confirmed documentation drift in the framebuffer README: it incorrectly claimed the smoke client was in the default product and described `HW_RENDER`/`HW_COMPOSER` as unconditionally rejected. The actual product excludes the smoke utility, and the allocator accepts those compatibility bits only when `HW_FB` is also present. Updated the README to match the code and tests.
+- Found that the legacy fbdev workflow's pull-request path filter omitted several paths that its checks consume (device config, patches, build/legacy, and binder tests). Aligned the PR filter with the push filter so relevant PR changes cannot silently skip this validation.
+- Expanded the standalone host-test runner to run framebuffer geometry tests as well as pixel tests, and to run gralloc-handle tests when exact AOSP header include paths are supplied. The CI workflow already runs all three test groups in separate steps.
+- Corrected stale TASK.md host-environment status and next-step ordering. The Trusty/JDK 7 host preflight, target toolchains, and AOSP r1 product resolver are already validated; the full source sync/build remains blocked by runner capacity and missing Repo/base-image reproducibility pins.
+- This is a static/source review plus documentation and test-trigger hardening. The HAL has not been run on Mi 10; no Android system or boot image exists. No device partitions have been modified.
+
 ## Kernel probe: correct ICP format assertion and focus baseline first (2026-12-14)
 
 - Inspected failed run [#137](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48782462179) and its job logs. The container build, pinned kernel checkout, and earlier source patches passed.
