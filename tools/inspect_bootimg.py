@@ -58,6 +58,10 @@ def inspect(image: bytes) -> dict:
         )
     if page_size < 2048 or page_size > 65536 or page_size & (page_size - 1):
         raise ValueError(f"invalid legacy boot page size: {page_size}")
+    if kernel_size == 0:
+        raise ValueError("kernel section is empty")
+    if len(image) < page_size:
+        raise ValueError("file is shorter than one boot page")
 
     minimum_header = {0: V0_HEADER_BYTES, 1: V1_HEADER_BYTES, 2: V2_HEADER_BYTES}[version]
     if len(image) < minimum_header:
@@ -148,7 +152,15 @@ def main() -> int:
         result = inspect(blob)
         ranges = result.pop("_ranges")
         if args.extract_dir:
-            args.extract_dir.mkdir(parents=True, exist_ok=True)
+            if args.extract_dir.exists():
+                if not args.extract_dir.is_dir():
+                    raise ValueError("extract path exists and is not a directory")
+                if any(args.extract_dir.iterdir()):
+                    raise ValueError(
+                        f"refusing to extract into non-empty directory: {args.extract_dir}"
+                    )
+            else:
+                args.extract_dir.mkdir(parents=True)
             for section, (start, end) in ranges.items():
                 if end > start:
                     (args.extract_dir / f"{section}.bin").write_bytes(blob[start:end])

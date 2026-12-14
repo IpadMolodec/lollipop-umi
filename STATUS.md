@@ -1,3 +1,11 @@
+## Boot-image parser: reject malformed inputs and protect existing files (2026-12-14)
+
+- Added focused Python regression tests for the Android boot-image inspector.
+- The red test run [#1](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49268185777) confirmed two defects: an empty kernel section was accepted, and extraction silently overwrote files in a non-empty output directory.
+- The parser now rejects zero-length kernel sections and files shorter than the declared boot page. Extraction refuses to write into a non-empty directory or a path that is not a directory, preventing accidental replacement of existing files.
+- The valid-image extraction test passed before the fix; the two safety/validation tests failed for the expected reasons. The follow-up CI run must pass all three.
+- This tool remains a read-only boot-image inspection utility. It does not flash, modify, or interact with a device.
+
 ## HAL framebuffer format detection: support the DRM fbdev layout (2026-12-14)
 
 - Added a regression test for the exact pixel layout emitted by the pinned kernel's DRM fbdev helper: 32 bpp, red offset 16, green 8, blue 0, and optional transparency at offset 24.
