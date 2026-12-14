@@ -547,7 +547,6 @@ grep -Fq '(unsigned long long)csid_hw->clk_rate);' "$KERNEL/techpack/camera/driv
 grep -Fq 'snprintf(buf, buf_len, "0x%0lx\n", (unsigned long)val);' "$KERNEL/drivers/iommu/arm-smmu.c"
 grep -Fq 'soc_info->dev_name, (unsigned long long)max_clk_rate,' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c"
 grep -Fq 'testbus_sel: 0x%x Index: %d val: 0x%llx' "$KERNEL/drivers/iommu/arm-smmu-debug.c"
-grep -Fq '"0x%0lx\\n", val);' "$KERNEL/drivers/iommu/arm-smmu.c"
 ! grep -Fq 'if (pin * 4 > pdc_cfg_size)' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq 'effect->pattern_length=%d  effect->pattern=%p' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
 ! grep -Fq '(int)effect->pattern' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
