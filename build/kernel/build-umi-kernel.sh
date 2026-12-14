@@ -155,6 +155,12 @@ patches = [
     ("drivers/char/adsprpc.c",
      '"adsprpc: Error: %s: wakeup_source_register failed with err %d\\n",',
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
+    ("techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c",
+     'CAM_ERR(CAM_ISP, "CSID:%d Invalid vc:%d dt %d",\\n\\t\\t\\t\\tcsid_hw->hw_intf->hw_idx,\\n\\t\\t\\t\\treserve->in_port->vc, reserve->in_port->dt);',
+     'CAM_ERR(CAM_ISP, "CSID:%d Invalid vc:%d dt %d",\\n\\t\\t\\t\\tcsid_hw->hw_intf->hw_idx,\\n\\t\\t\\t\\treserve->in_port->vc[i], reserve->in_port->dt[i]);'),
+    ("drivers/irqchip/qcom-pdc.c",
+     'ipc_log_string(pdc_ipc_log, "PIN=%d enable=%d", d->hwirq, on);',
+     'ipc_log_string(pdc_ipc_log, "PIN=%lu enable=%d", d->hwirq, on);'),
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
@@ -333,11 +339,27 @@ open(aw_path, "w").write(aw_source)
 
 iommu_path = os.path.join(root, "include/trace/events/iommu.h")
 iommu_source = open(iommu_path, "r").read()
-iommu_old = '"IOMMU: Freeing %s io-pgtable at 0x%lx pud=0x%lx *pud=0x%lx iova=0x%lx blk=%d"'
-iommu_new = '"IOMMU: Freeing %s io-pgtable at %p pud=%p *pud=0x%llx iova=0x%lx blk=%d"'
-if iommu_source.count(iommu_old) != 1:
+iommu_free_old = '"IOMMU: Freeing %s io-pgtable at 0x%lx pud=0x%lx *pud=0x%lx iova=0x%lx blk=%d"'
+iommu_free_new = '"IOMMU: Freeing %s io-pgtable at %p pud=%p *pud=0x%llx iova=0x%llx blk=%d"'
+if iommu_source.count(iommu_free_old) != 1:
     raise SystemExit("Expected one IOMMU io_pgtable_free format string")
-iommu_source = iommu_source.replace(iommu_old, iommu_new, 1)
+iommu_source = iommu_source.replace(iommu_free_old, iommu_free_new, 1)
+iommu_free_args_old = '__entry->pud, __entry->iova, __entry->block'
+iommu_free_args_new = '(unsigned long long)__entry->pud, (unsigned long long)__entry->iova, __entry->block'
+if iommu_source.count(iommu_free_args_old) != 1:
+    raise SystemExit("Expected one IOMMU io_pgtable_free argument list")
+iommu_source = iommu_source.replace(iommu_free_args_old, iommu_free_args_new, 1)
+
+iommu_install_old = '"IOMMU: Installed %s io-pgtable at 0x%lx pud=0x%lx *pud=0x%lx blk=%d"'
+iommu_install_new = '"IOMMU: Installed %s io-pgtable at %p pud=%p *pud=0x%llx blk=%d"'
+if iommu_source.count(iommu_install_old) != 1:
+    raise SystemExit("Expected one IOMMU io_pgtable_install format string")
+iommu_source = iommu_source.replace(iommu_install_old, iommu_install_new, 1)
+iommu_install_args_old = '__entry->pud, __entry->block'
+iommu_install_args_new = '(unsigned long long)__entry->pud, __entry->block'
+if iommu_source.count(iommu_install_args_old) != 1:
+    raise SystemExit("Expected one IOMMU io_pgtable_install argument list")
+iommu_source = iommu_source.replace(iommu_install_args_old, iommu_install_args_new, 1)
 open(iommu_path, "w").write(iommu_source)
 
 # Verify the two format fixes after all deterministic patches have been applied.
@@ -416,9 +438,14 @@ grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$K
 grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
+grep -Fq 'reserve->in_port->vc[i], reserve->in_port->dt[i]);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
+grep -Fq 'ipc_log_string(pdc_ipc_log, "PIN=%lu enable=%d", d->hwirq, on);' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq 'effect->pattern_length=%d  effect->pattern=%p' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
 ! grep -Fq '(int)effect->pattern' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
-grep -Fq 'IOMMU: Freeing %s io-pgtable at %p pud=%p *pud=0x%llx iova=0x%lx blk=%d' "$KERNEL/include/trace/events/iommu.h"
+grep -Fq 'IOMMU: Freeing %s io-pgtable at %p pud=%p *pud=0x%llx iova=0x%llx blk=%d' "$KERNEL/include/trace/events/iommu.h"
+grep -Fq 'IOMMU: Installed %s io-pgtable at %p pud=%p *pud=0x%llx blk=%d' "$KERNEL/include/trace/events/iommu.h"
+grep -Fq '(unsigned long long)__entry->iova, __entry->block' "$KERNEL/include/trace/events/iommu.h"
+grep -Fq '(unsigned long long)__entry->pud, __entry->block' "$KERNEL/include/trace/events/iommu.h"
 grep -Fq '"Drop data, offset = %ld, len = %zu\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
 grep -Fq '"Drop data, offset = %ld, seq = %d, irq = %d\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
 grep -Fq 'SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);' "$KERNEL/techpack/display/msm/dp/dp_display.c"

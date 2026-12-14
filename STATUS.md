@@ -1,3 +1,12 @@
+## Kernel compile: fix CSID array logging, IOMMU u64 fields, and PDC hwirq format (2026-12-14)
+
+- Kernel build [#142](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49266827397) passed the previous camera-size and AW8697 fixes, then exposed three more upstream format/type issues.
+- CSID invalid-VC logging passed the `vc` and `dt` array pointers to `%d`; it now logs the indexed values `vc[i]` and `dt[i]`.
+- IOMMU free tracing stores `iova` as `u64` in the trace entry even though its input parameter is `unsigned long`; the trace format now uses `%llx` with explicit casts. The install event had the same pointer/u64 mismatch and is corrected as well.
+- Qualcomm PDC tracing now prints the `unsigned long` hardware IRQ with `%lu`, not `%d`.
+- Exact source assertions were added for all three changes. Kconfig warnings at two unrelated upstream symbols remain non-fatal.
+- The next baseline build must confirm these changes and reveal any subsequent compiler blockers. No kernel Image artifact or boot image has been produced yet.
+
 ## Boot-image parser: reject malformed inputs and protect existing files (2026-12-14)
 
 - Added focused Python regression tests for the Android boot-image inspector.
