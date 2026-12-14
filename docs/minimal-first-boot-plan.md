@@ -2,6 +2,14 @@
 
 Date: 2026-12-04
 
+## Current status update (2026-12-14)
+
+- The exact AOSP r1 product/lunch configuration has passed its bounded CI validation. A complete AOSP source sync, full product build, `system.img`, and `boot.img` do not exist.
+- The common ARM64 Binder protocol-v8 UAPI structures and ioctl layouts have been compared against the pinned MiCode kernel header and the AOSP 5.0 header. The source-level comparison passed; final merged kernel configuration and device runtime tests remain open.
+- An experimental legacy framebuffer/gralloc HAL now exists. Host tests and ARMv7/ARM64 cross-compilation/link-shape checks have passed, but the HAL has not been run on the Mi 10. A DRM 32-bit framebuffer-format regression test and correction are currently under CI validation.
+- The kernel-only build probe uses the pinned official MiCode source. A successful kernel `Image` is still a separate gate from assembling a Lollipop boot image.
+- No stock boot image has been parsed, no Android system or boot image has been built, and no device boot has been attempted.
+
 ## Primary success criterion
 
 The first meaningful Android bring-up milestone is **the Android 5.0 home screen appearing on the Xiaomi Mi 10 (umi) display**.
@@ -17,7 +25,7 @@ The first image should be designed around this dependency chain:
 1. **Bootloader accepts a temporary image.** Use the device's temporary boot path only. The exact stock image format and bootloader expectations still need to be verified.
 2. **Kernel starts and exposes diagnostics.** Confirm console/early logs, required device nodes, Binder, memory allocator interfaces, and display-related kernel devices.
 3. **Minimal ramdisk and init run.** Start only the essential services, create required device nodes/permissions, and mount only the minimum required partitions.
-4. **Binder and servicemanager work.** This is a hard prerequisite for core Android services. Resolve the Lollipop-vs-kernel Binder UAPI compatibility question before framework bring-up.
+4. **Binder and servicemanager work.** This is a hard prerequisite for core Android services. The source-level protocol-v8 UAPI comparison is complete for the common ARM64 structures and ioctl path. Final merged config, device-node permissions, and runtime Binder ioctl/transaction tests remain required.
 5. **SurfaceFlinger starts.** It must initialize a usable display path and accept composition buffers.
 6. **Zygote starts and launches system_server.** Core framework services must reach a stable state.
 7. **ActivityManager launches the home activity.** The Launcher must render on the physical panel. This is the first-boot success criterion.
@@ -26,7 +34,7 @@ The expected high-level process roles follow AOSP's architecture. Exact init ser
 
 ## Graphics strategy: get pixels first, optimize later
 
-The display path is likely the largest obstacle after kernel and Binder compatibility.
+The display path remains the largest unverified integration obstacle after the source-level kernel and Binder audits.
 
 Priority order:
 
@@ -67,8 +75,8 @@ The first image should not start modern HIDL vendor services merely because thei
 
 ### Gate B: kernel/userspace contract
 
-- Compare the exact Android 5.0 Binder UAPI with the SM8250 kernel UAPI.
-- Align Binder headers, protocol version, structures, and ioctl definitions consistently.
+- Preserve the completed exact AOSP 5.0 / pinned MiCode Binder UAPI comparison for the common protocol-v8 ARM64 path.
+- Verify the final generated kernel config, `/dev/binder` node/permissions, `BINDER_VERSION`, and a real transaction before framework bring-up.
 - Verify Ashmem, ION, sync_file, SW_SYNC, and required device nodes against the final merged kernel configuration.
 - Build a small userspace diagnostic for the interfaces before launching the Android framework.
 
@@ -101,12 +109,12 @@ Temporary boot does not guarantee that the running kernel or ramdisk cannot writ
 
 - No Android 5.0 image has been built.
 - No stock Mi 10 boot.img has been retrieved or parsed.
-- No Binder compatibility patch has been implemented or tested.
-- No Lollipop display adapter exists yet.
+- No Binder compatibility patch is currently indicated by the source-level v8 ABI comparison; device runtime behavior remains untested.
+- An experimental legacy framebuffer/gralloc HAL implementation exists and has passed host/cross-compile checks; device display runtime remains unverified.
 - No phone-side test has been attempted.
 - No device partition has been modified.
 
-The project-wide progress estimate remains 20%. This plan changes the order and acceptance criteria; it does not represent completed implementation work.
+A single project-wide percentage is intentionally omitted: product resolution, kernel compilation, HAL validation, image assembly, and hardware bring-up are separate gates. See `STATUS.md` for current evidence and blockers.
 
 ## References
 
@@ -161,7 +169,7 @@ The exact AOSP `android-5.0.0_r1` sources were checked in `frameworks/base` (pro
 
 ### Confirmed ordering and hard dependencies
 
-1. **servicemanager and Binder** must be usable before the framework's Binder services can register and communicate. Binder ABI compatibility remains an unresolved gate.
+1. **servicemanager and Binder** must be usable before the framework's Binder services can register and communicate. The common protocol-v8 Binder UAPI layout is source-audited; final merged config and device runtime remain gates.
 2. **SurfaceFlinger / a working default display** must be available before framework package initialization. In `SystemServer.startBootstrapServices()`, Android 5.0 starts ActivityManager and PowerManager, then DisplayManager, waits for `PHASE_WAIT_FOR_DEFAULT_DISPLAY`, and only then starts PackageManager. This makes display initialization an early boot blocker, not a cosmetic task that can be postponed until after Launcher.
 3. **PackageManagerService** scans installed system packages and resolves activities. The home activity cannot be selected if package scanning/resources are broken.
 4. **ActivityManagerService + WindowManagerService + InputManagerService + DisplayManagerService** form the core activity/window/display path. The exact device-specific implementation still needs to be brought up; these services are not safely removable from a normal Lollipop framework boot.

@@ -22,7 +22,7 @@ Reference: https://lkml.iu.edu/hypermail/linux/kernel/1402.2/00785.html
 
 **No confirmed Binder protocol-version blocker has been found for a 64-bit Lollipop userspace.** The Mi 10 kernel reports the version-8 ABI expected by the post-change Binder interface.
 
-This is not yet a full compatibility sign-off. The exact `android-5.0.0_r1` Bionic-cleaned Binder header and every ioctl/structure layout still need a byte-for-byte comparison with the target kernel UAPI. Also, the final kernel config and actual driver runtime have not been tested on the phone.
+The exact AOSP `android-5.0.0_r1` Bionic-cleaned header was subsequently compared with the pinned MiCode kernel UAPI; the common protocol-v8 structures and ioctl payloads match. This closes the source-level comparison for the listed common ABI, not runtime compatibility. The final generated kernel config, actual driver runtime, device-node permissions, and a real Binder transaction remain untested on the phone.
 
 Do not force `BINDER_IPC_32BIT`, change the protocol version, or bypass libbinder's version check as a workaround. Those would risk creating a mismatched ABI rather than solving one.
 

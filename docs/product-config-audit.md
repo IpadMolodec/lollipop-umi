@@ -36,7 +36,7 @@ Source baseline: AOSP tag `android-5.0.0_r1`
 
 The exact AOSP `android-5.0.0_r1` `target/board/generic_arm64/BoardConfig.mk` sets `TARGET_ARCH=arm64`, `TARGET_ARCH_VARIANT=armv8-a`, `TARGET_CPU_VARIANT=generic`, and `TARGET_USES_64_BIT_BINDER=true`, with a 32-bit ARM secondary architecture. The Mi 10 scaffold now explicitly selects generic compiler tuning for both ABIs and the 64-bit Binder interface.
 
-The secondary CPU tuning remains generic rather than copying AOSP's emulator-oriented Cortex-A15 tuning. This avoids claiming a specific compiler tuning target for Kryo 585 before validating the Lollipop toolchain. The change selects the 64-bit Binder build mode; it does **not** prove the Lollipop Binder UAPI structures/ioctls match the Mi 10 kernel. That audit remains open.
+The secondary CPU tuning remains generic rather than copying AOSP's emulator-oriented Cortex-A15 tuning. This avoids claiming a specific compiler tuning target for Kryo 585 before validating the Lollipop toolchain. The change selects the 64-bit Binder build mode; it does **not** prove the Lollipop Binder UAPI structures/ioctls match the Mi 10 kernel. That source-level audit was subsequently closed for the common ARM64 protocol-v8 ABI; final kernel config and device runtime remain unverified. See `binder-sync-compatibility.md`.
 
 Source: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/target/board/generic_arm64/BoardConfig.mk
 
@@ -50,7 +50,7 @@ Added `device/xiaomi/umi/vendorsetup.sh`:
 add_lunch_combo aosp_umi-eng
 ```
 
-The file was committed and fetched back from GitHub. This verifies registration with the legacy lunch menu at source level, but does not yet verify that `lunch aosp_umi-eng` can parse the complete product.
+The file was committed and fetched back from GitHub. This was the source-level registration check. A later bounded CI run executed the actual `source build/envsetup.sh; lunch aosp_umi-eng` flow successfully; a full product build remains unverified.
 
 AOSP source: https://github.com/aosp-mirror/platform_build/blob/android-5.0.0_r1/envsetup.sh
 
@@ -127,7 +127,7 @@ Exact AOSP sources:
 
 The product package audit now follows the exact AOSP `android-5.0.0_r1` inheritance path from `full_base.mk` through `base.mk` to `embedded.mk`. The CI check verifies the inheritance edges and checks package names as literal whitespace-delimited tokens, avoiding regular-expression interpretation of `libstdc++`.
 
-The inherited product provides the common runtime and graphics packages checked by the workflow. The UMI product explicitly requests the additional backtrace/unwind runtime modules: `libbacktrace`, `libunwind`, `libunwind-ptrace`, and `libgccdemangle`. CI #245 passed this source-level audit. This does not substitute for running the complete AOSP product resolver: `lunch aosp_umi-eng` and a full product build remain unverified.
+The inherited product provides the common runtime and graphics packages checked by the workflow. The UMI product explicitly requests the additional backtrace/unwind runtime modules: `libbacktrace`, `libunwind`, `libunwind-ptrace`, and `libgccdemangle`. CI #245 passed this source-level audit. A later bounded CI run also passed the actual `lunch aosp_umi-eng` flow. A full AOSP product build remains unverified.
 
 ## Real AOSP r1 product import and validation
 

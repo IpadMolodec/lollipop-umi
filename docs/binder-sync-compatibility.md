@@ -50,7 +50,7 @@ The Binder userspace library checks the value returned by `BINDER_VERSION` again
 
 The protocol-7 ABI is the legacy 32-bit-only mode. The normal mixed-width ABI uses protocol 8, introduced by upstream Binder changes in February 2014, before Android 5.0 was released. This makes protocol 8 plausible for Lollipop's ARM64 userspace; the kernel's v8 value is not, by itself, evidence of a mismatch. The exact `android-5.0.0_r1` imported header is still needed to close this question.
 
-The exact `android-5.0.0_r1` header still needs a direct tag-level comparison before calling this a proven failure. Treat the exact header/layout comparison as a pre-build verification gate. At present, there is no confirmed protocol-version blocker, but there is also no complete ABI sign-off.
+This was subsequently closed by a direct comparison of the exact AOSP `android-5.0.0_r1` Bionic header with the pinned MiCode kernel UAPI. The common protocol-v8 structures and ioctl payloads match for the normal ARM64 path. This is a source/compile-time result, not a device runtime sign-off.
 
 ### Candidate engineering path
 
@@ -91,7 +91,7 @@ The kernel's Binder Kconfig defaults the device list to `binder,hwbinder,vndbind
 | Area | Source finding | Assessment |
 |---|---|---|
 | Binder enabled | Yes | Good baseline |
-| Binder protocol | Kernel reports v8 in normal ARM64 mode; upstream v8 ABI predates Lollipop | No confirmed version blocker; exact tag/layout check remains open |
+| Binder protocol | Kernel reports v8 in normal ARM64 mode; upstream v8 ABI predates Lollipop | Protocol-v8 common ABI/layout comparison passed; final config and runtime remain open |
 | 32-bit compatibility | `CONFIG_COMPAT=y`; separate from Binder protocol selection | Not a fix by itself |
 | Ashmem | Enabled | Positive, ABI still to test |
 | ION | Enabled | Positive, heap/API compatibility unverified |
@@ -133,7 +133,7 @@ Confirmed for the normal non-`BINDER_IPC_32BIT` ABI:
 - The shared ioctl command encodings and payload sizes used by the basic Lollipop transaction path agree, including `BINDER_WRITE_READ`, `BINDER_VERSION`, `BC_TRANSACTION`, `BC_FREE_BUFFER`, and `BC_REQUEST_DEATH_NOTIFICATION`.
 - The kernel header adds later object types, metadata structures, and commands. Their presence does not alter the common Lollipop structures listed above.
 
-This supersedes the earlier statement in this document that the exact Lollipop header comparison remained open. The source-level Binder protocol/layout comparison is now closed for the listed common ABI. It is not a runtime sign-off: the final generated kernel config, actual device nodes and permissions, ioctl behavior, and a real Binder transaction remain untested on hardware. The existing ARMv7/ARM64 compile-time probe must still pass in CI before marking the compile-time gate complete.
+This supersedes the earlier statement in this document that the exact Lollipop header comparison remained open. The source-level Binder protocol/layout comparison is now closed for the listed common ABI. It is not a runtime sign-off: the final generated kernel config, actual device nodes and permissions, ioctl behavior, and a real Binder transaction remain untested on hardware. The ARMv7/ARM64 compile-time probe passed in CI #395; a device-side Binder ioctl/transaction test remains pending until a reviewed temporary-boot image exists.
 
 Sources:
 - AOSP 5.0.0_r1 Bionic header: https://github.com/aosp-mirror/platform_bionic/blob/android-5.0.0_r1/libc/kernel/uapi/linux/binder.h
