@@ -1,0 +1,26 @@
+name: Boot image parser tests
+
+on:
+  push:
+    paths:
+      - "tools/inspect_bootimg.py"
+      - "tools/tests/**"
+      - ".github/workflows/bootimg-parser-tests.yml"
+  pull_request:
+    paths:
+      - "tools/inspect_bootimg.py"
+      - "tools/tests/**"
+      - ".github/workflows/bootimg-parser-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parser-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Run boot image parser regression tests
+        run: python3 -m unittest discover -s tools/tests -p 'test_*.py' -v
