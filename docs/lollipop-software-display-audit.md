@@ -10,7 +10,7 @@ AOSP baseline: `android-5.0.0_r1`
 - `RenderEngine::create` selects GLES 1.0, GLES 1.1, GLES 2.0, or GLES 3.0 based on the implementation's reported GL version. It constructs the corresponding RenderEngine class. Therefore a software GLES 1.x renderer is not automatically disqualified, but its advertised version and required entrypoints must match the selected engine.
 - Exact Lollipop source builds the software renderer as module `libGLES_android` under the `egl` module-relative path. Its build includes `libagl/egl.cpp` and the software rasterizer sources.
 - The EGL loader's automatic software-renderer special case is tied to the Android emulator check (`ro.kernel.qemu=1`, with GLES emulation status 0). A physical Mi 10 will not take that automatic branch. Normal physical-device lookup searches vendor/system EGL driver paths and skips `libGLES_android.so` during wildcard discovery.
-- The project's framebuffer HAL opens and maps fb0 and presents CPU buffers by copying them to the mapped framebuffer. Its paired gralloc allocates ashmem-backed CPU buffers and deliberately does not advertise GPU texture/render or HWC allocation support.
+- The project's framebuffer HAL opens and maps fb0 and presents CPU buffers by copying them to the mapped framebuffer. Its paired gralloc allocates ashmem-backed CPU buffers; it rejects standalone GPU/HWC allocation requests, while accepting the legacy `HW_RENDER`/`HW_COMPOSER` compatibility bits only when combined with `HW_FB` for framebuffer-target requests.
 
 ## Consequences
 
@@ -56,7 +56,7 @@ A dedicated test for the exact combined libagl usage contract was added to `test
 
 This validates the EGL window-buffer usage contract only. It does **not** make the complete SurfaceFlinger/application buffer path compatible:
 
-- Exact Lollipop `Layer::getEffectiveUsage()` unconditionally adds `GRALLOC_USAGE_HW_COMPOSER`; the CPU allocator correctly rejects it.
+- Stock Lollipop `Layer::getEffectiveUsage()` adds `GRALLOC_USAGE_HW_COMPOSER`; patch `0002-umi-software-layer-buffer-usage.patch` now omits that bit only when the UMI software-renderer property is enabled. The patch has been apply-checked against the exact AOSP tag, but the patched SurfaceFlinger has not been built into a complete system or run on-device.
 - Application producers may request GPU texture/render usage, which the CPU allocator also correctly rejects.
 - The software libagl path is GLES 1.x; app/HWUI software-rendering compatibility and Launcher2's actual rendering path still need source-level validation.
 - No target `libGLES_android.so`, complete system image, or device boot has been produced.
@@ -113,17 +113,14 @@ CI [#55](https://github.com/IpadMolodec/lollipop-umi/actions/runs/47352374872) p
 
 ## Next integration gate
 
-Before enabling `ro.umi.software_renderer=1` in the product, verify whether the exact Lollipop `libGLES_android` and SurfaceFlinger modules are built for the same ABI. The EGL loader selects `/system/lib64/egl/libGLES_android.so` for a 64-bit process and `/system/lib/egl/libGLES_android.so` for a 32-bit process. The module declares relative install path `egl`; its actual multilib behavior and dependencies are under CI audit. Product packaging of `gralloc.umi` and `libGLES_android` remains pending.
+The product already sets `ro.umi.software_renderer=1`. Source audits confirm that the SurfaceFlinger executable is 32-bit and the EGL loader therefore selects `/system/lib/egl/libGLES_android.so`; the UMI product declares both `gralloc.umi` and `libGLES_android`. CI has verified module declarations, package names, source patch application, and selected target compilation/link-shape checks. A complete AOSP product link, final package contents, runtime EGL loading, and device display remain unverified.
 
 
 ## Product wiring and ABI decision
 
 Exact Android 5.0.0_r1 `services/surfaceflinger/Android.mk` sets `LOCAL_32_BIT_ONLY := true` for the `surfaceflinger` executable. Therefore the first-boot compositor uses the 32-bit EGL loader and resolves the software renderer at `/system/lib/egl/libGLES_android.so`. The libagl module declares `LOCAL_MODULE := libGLES_android` and `LOCAL_MODULE_RELATIVE_PATH := egl`.
 
-The UMI product now requests:
-- `Launcher2`
-- `gralloc.umi`
-- `libGLES_android`
+The UMI product requests `Launcher2`, `gralloc.umi`, `libGLES_android`, SurfaceFlinger, and the explicitly audited software-graphics/runtime dependency set. Diagnostic probes remain excluded from the default first-boot package list.
 
 It also sets:
 - `ro.umi.software_renderer=1` to activate the software EGL, SurfaceFlinger layer-usage and framebuffer-target branches.

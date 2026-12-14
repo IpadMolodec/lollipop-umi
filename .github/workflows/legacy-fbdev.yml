@@ -38,7 +38,8 @@ jobs:
           grep -Fq '"SurfaceFlinger framebuffer usage" true' build/legacy/prepare-source.sh
           grep -q 'apply_args+=(--unidiff-zero)' build/legacy/prepare-source.sh
           grep -q 'refusing to overwrite existing path' build/legacy/prepare-source.sh
-          echo "Source preparation script syntax and zero-context patch handling verified."
+          sh -n hardware/xiaomi/umi/legacy_fbdev/tests/run-host-tests.sh
+          echo "Source preparation and standalone host-test script syntax verified."
 
       - name: Install compiler
         run: |

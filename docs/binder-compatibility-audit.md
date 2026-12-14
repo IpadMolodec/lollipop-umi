@@ -61,7 +61,7 @@ previous uncertainty about the Lollipop protocol constant:
 
 A compile-time probe now asserts the shared structure sizes, offsets, protocol
 version and ioctl payload sizes against both headers, for ARMv7 and ARM64.
-The automated check is pending in GitHub Actions run #89.
+The compile-time probe has since been integrated into the targeted fbdev/HAL workflow; the most recent workflow is tracked in the repository's current Actions history.
 
 **Updated assessment:** the earlier suspected Binder protocol mismatch is
 not present in the exact source headers for the selected 64-bit Binder mode.
@@ -77,9 +77,10 @@ Sources:
 
 ## Runtime diagnostic prepared for the first temporary boot
 
-A minimal target-side utility, `umi-binder-device-probe`, has been added at
-`hardware/xiaomi/umi/tests/binder_device_probe.cpp` and included in the
-`aosp_umi` product. It performs only these operations:
+A minimal target-side utility, `umi-binder-device-probe`, exists at
+`hardware/xiaomi/umi/tests/binder_device_probe.cpp`. It is built only as an
+explicit diagnostic target and is deliberately excluded from the default
+`aosp_umi` first-boot product package list. It performs only these operations:
 
 1. Opens `/dev/binder` read-only.
 2. Issues `BINDER_VERSION`.
@@ -94,4 +95,4 @@ execution must wait until a safe temporary boot environment exists.
 
 ## Runtime diagnostic utility
 
-A small `umi-binder-device-probe` executable is now included in the `aosp_umi` product. It opens `/dev/binder` read-only and issues only `BINDER_VERSION`, then compares the returned protocol version with the userspace header. It does not submit Binder transactions or register services. The source is cross-compiled for ARMv7 and ARM64 in CI; the first attempt exposed a GCC 4.8 `-Wmissing-field-initializers` warning promoted by `-Werror`, which has been fixed. A successful cross-compile still does not establish that `/dev/binder` exists or that the ioctl works on the phone.
+A small `umi-binder-device-probe` executable is available as an explicit diagnostic target but is not included in the default `aosp_umi` product. It opens `/dev/binder` read-only and issues only `BINDER_VERSION`, then compares the returned protocol version with the userspace header. It does not submit Binder transactions or register services. The source is cross-compiled for ARMv7 and ARM64 in CI; the first attempt exposed a GCC 4.8 `-Wmissing-field-initializers` warning promoted by `-Werror`, which has been fixed. A successful cross-compile still does not establish that `/dev/binder` exists or that the ioctl works on the phone.

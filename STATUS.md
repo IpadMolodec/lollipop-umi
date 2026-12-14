@@ -1,3 +1,13 @@
+## Kernel compile: fix two newly exposed ARM64 format warnings (2026-12-14)
+
+- Kernel build [#138](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49261279980) passed the Trusty container build, pinned Xiaomi kernel checkout, deterministic patch application, source assertions, and entered the GCC 4.9 kernel compile.
+- Compilation then exposed two additional upstream diagnostics promoted to errors:
+  - `drivers/input/misc/aw8697_haptic/aw8697.c:2827` printed a pointer using `%d` and an `(int)` cast.
+  - `include/trace/events/iommu.h:194` used `%lx` for pointer fields and 64-bit values.
+- Added deterministic, narrowly scoped source fixes: use `%p` for the AW8697 pointer and use `%p` for IOMMU pointers plus `%llx` for the 64-bit values. Added exact post-patch assertions. No warning suppression was added and no device behavior was changed.
+- Updated stale Binder/build/display documentation to reflect the completed protocol-v8 UAPI audit, validated legacy host container, current software-renderer patch behavior, and diagnostic tools being excluded from the first-boot package list.
+- The next gate is a fresh baseline kernel build. The current failed run produced no kernel artifact, boot image, or ROM. No phone-side test or partition write occurred.
+
 ## Repository-wide static audit follow-up (2026-12-14)
 
 - Reviewed the active 74-file work-branch tree, including workflows, device/product makefiles, build scripts, HAL sources, host tests, and all patch files.

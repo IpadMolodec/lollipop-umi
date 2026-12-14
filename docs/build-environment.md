@@ -27,15 +27,15 @@ References:
 
 ## What is not established yet
 
-- No legacy build container or VM has been created.
-- No host architecture/toolchain compatibility test has been run.
-- No AOSP source checkout has been started in this project.
-- No generic Android 5.0 image has been built.
-- No storage or memory capacity has been verified for a full source checkout and build.
+- The Ubuntu 14.04 Trusty/OpenJDK 7 container has been built successfully and passed its read-only host preflight, including Java/Javac 7, `tools.jar`, Python 2, GNU make, GCC/G++, and 32-bit C/C++ compile-and-run checks.
+- The exact AOSP r1 ARM64 GCC 4.9 and ARMv7 GCC 4.8 target compilers have executed and emitted valid target objects.
+- The AOSP r1 product resolver and `lunch aosp_umi-eng` harness have passed; this is product/configuration resolution only.
+- No complete AOSP source checkout or generic Android 5.0 image has been built.
+- The hosted runner's available disk/RAM was measured and is insufficient for a full source sync/build.
 
 ## Consequence for the current workflow
 
-A phone-only Termux/Debian environment is not yet a verified build host for this 2014-era Android build system. The first task is host/toolchain validation, not launching a huge source checkout. A reproducible x86_64 Linux container or VM is the leading plan, subject to actual host availability and resource checks.
+A phone-only Termux/Debian environment is not a verified host for this 2014-era build system. The x86_64 Trusty container and target cross-toolchains have passed their bounded checks, but the full source sync/build still requires a much larger host and additional reproducibility pins. Do not start a full checkout on the current GitHub-hosted runner.
 
 No device-side action is required for this work.
 

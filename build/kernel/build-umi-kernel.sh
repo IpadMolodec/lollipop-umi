@@ -305,6 +305,26 @@ for path, before, after in patches:
     data = data.replace(before, after)
     open(full, "w").write(data)
 
+# Correct two ARM64 format warnings found by the first real kernel compile.
+aw_path = os.path.join(root, "drivers/input/misc/aw8697_haptic/aw8697.c")
+aw_source = open(aw_path, "r").read()
+aw_old = "effect->pattern_length=%d  effect->pattern=%d"
+aw_new = "effect->pattern_length=%d  effect->pattern=%p"
+if aw_source.count(aw_old) != 1 or aw_source.count("(int)effect->pattern") != 1:
+    raise SystemExit("Expected one AW8697 pointer-format warning site")
+aw_source = aw_source.replace(aw_old, aw_new, 1)
+aw_source = aw_source.replace("(int)effect->pattern", "effect->pattern", 1)
+open(aw_path, "w").write(aw_source)
+
+iommu_path = os.path.join(root, "include/trace/events/iommu.h")
+iommu_source = open(iommu_path, "r").read()
+iommu_old = '"IOMMU: Freeing %s io-pgtable at 0x%lx pud=0x%lx *pud=0x%lx iova=0x%lx blk=%d"'
+iommu_new = '"IOMMU: Freeing %s io-pgtable at %p pud=0x%llx *pud=0x%llx iova=0x%llx blk=%d"'
+if iommu_source.count(iommu_old) != 1:
+    raise SystemExit("Expected one IOMMU io_pgtable_free format string")
+iommu_source = iommu_source.replace(iommu_old, iommu_new, 1)
+open(iommu_path, "w").write(iommu_source)
+
 # Verify the two format fixes after all deterministic patches have been applied.
 i3c_source = open(os.path.join(root, "drivers/i3c/master/i3c-master-qcom-geni.c")).read()
 if i3c_source.count('"ibi.num_slots ran out %lu: %u\\n", i, gi3c->ibi.num_slots);') != 1:
@@ -381,6 +401,9 @@ grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$K
 grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %zu"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
+grep -Fq 'effect->pattern_length=%d  effect->pattern=%p' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
+! grep -Fq '(int)effect->pattern' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
+grep -Fq 'IOMMU: Freeing %s io-pgtable at %p pud=0x%llx *pud=0x%llx iova=0x%llx blk=%d' "$KERNEL/include/trace/events/iommu.h"
 grep -Fq '"Drop data, offset = %ld, len = %zu\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
 grep -Fq '"Drop data, offset = %ld, seq = %d, irq = %d\n"' "$KERNEL/drivers/hwtracing/coresight/coresight-byte-cntr.c"
 grep -Fq 'SDE_EVT32_EXTERNAL(SDE_EVTLOG_FUNC_EXIT, dp ? dp->state : 0);' "$KERNEL/techpack/display/msm/dp/dp_display.c"

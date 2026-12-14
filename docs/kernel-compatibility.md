@@ -58,12 +58,12 @@ No kernel has been built and no device has been modified.
 
 ## Follow-up: Binder protocol and sync configuration
 
-A deeper inspection of the exact Xiaomi kernel tree found a high-priority Binder compatibility risk and clarified the sync configuration:
+A deeper inspection of the exact Xiaomi kernel tree closed the earlier Binder protocol uncertainty and clarified the sync configuration:
 
 - The kernel UAPI reports Binder protocol v8 unless `BINDER_IPC_32BIT` is selected.
 - `AndroidKernel.mk` only forces the legacy 32-bit Binder mode when the target userspace architecture is `arm`; the normal arm64 target does not take this override.
 - `CONFIG_COMPAT=y` is present, but that is not equivalent to selecting the legacy Binder wire protocol.
-- AOSP libbinder checks the value returned by `BINDER_VERSION` against its compiled-in protocol constant and rejects the driver if they differ. The older Binder UAPI used protocol v7. Exact Android 5.0 tag-level UAPI comparison is still required, so this is a high-priority blocker to resolve, not yet a confirmed runtime failure.
+- The exact Android 5.0.0_r1 Bionic UAPI comparison is now complete: both Lollipop userspace and the pinned Mi 10 kernel use protocol v8 in the normal 64-bit Binder mode, with matching common transaction structure layouts and ioctl payload sizes. Protocol v7 applies to the legacy `BINDER_IPC_32BIT` mode, not the selected ARM64 configuration. This removes the previously suspected protocol-version blocker at source/compile-time level; final merged config and device runtime remain unverified.
 - `CONFIG_SYNC_FILE=y` is explicitly exported by `techpack/display/config/konadisp.conf`; KGSL fence code is built conditionally on this feature.
 - `CONFIG_SW_SYNC` is a separate optional feature, depends on `SYNC_FILE` and `DEBUG_FS`, defaults off, and is not explicitly enabled by the inspected Kona config fragment. The final merged kernel config must be checked.
 
