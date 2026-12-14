@@ -1,3 +1,26 @@
+## Current kernel build source distinction
+
+The original source-level config audit above examined the separate Lineage 20 tree
+`xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250` at Linux 4.19.312. The active
+kernel-only CI probe now builds the official Xiaomi source
+`MiCode/Xiaomi_Kernel_OpenSource`, commit
+`db67ca6001320efc1f945c270635434fc403a9d4` (Linux 4.19.81), using
+`arch/arm64/configs/umi_user_defconfig`.
+
+The two trees' Binder UAPI headers were fetched at their pinned commits and
+verified byte-for-byte identical. The Binder protocol/layout comparison
+therefore applies to the current build source. The older tree's other config
+findings (including its sync-file configuration fragment) must **not** be
+assumed to apply to the MiCode defconfig without a separate merged-config
+check.
+
+The current probe enables DRM fbdev emulation through
+`patches/kernel/0002-enable-fbdev-emulation-umi-defconfig.patch`, because
+the official UMI defconfig otherwise leaves `CONFIG_DRM_FBDEV_EMULATION`
+unset and the MSM DRM driver only registers its `/dev/fb0` bridge when that
+option is enabled. The option is now required by the build script; runtime
+fbdev availability remains unverified.
+
 # Kernel compatibility audit: Xiaomi Mi 10 (umi) vs Android 5.0
 
 Date: 2026-12-04  
@@ -53,7 +76,7 @@ That is useful, but it does not make the kernel Android 5.0-compatible. The GPU 
 - Legacy sync Kconfig symbols: absent from selected defconfig; newer dma-fence/sync_file implementation exists in source.
 - GPU/display compatibility: unresolved, high risk.
 
-No kernel has been built and no device has been modified.
+No kernel Image has yet been built successfully. The separate MiCode Linux 4.19.81 kernel-only probe has entered GCC compilation but has failed on format warnings; no device has been modified.
 
 
 ## Follow-up: Binder protocol and sync configuration

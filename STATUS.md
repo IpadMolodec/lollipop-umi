@@ -1,3 +1,11 @@
+## Kernel display-interface config audit (2026-12-14)
+
+- Inspected the exact official Xiaomi kernel source pinned by the current build probe: `MiCode/Xiaomi_Kernel_OpenSource` commit `db67ca6001320efc1f945c270635434fc403a9d4`.
+- Its `umi_user_defconfig` leaves `CONFIG_DRM_FBDEV_EMULATION` unset (Kconfig default is `n`). In `techpack/display/msm/msm_drv.c`, the `msm_fbdev_init(ddev)` registration is guarded by `#ifdef CONFIG_DRM_FBDEV_EMULATION`. Without the option, the planned fbdev HAL has no guaranteed `/dev/fb0` provider.
+- Added `patches/kernel/0002-enable-fbdev-emulation-umi-defconfig.patch` to enable the option in both official UMI defconfig copies. The kernel build script now applies this patch and requires `CONFIG_DRM_FBDEV_EMULATION=y` after `olddefconfig`, while checking the source registration hook. This is the intended configuration fix; the next CI compile will test whether it introduces further build issues.
+- Verified that the official MiCode Binder UAPI header at the pinned build commit is byte-for-byte identical to the Lineage 20 reference header used by the existing AOSP 5.0 ABI probe. The Binder layout result carries over; other config findings from the older tree do not.
+- No framebuffer device has been tested on hardware; no boot image or ROM exists.
+
 ## Kernel compile: fix two newly exposed ARM64 format warnings (2026-12-14)
 
 - Kernel build [#138](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49261279980) passed the Trusty container build, pinned Xiaomi kernel checkout, deterministic patch application, source assertions, and entered the GCC 4.9 kernel compile.

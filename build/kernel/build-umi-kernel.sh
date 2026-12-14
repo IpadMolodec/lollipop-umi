@@ -37,6 +37,18 @@ ACTUAL=$(git -C "$KERNEL" rev-parse HEAD)
 }
 printf 'Kernel revision: %s\n' "$ACTUAL"
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)
+FBDEV_PATCH="$REPO_ROOT/patches/kernel/0002-enable-fbdev-emulation-umi-defconfig.patch"
+test -s "$FBDEV_PATCH"
+git -C "$KERNEL" apply --check "$FBDEV_PATCH"
+git -C "$KERNEL" apply "$FBDEV_PATCH"
+git -C "$KERNEL" diff --check
+grep -Fq 'CONFIG_DRM_FBDEV_EMULATION=y' "$KERNEL/arch/arm64/configs/umi_user_defconfig"
+grep -Fq 'CONFIG_DRM_FBDEV_EMULATION=y' "$KERNEL/arch/arm64/configs/vendor/umi_user_defconfig"
+grep -Fq 'priv->fbdev = msm_fbdev_init(ddev);' "$KERNEL/techpack/display/msm/msm_drv.c"
+grep -Fq 'export CONFIG_DRM_MSM=y' "$KERNEL/techpack/display/config/konadisp.conf"
+
 # Apply narrow, deterministic GCC format/prototype fixes. Keep warning checks enabled.
 python - "$KERNEL" <<'PY'
 import os
@@ -448,6 +460,8 @@ require_y() {
 }
 require_y CONFIG_ARM64
 require_y CONFIG_ARCH_KONA
+require_y CONFIG_DRM
+require_y CONFIG_DRM_FBDEV_EMULATION
 require_y CONFIG_ANDROID_BINDER_IPC
 require_y CONFIG_ASHMEM
 require_y CONFIG_ION

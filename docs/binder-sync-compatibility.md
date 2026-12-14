@@ -1,3 +1,23 @@
+## Current kernel source scope update (2026-12-14)
+
+The configuration and sync-file findings in sections 1–7 above were collected
+from the older Linux 4.19.312 Lineage 20 tree. The active kernel CI probe now
+builds the official Xiaomi Linux 4.19.81 source at commit
+`db67ca6001320efc1f945c270635434fc403a9d4`.
+
+The Binder UAPI header at that official Xiaomi commit is byte-for-byte
+identical to the Lineage 20 header used in the exact AOSP 5.0 comparison, so
+the common Binder protocol-v8/layout result carries over. The other Kconfig
+findings do not automatically carry over. The official `umi_user_defconfig`
+explicitly enables Binder, Ashmem, ION and KGSL, but does not explicitly list
+`CONFIG_SYNC_FILE` or `CONFIG_SW_SYNC`; the final generated config still
+needs inspection.
+
+The current official defconfig also leaves `CONFIG_DRM_FBDEV_EMULATION`
+disabled by default. The kernel probe now applies the dedicated UMI defconfig
+patch to enable it and asserts that it remains enabled after
+`olddefconfig`. No `/dev/fb0` runtime test has occurred.
+
 # Binder, synchronization and kernel/userspace compatibility audit
 
 Date: 2026-12-04

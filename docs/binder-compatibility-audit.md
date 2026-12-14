@@ -1,7 +1,8 @@
 # Binder compatibility audit
 
 Date: 2026-12-04
-Target kernel source: `xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250`, branch `lineage-20`
+Primary current build source: `MiCode/Xiaomi_Kernel_OpenSource`, commit `db67ca6001320efc1f945c270635434fc403a9d4` (`umi-q-oss`).
+The earlier reference header is from `xiaomi-sm8250-devs/android_kernel_xiaomi_sm8250`, commit `f3d39dae3253e7f8bb623eb83a146088f3174148`.
 
 ## Confirmed on the Mi 10 kernel side
 

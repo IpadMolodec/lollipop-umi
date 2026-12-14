@@ -9,10 +9,12 @@ on:
   push:
     paths:
       - "build/kernel/**"
+      - "patches/kernel/**"
       - ".github/workflows/umi-kernel-build.yml"
   pull_request:
     paths:
       - "build/kernel/**"
+      - "patches/kernel/**"
       - ".github/workflows/umi-kernel-build.yml"
   workflow_dispatch:
 
