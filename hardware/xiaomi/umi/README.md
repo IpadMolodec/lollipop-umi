@@ -44,9 +44,10 @@ The experimental `gralloc.umi` module now exposes both `gpu0` and `fb0`:
    `post()` returns. This avoids retaining a buffer after the copy, but does
    not provide hardware VSYNC scheduling or tear-free page flipping.
 
-The `umi-fbdev-smoke` executable is included in `PRODUCT_PACKAGES`, but is not
-registered as an init service and does not run automatically. It is designed
-to be invoked manually only after a reviewed diagnostic image has booted.
+The `umi-fbdev-smoke` executable is available as an optional diagnostic
+target but is deliberately excluded from the default `PRODUCT_PACKAGES`.
+It is not registered as an init service and must be invoked manually only
+after a reviewed diagnostic image has booted.
 No framebuffer mode, panel command sequence, kernel driver, or device
 partition is modified by this source code.
 

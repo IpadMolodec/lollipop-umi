@@ -9,20 +9,18 @@ Move the Xiaomi Mi 10 (umi) Android 5.0.0_r1 port toward a reproducible full AOS
 - The exact AOSP r1 product resolver has passed lunch aosp_umi-eng in CI with Temurin JDK 8 and the ARM target cross-compilers.
 - Separate CI work has produced selected ARMv7/ARM64 platform-library artifacts.
 - The full AOSP source tree has not been synced and built in the legacy container.
-- The Ubuntu 14.04 Trusty/OpenJDK 7 container has built successfully and passed the read-only host preflight, including working 32-bit C/C++ host compilation.
-- The pinned Android 5.0.0_r1 ARM64 GCC 4.9 and ARMv7 GCC 4.8 target toolchains have passed executable/object-output checks.
-- The exact AOSP r1 product resolver and `lunch aosp_umi-eng` harness have passed; this is configuration resolution, not a full product build.
+- The legacy container is only a proposed environment. Its Ubuntu Trusty/OpenJDK 7 image and 32-bit host-tool support have not yet passed a real container build.
 - No system image, boot image, or first device boot exists.
 
 The earlier missing-GCC/JDK issue is not the current blocker. Do not spend another cycle repeating those already-resolved resolver checks.
 
 ## Work order
 
-1. Continue the bounded Mi 10 kernel probe until the baseline GCC 4.9 build either produces a verified `Image` artifact or yields a concrete compiler failure.
-2. Keep the kernel-only probe separate from Android image assembly; do not treat a kernel `Image` as a bootable `boot.img`.
-3. Before any full AOSP source sync, record available disk/RAM and estimate required capacity. The current hosted runner is undersized; do not start a full checkout there.
-4. Pin the Repo tool revision/checksum and Docker base-image digest before claiming the complete AOSP build environment is reproducible.
-5. Use a sufficiently provisioned host to build an unmodified generic AOSP target first. Only after that succeeds should the UMI product overlay and device-specific work be treated as a full product build.
+1. Strengthen the read-only legacy host preflight so it verifies the declared baseline: x86_64 Linux, OpenJDK 7 JDK (not merely a Java runtime), javac, JAVA_HOME/lib/tools.jar, Python 2, GNU make, and working 32-bit host compilation.
+2. Review the container recipe and document unverified assumptions. Do not claim the container works until it has actually built and passed the host preflight.
+3. Before any full source sync, record available disk/RAM and estimate required capacity. Do not start a large checkout on a runner or device that cannot hold both source and output.
+4. Pin the exact android-5.0.0_r1 manifest revision and record repo/tool versions and patch provenance.
+5. Build an unmodified generic AOSP target first. Only after that succeeds should the UMI product overlay and device-specific work be treated as a full product build.
 
 ## Allowed changes
 
