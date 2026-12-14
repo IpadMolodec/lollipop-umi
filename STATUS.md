@@ -1,3 +1,12 @@
+## Kernel probe: correct ICP format assertion and focus baseline first (2026-12-14)
+
+- Inspected failed run [#137](https://github.com/IpadMolodec/lollipop-umi/actions/runs/48782462179) and its job logs. The container build, pinned kernel checkout, and earlier source patches passed.
+- The run stopped before GCC compilation because the patch script carried a no-op ICP camera patch expecting `size: %u`; the pinned Xiaomi source already correctly uses `size: %zu` for its `size_t` field. The patch expected a string absent from the source and aborted with “Expected 1 patch targets … found 0”.
+- Removed that no-op patch and changed the post-patch assertion to verify the actual upstream `%zu` format. No warning checks were disabled and no kernel source behavior was changed for this correction.
+- Reduced the immediate CI matrix to the baseline user-defconfig build only. DEBUG_FS and DEBUG_INFO profiles are deferred until the baseline reaches a successful kernel Image, avoiding three identical failures and unnecessary runner use.
+- Next acceptance gate: source validation completes, GCC 4.9 compiles the pinned kernel, and the workflow uploads the kernel `Image` artifact. This is still a kernel-only artifact, not an Android boot image or ROM.
+- No boot image has been built, no phone-side test has been attempted, and no device partitions have been modified.
+
 ## Trace header path follow-up (2026-12-11)
 
 - Reviewed the pinned kernel's `include/trace/define_trace.h`: its documented `TRACE_INCLUDE_PATH` is relative to that header, not to the trace header's own directory.

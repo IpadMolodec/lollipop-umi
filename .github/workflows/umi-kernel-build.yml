@@ -27,10 +27,6 @@ jobs:
         include:
           - profile: baseline
             jobs: 2
-          - profile: debugfs
-            jobs: 4
-          - profile: debug-info
-            jobs: 4
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
