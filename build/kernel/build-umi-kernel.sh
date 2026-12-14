@@ -236,6 +236,15 @@ show_one(sched_boost_on_powerkey_input);'''),
     ("techpack/display/msm/sde/sde_crtc.c",
      '"fps: %d.%d duration:%d frame_count:%lld\\n", fps_int, fps_decimal,',
      '"fps: %llu.%llu duration:%u frame_count:%llu\\n", (unsigned long long)fps_int, (unsigned long long)fps_decimal,'),
+    ("techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c",
+     'soc_info->dev_name, max_clk_rate,',
+     'soc_info->dev_name, (unsigned long long)max_clk_rate,'),
+    ("drivers/iommu/arm-smmu-debug.c",
+     '"testbus_sel: 0x%lx Index: %d val: 0x%llx\\n",',
+     '"testbus_sel: 0x%x Index: %d val: 0x%llx\\n",'),
+    ("drivers/iommu/arm-smmu.c",
+     '"0x%0x\\n", val);',
+     '"0x%0lx\\n", val);'),
 ]
 # The same log response pointer declaration exists in both get/set handlers.
 # Initialize only the set handler implicated by GCC's maybe-uninitialized warning.
@@ -536,6 +545,9 @@ PY
 grep -Fq 'Failed to get clk level for rate %llu' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq '(unsigned long long)csid_hw->clk_rate);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq 'snprintf(buf, buf_len, "0x%0lx\n", (unsigned long)val);' "$KERNEL/drivers/iommu/arm-smmu.c"
+grep -Fq 'soc_info->dev_name, (unsigned long long)max_clk_rate,' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c"
+grep -Fq '"testbus_sel: 0x%x Index: %d val: 0x%llx\\n"' "$KERNEL/drivers/iommu/arm-smmu-debug.c"
+grep -Fq '"0x%0lx\\n", val);' "$KERNEL/drivers/iommu/arm-smmu.c"
 ! grep -Fq 'if (pin * 4 > pdc_cfg_size)' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq 'effect->pattern_length=%d  effect->pattern=%p' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
 ! grep -Fq '(int)effect->pattern' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
