@@ -64,7 +64,7 @@ partition is modified by this source code.
   also accepts `HW_RENDER` and `HW_COMPOSER` only when `HW_FB` is present.
   Those compatibility bits do not provide GPU import or hardware composition:
   the buffers remain CPU-backed and are copied synchronously to fbdev.
-- The implementation supports only exact RGBA8888 and RGB565 bitfield layouts.
+- The 32-bit path accepts non-overlapping 8-bit RGB fields with optional 8-bit transparency, including DRM XRGB/ARGB8888 and RGBA byte order. The 16-bit path accepts RGB565.
   Other layouts are rejected.
 - The implementation is a CPU presentation prototype, not GPU acceleration.
   EGL/GLES, HWC, fences, cache maintenance for GPU access, and real VSYNC

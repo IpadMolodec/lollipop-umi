@@ -1,3 +1,11 @@
+## HAL framebuffer format detection: support the DRM fbdev layout (2026-12-14)
+
+- Added a regression test for the exact pixel layout emitted by the pinned kernel's DRM fbdev helper: 32 bpp, red offset 16, green 8, blue 0, and optional transparency at offset 24.
+- The previous HAL accepted only red offset 0 / blue offset 16. That rejected the standard DRM XRGB/ARGB layout even though the pixel blitter already supported it.
+- Added a bounds-checked 32-bit bitfield validator: RGB channels must be 8 bits, non-overlapping, and within 32 bpp; transparency may be absent or a non-overlapping 8-bit field. The HAL now uses this validator before advertising RGBA8888 source buffers. RGB565 behavior is unchanged.
+- The test-first CI run [#398](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49267425899) failed at the new assertion because the validator did not yet exist; this confirmed the regression test exercised the missing behavior. The implementation is now added; the next CI run must pass the geometry test and all existing HAL checks.
+- No framebuffer has been tested on the phone; this remains a source/host-test correction.
+
 ## Kernel compile: correct camera size and IOMMU pointer formats (2026-12-14)
 
 - Kernel build [#141](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49265187980) successfully applied the UMI fbdev config patch, passed the required-config checks, and compiled beyond the earlier AW8697/IOMMU diagnostics.

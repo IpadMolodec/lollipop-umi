@@ -44,11 +44,7 @@ static bool field_is(const struct fb_bitfield& field,
 }
 
 static int framebuffer_format(const struct fb_var_screeninfo& var) {
-    if (var.bits_per_pixel == 32 &&
-        field_is(var.red, 0, 8) &&
-        field_is(var.green, 8, 8) &&
-        field_is(var.blue, 16, 8) &&
-        field_is(var.transp, 24, 8))
+    if (umi_fbdev_supports_32bpp_layout(&var))
         return HAL_PIXEL_FORMAT_RGBA_8888;
 
     if (var.bits_per_pixel == 16 &&

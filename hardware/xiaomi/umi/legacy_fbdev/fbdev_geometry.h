@@ -4,6 +4,44 @@
 #include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <linux/fb.h>
+
+static inline int umi_fbdev_supports_32bpp_layout(
+        const struct fb_var_screeninfo* var) {
+    if (!var || var->bits_per_pixel != 32) return 0;
+
+    const struct fb_bitfield* rgb[] = {
+        &var->red, &var->green, &var->blue
+    };
+    uint64_t masks[3] = {0, 0, 0};
+    for (size_t i = 0; i < 3; ++i) {
+        const struct fb_bitfield* field = rgb[i];
+        if (field->length != 8 || field->msb_right != 0 ||
+            field->offset > 24)
+            return 0;
+        masks[i] = UINT64_C(0xff) << field->offset;
+    }
+
+    if ((masks[0] & masks[1]) || (masks[0] & masks[2]) ||
+        (masks[1] & masks[2]))
+        return 0;
+
+    if (var->transp.length == 0) {
+        if (var->transp.msb_right != 0 || var->transp.offset > 32)
+            return 0;
+    } else {
+        if (var->transp.length != 8 || var->transp.msb_right != 0 ||
+            var->transp.offset > 24)
+            return 0;
+        const uint64_t alpha_mask = UINT64_C(0xff) << var->transp.offset;
+        if ((alpha_mask & masks[0]) || (alpha_mask & masks[1]) ||
+            (alpha_mask & masks[2]))
+            return 0;
+    }
+
+    return 1;
+}
+
 
 static inline int umi_fbdev_checked_add_u64(uint64_t a, uint64_t b,
                                              uint64_t* out) {
