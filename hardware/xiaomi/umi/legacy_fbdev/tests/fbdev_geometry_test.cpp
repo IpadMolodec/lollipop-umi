@@ -1,5 +1,7 @@
 #include "fbdev_geometry.h"
 
+#include <linux/fb.h>
+
 #include <assert.h>
 #include <stdint.h>
 #include <stddef.h>
