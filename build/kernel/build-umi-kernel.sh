@@ -360,7 +360,7 @@ open(csid_path, "w").write(csid_source)
 smmu_path = os.path.join(root, "drivers/iommu/arm-smmu.c")
 smmu_source = open(smmu_path, "r").read()
 smmu_old = 'snprintf(buf, buf_len, "0x%0x\\n", val);'
-smmu_new = 'snprintf(buf, buf_len, "0x%0lx\n", (unsigned long)val);'
+smmu_new = 'snprintf(buf, buf_len, "0x%0lx\\n", (unsigned long)val);'
 if smmu_source.count(smmu_old) != 1:
     raise SystemExit("Expected one SMMU long-value format warning site")
 smmu_source = smmu_source.replace(smmu_old, smmu_new, 1)
@@ -535,7 +535,7 @@ print("Misc Kconfig symbol types verified.")
 PY
 grep -Fq 'Failed to get clk level for rate %llu' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq '(unsigned long long)csid_hw->clk_rate);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
-grep -Fq 'snprintf(buf, buf_len, "0x%0lx\\n", (unsigned long)val);' "$KERNEL/drivers/iommu/arm-smmu.c"
+grep -Fq 'snprintf(buf, buf_len, "0x%0lx\n", (unsigned long)val);' "$KERNEL/drivers/iommu/arm-smmu.c"
 ! grep -Fq 'if (pin * 4 > pdc_cfg_size)' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq 'effect->pattern_length=%d  effect->pattern=%p' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
 ! grep -Fq '(int)effect->pattern' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
