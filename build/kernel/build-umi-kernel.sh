@@ -360,7 +360,7 @@ open(csid_path, "w").write(csid_source)
 smmu_path = os.path.join(root, "drivers/iommu/arm-smmu.c")
 smmu_source = open(smmu_path, "r").read()
 smmu_old = 'snprintf(buf, buf_len, "0x%0x\\n", val);'
-smmu_new = 'snprintf(buf, buf_len, "0x%0lx\\n", (unsigned long)val);'
+smmu_new = 'snprintf(buf, buf_len, "0x%0lx\n", (unsigned long)val);'
 if smmu_source.count(smmu_old) != 1:
     raise SystemExit("Expected one SMMU long-value format warning site")
 smmu_source = smmu_source.replace(smmu_old, smmu_new, 1)
@@ -528,7 +528,7 @@ python - "$KERNEL/drivers/misc/Kconfig" <<'PY'
 import sys
 s = open(sys.argv[1]).read()
 for symbol in ("MOTOR_DRV8846", "HALL_AKM09970"):
-    start = s.find("config " + symbol + "\\n")
+    start = s.find("config " + symbol + "\n")
     if start < 0 or not s[start:].splitlines()[1].strip() == "bool":
         raise SystemExit("Kconfig type missing for " + symbol)
 print("Misc Kconfig symbol types verified.")
