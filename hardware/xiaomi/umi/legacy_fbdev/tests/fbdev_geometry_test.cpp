@@ -5,6 +5,27 @@
 #include <stddef.h>
 
 int main() {
+    /* The DRM fbdev helper's standard 32-bit XRGB/ARGB layouts must be accepted. */
+    struct fb_var_screeninfo xrgb = {};
+    xrgb.bits_per_pixel = 32;
+    xrgb.red.offset = 16; xrgb.red.length = 8;
+    xrgb.green.offset = 8; xrgb.green.length = 8;
+    xrgb.blue.offset = 0; xrgb.blue.length = 8;
+    xrgb.transp.offset = 24; xrgb.transp.length = 8;
+    assert(umi_fbdev_supports_32bpp_layout(&xrgb));
+
+    xrgb.transp.length = 0;
+    assert(umi_fbdev_supports_32bpp_layout(&xrgb));
+
+    /* The existing RGBA byte-order layout remains supported too. */
+    xrgb.red.offset = 0;
+    xrgb.blue.offset = 16;
+    xrgb.transp.offset = 24;
+    xrgb.transp.length = 8;
+    assert(umi_fbdev_supports_32bpp_layout(&xrgb));
+
+    xrgb.green.offset = 0;
+    assert(!umi_fbdev_supports_32bpp_layout(&xrgb));
     size_t origin = 0;
     size_t end = 0;
 
