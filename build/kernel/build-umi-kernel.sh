@@ -155,12 +155,27 @@ patches = [
     ("drivers/char/adsprpc.c",
      '"adsprpc: Error: %s: wakeup_source_register failed with err %d\\n",',
      '"adsprpc: Error: %s: wakeup_source_register failed with err %ld\\n",'),
-    ("techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c",
-     'CAM_ERR(CAM_ISP, "CSID:%d Invalid vc:%d dt %d",\\n\\t\\t\\t\\tcsid_hw->hw_intf->hw_idx,\\n\\t\\t\\t\\treserve->in_port->vc, reserve->in_port->dt);',
-     'CAM_ERR(CAM_ISP, "CSID:%d Invalid vc:%d dt %d",\\n\\t\\t\\t\\tcsid_hw->hw_intf->hw_idx,\\n\\t\\t\\t\\treserve->in_port->vc[i], reserve->in_port->dt[i]);'),
     ("drivers/irqchip/qcom-pdc.c",
      'ipc_log_string(pdc_ipc_log, "PIN=%d enable=%d", d->hwirq, on);',
      'ipc_log_string(pdc_ipc_log, "PIN=%lu enable=%d", d->hwirq, on);'),
+    ("drivers/irqchip/qcom-pdc.c",
+     'ipc_log_string(pdc_ipc_log, "PIN=%d mask", d->hwirq);',
+     'ipc_log_string(pdc_ipc_log, "PIN=%lu mask", d->hwirq);'),
+    ("drivers/irqchip/qcom-pdc.c",
+     'ipc_log_string(pdc_ipc_log, "PIN=%d unmask", d->hwirq);',
+     'ipc_log_string(pdc_ipc_log, "PIN=%lu unmask", d->hwirq);'),
+    ("drivers/irqchip/qcom-pdc.c",
+     '"SPI config: GIC-SPI=%d (reg=%d,bit=%d) val=%d",',
+     '"SPI config: GIC-SPI=%d (reg=%u,bit=%d) val=%u",'),
+    ("drivers/irqchip/qcom-pdc.c",
+     '"Set type: PIN=%d pdc_type=%d gic_type=%d",',
+     '"Set type: PIN=%d pdc_type=%d gic_type=%u",'),
+    ("drivers/irqchip/qcom-pdc.c",
+     '"Alloc: PIN=%d GIC-SPI=%d",',
+     '"Alloc: PIN=%lu GIC-SPI=%lu",'),
+    ("drivers/irqchip/qcom-pdc.c",
+     '"GPIO alloc: PIN=%d GIC-SPI=%d",',
+     '"GPIO alloc: PIN=%lu GIC-SPI=%lu",'),
     ("drivers/devfreq/arm-memlat-mon.c",
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tmon->cpus, cpu_grp->cpus);',
      '"Mon CPUs must be a subset of cpu_grp CPUs. mon=%*pbl cpu_grp=%*pbl\\n",\n\t\t\t\tcpumask_pr_args(&mon->cpus), cpumask_pr_args(&cpu_grp->cpus));'),
@@ -314,7 +329,44 @@ new = 'CAM_ERR(CAM_ISP, "CSID: %d Sync Mode: %d",\n\t\t\tcsid_hw->hw_intf->hw_id
 if csid_source.count(old) != 1:
     raise SystemExit("Expected one CSID sync-mode diagnostic")
 csid_source = csid_source.replace(old, new)
+
+old_fmt = 'CAM_ERR(CAM_ISP, "CSID:%d Invalid vc:%d dt %d",'
+new_fmt = 'CAM_ERR(CAM_ISP, "CSID:%d Invalid vc:%u dt %u",'
+if csid_source.count(old_fmt) != 1:
+    raise SystemExit("Expected one CSID invalid-vc format string")
+csid_source = csid_source.replace(old_fmt, new_fmt, 1)
+old_values = 'reserve->in_port->vc, reserve->in_port->dt);'
+new_values = 'reserve->in_port->vc[i], reserve->in_port->dt[i]);'
+if csid_source.count(old_values) != 1:
+    raise SystemExit("Expected one CSID invalid-vc pointer argument pair")
+csid_source = csid_source.replace(old_values, new_values, 1)
 open(csid_path, "w").write(csid_source)
+
+# Bounds-check the PDC config register before forming an MMIO pointer.
+pdc_path = os.path.join(root, "drivers/irqchip/qcom-pdc.c")
+pdc_source = open(pdc_path, "r").read()
+pdc_start = pdc_source.find("static int spi_configure_type(")
+pdc_end = pdc_source.find("\n}", pdc_start)
+if pdc_start < 0 or pdc_end < 0:
+    raise SystemExit("PDC spi_configure_type handler not found")
+pdc_chunk = pdc_source[pdc_start:pdc_end]
+pdc_old = "void __iomem *cfg_reg = pdc_cfg_base + pin * 4;"
+pdc_new = "void __iomem *cfg_reg;"
+if pdc_chunk.count(pdc_old) != 1:
+    raise SystemExit("Expected one PDC config-register pointer declaration")
+pdc_chunk = pdc_chunk.replace(pdc_old, pdc_new, 1)
+pdc_decl_old = "\tunsigned long flags;\n"
+pdc_decl_new = "\tunsigned long flags;\n\tresource_size_t cfg_offset = (resource_size_t)pin * sizeof(u32);\n"
+if pdc_chunk.count(pdc_decl_old) != 1:
+    raise SystemExit("Expected one PDC config flags declaration")
+pdc_chunk = pdc_chunk.replace(pdc_decl_old, pdc_decl_new, 1)
+pdc_bound_old = "\tif (pin * 4 > pdc_cfg_size)\n\t\treturn -EFAULT;"
+pdc_bound_new = "\tif (pdc_cfg_size < sizeof(u32) ||\n\t\tcfg_offset > pdc_cfg_size - sizeof(u32))\n\t\treturn -EFAULT;\n\tcfg_reg = pdc_cfg_base + cfg_offset;"
+if pdc_chunk.count(pdc_bound_old) != 1:
+    raise SystemExit("Expected one PDC config-register bounds check")
+pdc_chunk = pdc_chunk.replace(pdc_bound_old, pdc_bound_new, 1)
+pdc_source = pdc_source[:pdc_start] + pdc_chunk + pdc_source[pdc_end:]
+open(pdc_path, "w").write(pdc_source)
 
 for path, before, after in patches:
     full = os.path.join(root, path)
@@ -438,8 +490,17 @@ grep -Fq '"adsprpc: %s: SSR notifier register failed for %s with err %ld\n"' "$K
 grep -Fq '"Invalid offset, i: %d offset: %u len: %zu size: %u"' "$KERNEL/techpack/camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c"
 grep -Fq 'struct dp_display_private *dp = NULL;' "$KERNEL/techpack/display/msm/dp/dp_display.c"
 grep -Fq 'csid_hw->hw_intf->hw_idx, reserve->sync_mode);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
+grep -Fq 'CSID:%d Invalid vc:%u dt %u' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq 'reserve->in_port->vc[i], reserve->in_port->dt[i]);' "$KERNEL/techpack/camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c"
 grep -Fq 'ipc_log_string(pdc_ipc_log, "PIN=%lu enable=%d", d->hwirq, on);' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+grep -Fq 'ipc_log_string(pdc_ipc_log, "PIN=%lu mask", d->hwirq);' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+grep -Fq 'ipc_log_string(pdc_ipc_log, "PIN=%lu unmask", d->hwirq);' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+grep -Fq '"SPI config: GIC-SPI=%d (reg=%u,bit=%d) val=%u"' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+grep -Fq '"Set type: PIN=%d pdc_type=%d gic_type=%u"' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+grep -Fq '"Alloc: PIN=%lu GIC-SPI=%lu"' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+grep -Fq '"GPIO alloc: PIN=%lu GIC-SPI=%lu"' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+grep -Fq 'cfg_offset > pdc_cfg_size - sizeof(u32)' "$KERNEL/drivers/irqchip/qcom-pdc.c"
+! grep -Fq 'if (pin * 4 > pdc_cfg_size)' "$KERNEL/drivers/irqchip/qcom-pdc.c"
 grep -Fq 'effect->pattern_length=%d  effect->pattern=%p' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
 ! grep -Fq '(int)effect->pattern' "$KERNEL/drivers/input/misc/aw8697_haptic/aw8697.c"
 grep -Fq 'IOMMU: Freeing %s io-pgtable at %p pud=%p *pud=0x%llx iova=0x%llx blk=%d' "$KERNEL/include/trace/events/iommu.h"

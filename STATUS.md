@@ -1,3 +1,11 @@
+## Kernel probe follow-up: repair CSID patch matching and PDC register bounds (2026-12-14)
+
+- Kernel build [#143](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49268501483) stopped during deterministic source patching, before compilation. The new CSID patch used an overly strict multi-line whitespace match and found zero targets; this was a patch-script defect, not a compiler result.
+- Replaced that brittle match with separate exact format/argument checks. The CSID log now prints the indexed vc[i] and dt[i] values using %u because both are uint32_t.
+- Completed the PDC log format audit: irq_hw_number_t values use %lu, unsigned int fields use %u, and signed integer fields retain %d.
+- Found and corrected an upstream PDC MMIO bounds bug: the old pin * 4 > pdc_cfg_size check allowed a register offset at the end of the mapping, and formed the MMIO pointer before checking the range. The revised code checks that the full u32 register fits before forming cfg_reg.
+- Added post-patch assertions for these conditions. The next kernel run is required to validate the revised patch script and compile.
+
 ## HAL and boot-image parser regression suites passed (2026-12-14)
 
 - Legacy HAL workflow [#399](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49267758580) passed **67/67 steps**. This includes the DRM framebuffer layout regression test, framebuffer geometry and gralloc metadata tests under sanitizers, ARM64/ARMv7 HAL compilation, and target gralloc linking.
