@@ -1,3 +1,12 @@
+## Kernel compile: correct camera size and IOMMU pointer formats (2026-12-14)
+
+- Kernel build [#141](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49265187980) successfully applied the UMI fbdev config patch, passed the required-config checks, and compiled beyond the earlier AW8697/IOMMU diagnostics.
+- The next compile pass exposed:
+  - `cam_icp_hw_mgr.c:3958`: `len` is `size_t`, but `cmd_desc[i].size` is `uint32_t`; the format must be `len: %zu size: %u`.
+  - `iommu.h:194`: `table_base` and `pudp` are pointers, `pud` is `u64`, and `iova` is `unsigned long`; the correct formats are `%p`, `%p`, `%llx`, and `%lx`.
+- Fixed the camera replacement tuple (the earlier tuple was accidentally a no-op) and corrected the IOMMU format string. Exact source assertions now check the resulting type-specific format strings.
+- No warning suppression was added. No kernel artifact or boot image was produced by run #141.
+
 ## Confirm the current kernel's sync-file fragment (2026-12-14)
 
 - Inspected the exact MiCode kernel source's `techpack/display/config/konadisp.conf`: for Kona it exports `CONFIG_SYNC_FILE=y` along with the MSM DRM/SDE/DSI options. The active build requires `CONFIG_ARCH_KONA=y`, so this fragment is in the build path.
