@@ -9,10 +9,11 @@ kernel-only CI probe now builds the official Xiaomi source
 
 The two trees' Binder UAPI headers were fetched at their pinned commits and
 verified byte-for-byte identical. The Binder protocol/layout comparison
-therefore applies to the current build source. The older tree's other config
-findings (including its sync-file configuration fragment) must **not** be
-assumed to apply to the MiCode defconfig without a separate merged-config
-check.
+therefore applies to the current build source. The older tree's other config findings must **not** be assumed to apply to
+the MiCode defconfig without a separate check. The current MiCode tree has its
+own `techpack/display/config/konadisp.conf`, independently inspected and
+confirmed to export `CONFIG_SYNC_FILE=y` for Kona builds; the final merged
+`.config` still needs verification.
 
 The current probe enables DRM fbdev emulation through
 `patches/kernel/0002-enable-fbdev-emulation-umi-defconfig.patch`, because

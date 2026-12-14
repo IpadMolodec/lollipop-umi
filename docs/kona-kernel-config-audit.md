@@ -3,9 +3,10 @@
 This audit is specific to the older Lineage 20 Linux 4.19.312 source tree
 pinned below. The active kernel-only probe uses the official MiCode Linux
 4.19.81 source at `db67ca6001320efc1f945c270635434fc403a9d4`. Its Binder
-UAPI header is byte-for-byte identical to the header compared in this audit,
-but the defconfig and other Kconfig findings below must not be transferred
-to the MiCode source without rechecking its own merged configuration.
+UAPI header is byte-for-byte identical to the header compared in this audit.
+The MiCode tree's own Kona display fragment was checked separately and also
+exports `CONFIG_SYNC_FILE=y`; other defconfig findings below must not be
+transferred without rechecking the MiCode merged configuration.
 
 # Kona kernel configuration audit
 

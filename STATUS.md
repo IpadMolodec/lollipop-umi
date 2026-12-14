@@ -1,3 +1,9 @@
+## Confirm the current kernel's sync-file fragment (2026-12-14)
+
+- Inspected the exact MiCode kernel source's `techpack/display/config/konadisp.conf`: for Kona it exports `CONFIG_SYNC_FILE=y` along with the MSM DRM/SDE/DSI options. The active build requires `CONFIG_ARCH_KONA=y`, so this fragment is in the build path.
+- The UMI defconfig itself does not list `CONFIG_SYNC_FILE` or `CONFIG_SW_SYNC`; the former is supplied by the Kona Makefile fragment, while `CONFIG_SW_SYNC` remains unverified/disabled unless another config path selects it. The generated `.config` should be captured and inspected after the next successful build.
+- This corrects the scope note in the Binder/sync audit: the old Lineage 20 config results are not blindly transferred, but the official MiCode source's own fragment has now been checked independently.
+
 ## Correct the UMI defconfig patch target (2026-12-14)
 
 - Kernel build [#140](https://github.com/IpadMolodec/lollipop-umi/actions/runs/49264428532) stopped during patch application with `arch/arm64/configs/umi_user_defconfig: wrong type`.

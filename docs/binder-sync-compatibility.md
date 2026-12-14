@@ -8,10 +8,12 @@ builds the official Xiaomi Linux 4.19.81 source at commit
 The Binder UAPI header at that official Xiaomi commit is byte-for-byte
 identical to the Lineage 20 header used in the exact AOSP 5.0 comparison, so
 the common Binder protocol-v8/layout result carries over. The other Kconfig
-findings do not automatically carry over. The official `umi_user_defconfig`
-explicitly enables Binder, Ashmem, ION and KGSL, but does not explicitly list
-`CONFIG_SYNC_FILE` or `CONFIG_SW_SYNC`; the final generated config still
-needs inspection.
+findings do not automatically carry over. The official `umi_user_defconfig` explicitly enables Binder, Ashmem, ION and
+KGSL. It does not list `CONFIG_SYNC_FILE` or `CONFIG_SW_SYNC` directly, but
+the current MiCode `techpack/display/config/konadisp.conf` separately exports
+`CONFIG_SYNC_FILE=y` when `CONFIG_ARCH_KONA=y`. The final generated
+`.config` still needs inspection; `CONFIG_SW_SYNC` is not explicitly enabled
+by that fragment.
 
 The current official defconfig also leaves `CONFIG_DRM_FBDEV_EMULATION`
 disabled by default. The kernel probe now applies the dedicated UMI defconfig
